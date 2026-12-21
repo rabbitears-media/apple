@@ -20,7 +20,7 @@ struct UpNextCard: View {
                 Text("Plays in \(left)s").font(.system(size: 29)).foregroundStyle(Theme.synopsis).monospacedDigit()
             }
             HStack(spacing: 24) {
-                Button("Play now", action: play).focused($focus, equals: .play)
+                Button("Play now", action: play).focused($focus, equals: .play).playsOnPlayKey(play)
                 Button("Cancel", action: cancel).focused($focus, equals: .cancel)
                 Button {
                     Task { await upNext.setAutoplay(!upNext.autoplay, model: app) }

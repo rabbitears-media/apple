@@ -121,17 +121,7 @@ struct VideoTile: View {
 
     var body: some View {
         Button {
-            if let container {
-                Task {
-                    if let queue = await container.queue(playlists: playlists, collections: collections) {
-                        browser.play(queue)
-                    } else {
-                        browser.play(video)
-                    }
-                }
-            } else {
-                browser.open(.video(video.id))
-            }
+            if container != nil { playInContainer() } else { browser.open(.video(video.id)) }
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: video.id, aspect: 16 / 9, placeholder: .video)
@@ -149,9 +139,26 @@ struct VideoTile: View {
                 }
             }
         }
+        .playsOnPlayKey(playKey)
         .buttonStyle(CardButtonStyle())
         .videoMenu(
             VideoMenu(model: catalog, app: app, browser: browser, video: video), here: showsChannel ? [] : [.channel])
+    }
+
+    private var playKey: (() -> Void)? {
+        guard container != nil else { return nil }
+        return playInContainer
+    }
+
+    private func playInContainer() {
+        guard let container else { return }
+        Task {
+            if let queue = await container.queue(playlists: playlists, collections: collections) {
+                browser.play(queue)
+            } else {
+                browser.play(video)
+            }
+        }
     }
 }
 
@@ -254,6 +261,7 @@ extension ChannelView {
                 } label: {
                     Label("Play", systemImage: "play.fill")
                 }
+                .playsOnPlayKey { browser.play(newest) }
                 .buttonStyle(TVButtonStyle(primary: true))
             }
             ShuffleButton(

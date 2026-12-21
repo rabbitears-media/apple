@@ -151,15 +151,17 @@ struct PlaylistView: View {
         let status = order.watchStatus(catalog.catalog)
         return HStack(spacing: 20) {
             if music || !order.rows.isEmpty {
-                Button {
+                let play = {
                     if music {
                         start(playlist, from: nil)
                     } else {
-                        play(playlist, at: button.index, item: place?.itemId)
+                        self.play(playlist, at: button.index, item: place?.itemId)
                     }
-                } label: {
+                }
+                Button(action: play) {
                     Label(button.label, systemImage: "play.fill")
                 }
+                .playsOnPlayKey(play)
                 .buttonStyle(TVButtonStyle(primary: true))
                 if !music { PlaySpan(text: button.span) }
             }

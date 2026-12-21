@@ -122,24 +122,27 @@ struct HeroTile: View {
 
     @ViewBuilder
     private var resume: some View {
-        let button = Button {
-            if let container {
-                Task {
-                    if let queue = await container.queue(playlists: playlists, collections: collections) {
-                        browser.play(queue)
-                    } else {
-                        play()
-                    }
-                }
-            } else {
-                play()
-            }
-        } label: {
+        let button = Button(action: resumeNow) {
             Label("Resume", systemImage: "play.fill")
         }
+        .playsOnPlayKey(resumeNow)
         switch entry {
         case .item(let item): button.titleMenu(TitleMenu(model: model, app: app, browser: browser, item: item))
         case .video(let video): button.videoMenu(VideoMenu(model: model, app: app, browser: browser, video: video))
+        }
+    }
+
+    private func resumeNow() {
+        if let container {
+            Task {
+                if let queue = await container.queue(playlists: playlists, collections: collections) {
+                    browser.play(queue)
+                } else {
+                    play()
+                }
+            }
+        } else {
+            play()
         }
     }
 
@@ -273,6 +276,7 @@ struct Tile: View {
             }
             .background(current ? Theme.amber.opacity(0.08) : .clear, in: .rect(cornerRadius: 12))
         }
+        .playsOnPlayKey(playKey)
         .buttonStyle(CardButtonStyle())
         .labeled(plays ? EpisodeText.playLabel(item, catalog) : nil)
         .tileMenu(
@@ -285,6 +289,11 @@ struct Tile: View {
                 menu.perform(entry)
             }
         }
+    }
+
+    private var playKey: (() -> Void)? {
+        guard plays else { return nil }
+        return playNow
     }
 
     /// In Next up's playlist or collection while it has one.

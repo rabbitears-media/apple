@@ -89,6 +89,8 @@ public enum AudioSession {
 public final class SystemNowPlayingCenter: NowPlayingCenter {
     public var onCommand: ((RemoteCommand) -> Void)?
     public var commandOwner: ObjectIdentifier?
+    /// Asked before `onCommand`; true takes the command from it, as Apple TV's focused Play control takes Play/Pause.
+    public var intercept: ((RemoteCommand) -> Bool)?
     private let artwork: (UID) async -> Data?
     private var artworkTask: Task<Void, Never>?
     private var artworkItemId: UID?
@@ -138,6 +140,7 @@ public final class SystemNowPlayingCenter: NowPlayingCenter {
         _ center: SystemNowPlayingCenter?, _ command: RemoteCommand
     ) -> MPRemoteCommandHandlerStatus {
         MainActor.assumeIsolated {
+            if center?.intercept?(command) == true { return .success }
             guard let onCommand = center?.onCommand else { return .noActionableNowPlayingItem }
             onCommand(command)
             return .success

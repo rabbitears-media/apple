@@ -15,7 +15,9 @@ struct RabbitEarsApp: App {
             store: KeychainCredentialStore(), deviceName: UIDevice.current.name, platform: .tvos,
             rememberProfileByDefault: false, replicaDirectory: Replica.defaultDirectory)
         _model = State(initialValue: model)
-        _center = State(initialValue: SystemNowPlayingCenter(artwork: { await model.artwork?.data($0, .poster) }))
+        let center = SystemNowPlayingCenter(artwork: { await model.artwork?.data($0, .poster) })
+        center.intercept = { PlayKey.shared.take($0) }
+        _center = State(initialValue: center)
     }
 
     var body: some Scene {

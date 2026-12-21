@@ -138,6 +138,7 @@ struct CollectionView: View {
                 } label: {
                     Label(button.label, systemImage: "play.fill")
                 }
+                .playsOnPlayKey { play(collection, at: button.index, item: place?.itemId) }
                 .buttonStyle(TVButtonStyle(primary: true))
                 PlaySpan(text: button.span)
             }

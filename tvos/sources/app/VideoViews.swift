@@ -113,16 +113,18 @@ struct VideoDetailView: View {
     }
 
     private func actions(_ video: YouTubeVideo, started: Bool, synced: Bool) -> some View {
-        HStack(spacing: 24) {
-            Button {
-                if synced, let together {
-                    Task { await together.playTogether() }
-                } else {
-                    browser.play(video, together: together)
-                }
-            } label: {
+        let play = {
+            if synced, let together {
+                Task { await together.playTogether() }
+            } else {
+                browser.play(video, together: together)
+            }
+        }
+        return HStack(spacing: 24) {
+            Button(action: play) {
                 Label(together.playLabel(started ? "Resume" : "Play"), systemImage: "play.fill")
             }
+            .playsOnPlayKey(play)
             .buttonStyle(TVButtonStyle(primary: true))
             .focused($playFocused)
             WatchedButton(status: video.watchStatus) {

@@ -68,6 +68,30 @@ final class MusicUITests: XCTestCase {
         assertLitWhite(airPlay, "AirPlay")
     }
 
+    /// With the music playing, Play/Pause on a movie's focused Play plays the movie as Select does, and in the
+    /// player pauses it.
+    func testPlayPauseOnAFocusedPlayPlaysOverTheMusicAndPausesTheVideo() throws {
+        let app = try playingFirstLight()
+        defer { app.terminate() }
+        XCUIRemote.shared.press(.menu)
+        XCTAssertTrue(app.buttons["section-music"].waitForExistence(timeout: 10))
+        select(app.buttons["section-movies"], in: app)
+        select(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Aurora'")).firstMatch, in: app)
+        let play = app.buttons.matching(NSPredicate(format: "label IN {'Play', 'Resume'}")).firstMatch
+        XCTAssertTrue(play.wait(for: \.hasFocus, toEqual: true, timeout: 15), "the movie did not open on Play")
+        XCUIRemote.shared.press(.playPause)
+        assertPlaybackStarted(in: app)
+
+        XCUIRemote.shared.press(.playPause)
+        Thread.sleep(forTimeInterval: 2)
+        let seek = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Seek'")).firstMatch
+        if !seek.exists { XCUIRemote.shared.press(.down) }
+        XCTAssertTrue(seek.waitForExistence(timeout: 5))
+        let paused = seek.value as? String
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(seek.value as? String, paused, "Play/Pause did not pause the video")
+    }
+
     private func nowPlayingChip(_ app: XCUIApplication) -> XCUIElement {
         let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Now playing:'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 20), "no Now Playing chip")

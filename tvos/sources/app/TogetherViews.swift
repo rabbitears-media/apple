@@ -92,6 +92,7 @@ private struct TogetherLobby: View {
             .background(Theme.card, in: .rect(cornerRadius: 20))
             HStack(spacing: 24) {
                 Button("Play Together") { Task { await together.playTogether() } }
+                    .playsOnPlayKey { Task { await together.playTogether() } }
                     .buttonStyle(TVButtonStyle(primary: true))
                     .focused($playFocused)
                 Button("Leave") { Task { await together.leave() } }.buttonStyle(TVButtonStyle())
@@ -118,6 +119,7 @@ struct TogetherBanner: View {
                 Text(text).font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.light).lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Join") { Task { await join(banner) } }
+                    .playsOnPlayKey { Task { await join(banner) } }
                     .buttonStyle(TVButtonStyle(primary: true))
                     .focused($joinFocused)
                 Button("Dismiss", action: banner.dismiss).buttonStyle(TVButtonStyle())

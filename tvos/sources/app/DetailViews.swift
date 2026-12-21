@@ -155,7 +155,7 @@ struct PlayableDetail: View {
         let synced = together?.inSync == true
         // Opening or inside Watch together, which plays the default edition.
         let sharing = together?.current != nil
-        Button {
+        let play = {
             // Plays for every member; each one's player opens as the shared state turns to playing.
             if synced, let together {
                 Task { await together.playTogether() }
@@ -164,9 +164,11 @@ struct PlayableDetail: View {
                     item, in: catalog, audioTrackId: cuts.sentAudio(together: sharing),
                     edition: cuts.sent(together: sharing), together: together)
             }
-        } label: {
+        }
+        Button(action: play) {
             Label(together.playLabel(inProgress ? "Resume" : "Play"), systemImage: "play.fill")
         }
+        .playsOnPlayKey(play)
         .buttonStyle(TVButtonStyle(primary: true))
         .focused($playFocused)
         ItemWatchedButton(item: item)
@@ -346,6 +348,7 @@ private struct ContainerControls: View {
             } label: {
                 Label(play.label, systemImage: "play.fill")
             }
+            .playsOnPlayKey { browser.play(target, in: catalog) }
             .buttonStyle(TVButtonStyle(primary: true))
             PlaySpan(text: play.span)
         }

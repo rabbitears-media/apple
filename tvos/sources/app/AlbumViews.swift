@@ -60,6 +60,7 @@ struct ArtistView: View {
                         } label: {
                             Label("Play", systemImage: "play.fill")
                         }
+                        .playsOnPlayKey { play(artist, shuffled: false) }
                         .buttonStyle(TVButtonStyle(primary: true))
                         ShuffleButton { play(artist, shuffled: true) }
                         FavoriteButton(id: artist.id)
@@ -181,6 +182,7 @@ struct AlbumView: View {
                 } label: {
                     Label("Play", systemImage: "play.fill")
                 }
+                .playsOnPlayKey { Task { await player.play(detail.songs, source: album.title) } }
                 .buttonStyle(TVButtonStyle(primary: true))
                 ShuffleButton { Task { await player.play(detail.songs, source: album.title, shuffled: true) } }
                 FavoriteButton(id: album.id)
