@@ -127,10 +127,12 @@ struct HeroTile: View {
         let button = Button(action: resumeNow) {
             Label("Resume", systemImage: "play.fill")
         }
-        .playsOnPlayKey(resumeNow)
+        // Its menu's Resume, and so the Play key, resumes as the button does.
         switch entry {
-        case .item(let item): button.titleMenu(TitleMenu(model: model, app: app, browser: browser, item: item))
-        case .video(let video): button.videoMenu(VideoMenu(model: model, app: app, browser: browser, video: video))
+        case .item(let item):
+            button.titleMenu(TitleMenu(model: model, app: app, browser: browser, item: item), play: resumeNow)
+        case .video(let video):
+            button.videoMenu(VideoMenu(model: model, app: app, browser: browser, video: video), play: resumeNow)
         }
     }
 
@@ -278,7 +280,6 @@ struct Tile: View {
             }
             .background(current ? Theme.amber.opacity(0.08) : .clear, in: .rect(cornerRadius: 12))
         }
-        .playsOnPlayKey(playKey)
         .buttonStyle(CardButtonStyle())
         .labeled(plays ? EpisodeText.playLabel(item, catalog) : nil)
         .tileMenu(
@@ -291,11 +292,6 @@ struct Tile: View {
                 menu.perform(entry)
             }
         }
-    }
-
-    private var playKey: (() -> Void)? {
-        guard plays else { return nil }
-        return playNow
     }
 
     /// In Next up's playlist or collection while it has one.

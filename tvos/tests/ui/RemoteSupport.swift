@@ -40,14 +40,16 @@ extension XCTestCase {
         return focused
     }
 
-    /// Focus movement uses the real remote and fails if the target cannot be reached.
     func select(_ target: XCUIElement, in app: XCUIApplication) {
+        if focus(target, in: app) { XCUIRemote.shared.press(.select) }
+    }
+
+    /// Focus movement uses the real remote and fails if the target cannot be reached.
+    @discardableResult
+    func focus(_ target: XCUIElement, in app: XCUIApplication) -> Bool {
         XCTAssertTrue(target.waitForExistence(timeout: 15))
         for _ in 0..<30 {
-            if target.hasFocus {
-                XCUIRemote.shared.press(.select)
-                return
-            }
+            if target.hasFocus { return true }
             let destination = target.frame
             let origin = focused(in: app).frame
             let direction: XCUIRemote.Button
@@ -61,5 +63,6 @@ extension XCTestCase {
             XCUIRemote.shared.press(direction)
         }
         XCTFail("Could not focus " + target.label)
+        return false
     }
 }

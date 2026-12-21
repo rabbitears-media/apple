@@ -265,6 +265,8 @@ struct PlaylistView: View {
                 .padding(.horizontal, 22).padding(.vertical, 18)
                 .background(current ? Theme.amber.opacity(0.08) : .clear, in: .rect(cornerRadius: 14))
             }
+            // No menu of its own: the Play key plays it from here, as choosing it does.
+            .playsOnPlayKey(play)
             .buttonStyle(RowButtonStyle(radius: 14, scale: 1.02))
         }
     }

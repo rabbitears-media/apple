@@ -28,6 +28,24 @@ final class PlaybackUITests: XCTestCase {
         assertRelaunch(in: app, demo: demo)
     }
 
+    /// The Play key on a library tile plays it, where Select opens its details.
+    func testThePlayKeyOnAFocusedTilePlaysIt() throws {
+        continueAfterFailure = false
+        let demo = try DemoConfiguration()
+        let app = XCUIApplication()
+        app.launch()
+        defer { app.terminate() }
+
+        showProfiles(app, demo)
+        select(app.buttons[demo.profile], in: app)
+        let movies = app.buttons["section-movies"]
+        XCTAssertTrue(app.staticTexts[demo.movie].firstMatch.waitForExistence(timeout: 20))
+        select(movies, in: app)
+        focus(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", demo.movie)).firstMatch, in: app)
+        XCUIRemote.shared.press(.playPause)
+        assertPlaybackStarted(in: app)
+    }
+
     /// A relaunch reaches the profiles, then Home with focus on its tab, once the launch's splash has lifted.
     private func assertRelaunch(in app: XCUIApplication, demo: DemoConfiguration) {
         app.terminate()

@@ -154,13 +154,14 @@ struct VideoTile: View {
                 }
             }
         }
-        .playsOnPlayKey(playKey)
         .buttonStyle(CardButtonStyle())
         .videoMenu(
-            VideoMenu(model: catalog, app: app, browser: browser, video: video), here: showsChannel ? [] : [.channel])
+            VideoMenu(model: catalog, app: app, browser: browser, video: video), here: showsChannel ? [] : [.channel],
+            play: menuPlay)
     }
 
-    private var playKey: (() -> Void)? {
+    /// With Next up's playlist, its menu's Play, and so the Play key, plays in it as choosing the tile does.
+    private var menuPlay: (() -> Void)? {
         guard container != nil else { return nil }
         return playInContainer
     }

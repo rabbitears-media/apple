@@ -63,11 +63,15 @@ struct TitleMenu {
 }
 
 extension View {
-    /// A title tile's long-press menu.
-    func titleMenu(_ menu: TitleMenu, here: Set<MenuGoTo> = [], details: (() -> Void)? = nil) -> some View {
+    /// A title tile's long-press menu; `play` replaces its Play, as a tile that plays in a playlist does.
+    func titleMenu(
+        _ menu: TitleMenu, here: Set<MenuGoTo> = [], details: (() -> Void)? = nil, play: (() -> Void)? = nil
+    ) -> some View {
         tileMenu(
             menu.menu(tile: true, here: here), adding: menu.adding, details: details, choose: menu.choose,
-            perform: { menu.perform($0) })
+            perform: { entry in
+                if case .play = entry, let play { play() } else { menu.perform(entry) }
+            })
     }
 }
 
@@ -137,10 +141,12 @@ struct VideoMenu {
 }
 
 extension View {
-    /// A video tile's long-press menu.
-    func videoMenu(_ menu: VideoMenu, here: Set<MenuGoTo> = []) -> some View {
+    /// A video tile's long-press menu; `play` replaces its Play, as a tile that plays in a playlist does.
+    func videoMenu(_ menu: VideoMenu, here: Set<MenuGoTo> = [], play: (() -> Void)? = nil) -> some View {
         tileMenu(
             menu.menu(tile: true, here: here), adding: menu.adding, choose: menu.choose,
-            perform: { menu.perform($0) })
+            perform: { entry in
+                if case .play = entry, let play { play() } else { menu.perform(entry) }
+            })
     }
 }

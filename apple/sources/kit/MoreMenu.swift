@@ -214,6 +214,11 @@ public enum MenuEntry: Hashable, Sendable {
 
     public var destructive: Bool { self == .delete }
 
+    /// A tile menu's Play or Resume, which the remote's Play key runs on a TV tile; nil where it offers neither.
+    public static func play(in sections: [[MenuEntry]]) -> MenuEntry? {
+        sections.joined().first { if case .play = $0 { true } else { false } }
+    }
+
     var goTo: MenuGoTo? {
         switch self {
         case .goToShow: .show

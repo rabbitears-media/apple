@@ -17,6 +17,14 @@ final class MoreMenuTests: XCTestCase {
         ).sections
     }
 
+    func testATilesPlayKeyRunsItsMenusPlayOrResumeAndNothingWithoutOne() {
+        let resume = menu(.movie, inProgress: true, tile: MenuTile(resume: true, watched: false, favorite: false))
+        XCTAssertEqual(MenuEntry.play(in: resume), .play(resume: true))
+        let album = menu(.album, tile: MenuTile(watched: nil, favorite: false))
+        XCTAssertEqual(MenuEntry.play(in: album), .play(resume: false))
+        XCTAssertNil(MenuEntry.play(in: menu(.movie, inProgress: true)), "a More menu has no Play")
+    }
+
     func testAMovieInProgressOffersStartOverDismissWatchTogetherDownloadThenAddThenFor() {
         XCTAssertEqual(
             menu(.movie, inProgress: true),

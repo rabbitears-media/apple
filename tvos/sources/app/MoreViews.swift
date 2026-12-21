@@ -162,6 +162,7 @@ struct MenuButtons: View {
 extension View {
     /// A tile's long-press menu: its own section, then its More's, each entry wired as on its page.
     /// `details` leads it on a tile that plays when chosen, the menu's only way to its details.
+    /// The remote's Play key runs the menu's Play or Resume; a tile without one leaves the key to the music.
     func tileMenu(
         _ menu: [[MenuEntry]], adding: AddTarget, details: (() -> Void)? = nil,
         choose: @escaping (ForChoice) -> Void = { _ in },
@@ -181,6 +182,7 @@ private struct TileMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .playsOnPlayKey(MenuEntry.play(in: menu).map { play in { perform(play) } })
             .contextMenu {
                 if let details { Button("Go to details", systemImage: "info.circle", action: details) }
                 MenuButtons(menu: menu, choose: choose) { entry in
