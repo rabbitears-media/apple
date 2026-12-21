@@ -80,6 +80,8 @@ struct StationSurface: View {
     let output: AVPlayerOutput
     let tuner: StationTuner
     let close: () -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.nowPlayingCenter) private var center
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showControls = true
     @State private var controlsGone = false
@@ -136,6 +138,10 @@ struct StationSurface: View {
         .defaultFocus($focus, .surface)
         .onPlayPauseCommand(perform: poke)
         .onExitCommand(perform: back)
+        .task {
+            let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
+            await center?.showStation({ transport.station(tuner.station, at: .now) }, stop: close)
+        }
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil else { return }
             if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }

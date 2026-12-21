@@ -40,8 +40,8 @@ extension VideoTransport {
 extension NowPlayingCenter {
     /// Takes the system's transport for a video player and publishes it
     /// each second until the calling task is cancelled. The music player
-    /// has given the center up by then, and takes it back once the player
-    /// closes, so nothing is cleared here.
+    /// leaves it to the video whether it detaches before or after, and takes
+    /// it back once the player closes, so nothing is cleared here.
     /// The commands go to the player's own `toggle`, `seek` and `skip`.
     public func showVideo(
         _ info: @escaping () -> NowPlayingInfo, output: any VideoOutput, toggle: @escaping () -> Void,
@@ -51,6 +51,7 @@ extension NowPlayingCenter {
             guard let output else { return }
             VideoTransport.perform(command, paused: output.isPaused, toggle: toggle, seek: seek, skip: skip)
         }
+        commandOwner = nil
         while !Task.isCancelled {
             show(info())
             try? await Task.sleep(for: .seconds(1))
@@ -75,6 +76,7 @@ extension NowPlayingCenter {
     /// As `showVideo`, for a station, which takes only stop.
     public func showStation(_ info: @escaping () -> NowPlayingInfo?, stop: @escaping () -> Void) async {
         onCommand = { command in if command == .stop { stop() } }
+        commandOwner = nil
         while !Task.isCancelled {
             show(info())
             try? await Task.sleep(for: .seconds(1))

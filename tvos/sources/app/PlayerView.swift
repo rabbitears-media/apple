@@ -74,13 +74,13 @@ struct PlayerSurface: View {
         .foregroundStyle(Theme.light)
         .background { ArrowPresses(began: pressBegan, ended: pressEnded) }
         .defaultFocus($focus, .surface)
-        .onPlayPauseCommand(perform: togglePlay)
         .onExitCommand(perform: back)
         .onAppear {
             output.onEnd = ended
             remote = RemoteScrub(back: app.skipBack.seconds, forward: app.skipForward.seconds)
         }
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: finish))
+        .modifier(VideoCenter(request: request, output: output, toggle: togglePlay, poke: poke))
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil, scrubbing == nil,
                 !strip, leaving == nil

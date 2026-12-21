@@ -56,3 +56,43 @@ extension PlayerSurface {
         Task { await model.reportPosition() }
     }
 }
+
+extension EnvironmentValues {
+    /// The system's Now Playing and transport, which the app makes once.
+    @Entry var nowPlayingCenter: SystemNowPlayingCenter?
+}
+
+/// The remote's Play/Pause for the video, whether it comes as a press or,
+/// while the app holds the system's transport, through it; and that
+/// transport, published while the player shows.
+struct VideoCenter: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(\.nowPlayingCenter) private var center
+    let request: PlayRequest
+    let output: AVPlayerOutput
+    let toggle: () -> Void
+    /// Brings the controls up, as a skip on the remote does.
+    let poke: () -> Void
+
+    func body(content: Content) -> some View {
+        content.onPlayPauseCommand(perform: toggle).task {
+            guard let center else { return }
+            let together = request.together.synced
+            await center.showVideo(
+                nowPlaying, output: output, toggle: toggle,
+                seek: { output.seek(toMs: $0, together: together) },
+                skip: { seconds in
+                    output.seek(toMs: output.positionMs + Int64(seconds * 1000), together: together)
+                    poke()
+                })
+        }
+    }
+
+    private func nowPlaying() -> NowPlayingInfo {
+        VideoTransport(back: app.skipBack, forward: app.skipForward).nowPlaying(
+            title: catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName),
+            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id, durationMs: output.durationMs,
+            output: output)
+    }
+}

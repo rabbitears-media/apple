@@ -57,15 +57,15 @@ public final class MusicPlayer {
 
     public func attach(_ center: any NowPlayingCenter) {
         self.center = center
-        center.onCommand = { [weak self] command in Task { await self?.handle(command) } }
+        center.take(self) { [weak self] command in Task { await self?.handle(command) } }
         publish()
     }
 
     /// While a video or a station is open the system's transport is not the
     /// music's: commands go unanswered and Now Playing is empty until `attach`.
+    /// A player that took the center first keeps it.
     public func detach() {
-        center?.onCommand = nil
-        center?.show(nil)
+        center?.release(self)
         center = nil
     }
 

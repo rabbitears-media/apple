@@ -43,6 +43,23 @@ public enum RemoteCommand: Equatable, Sendable {
 public protocol NowPlayingCenter: AnyObject {
     func show(_ info: NowPlayingInfo?)
     var onCommand: ((RemoteCommand) -> Void)? { get set }
+    /// Who set `onCommand` with `take`; nil once a video or station player has set it.
+    var commandOwner: ObjectIdentifier? { get set }
+}
+
+extension NowPlayingCenter {
+    public func take(_ owner: AnyObject, onCommand: @escaping (RemoteCommand) -> Void) {
+        self.onCommand = onCommand
+        commandOwner = ObjectIdentifier(owner)
+    }
+
+    /// Clears the commands and Now Playing while `owner` still holds them;
+    /// a player that has taken them since keeps them.
+    public func release(_ owner: AnyObject) {
+        guard commandOwner == ObjectIdentifier(owner) else { return }
+        (onCommand, commandOwner) = (nil, nil)
+        show(nil)
+    }
 }
 
 /// The audio session as music needs it. Activated at play, never at
@@ -71,6 +88,7 @@ public enum AudioSession {
 @MainActor
 public final class SystemNowPlayingCenter: NowPlayingCenter {
     public var onCommand: ((RemoteCommand) -> Void)?
+    public var commandOwner: ObjectIdentifier?
     private let artwork: (UID) async -> Data?
     private var artworkTask: Task<Void, Never>?
     private var artworkItemId: UID?

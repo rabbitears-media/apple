@@ -40,6 +40,7 @@ final class FakeAudioOutput: AudioOutput {
 final class FakeNowPlaying: NowPlayingCenter {
     var shown: [NowPlayingInfo?] = []
     var onCommand: ((RemoteCommand) -> Void)?
+    var commandOwner: ObjectIdentifier?
     func show(_ info: NowPlayingInfo?) { shown.append(info) }
 }
 

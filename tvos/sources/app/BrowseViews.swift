@@ -170,6 +170,7 @@ struct MainView: View {
             }
         }
         .environment(browser)
+        .environment(\.nowPlayingCenter, center)
         .modifier(LiveUpdates(catalog: catalog, playlists: playlists, browser: browser)).launchReports(catalog)
         // A link's details replace a player that covers them.
         .followingLinks(catalog, browser: browser) { item in

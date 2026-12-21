@@ -82,6 +82,31 @@ final class VideoNowPlayingTests: XCTestCase {
         XCTAssertEqual(center.shown.count, count, "a closed player leaves the center to the music")
     }
 
+    func testTheMusicLettingGoLeavesTheCenterToAVideoThatTookItFirst() async throws {
+        let center = FakeNowPlaying()
+        let music = NSObject()
+        center.take(music) { _ in XCTFail("the music heard the video's command") }
+        let output = FakeOutput()
+        output.isPaused = true
+        var toggles = 0
+        let showing = Task {
+            await center.showVideo(
+                { self.video(output) }, output: output, toggle: { toggles += 1 }, seek: { _ in }, skip: { _ in })
+        }
+        try await until { center.shown.count >= 1 }
+        center.release(music)
+        XCTAssertEqual(center.shown.last??.title, "Sprite Fright", "the music blanked the video's Now Playing")
+        center.onCommand?(.toggle)
+        XCTAssertEqual(toggles, 1, "the music took the video's Play/Pause away")
+        showing.cancel()
+        await showing.value
+
+        center.take(music) { _ in }
+        center.release(music)
+        XCTAssertNil(center.onCommand, "the music kept the commands it let go")
+        XCTAssertNil(center.shown.last ?? nil)
+    }
+
     func testPlayAndPauseActOnlyWhenTheyChangeSomething() {
         var toggles = 0
         var seeks: [Int64] = []
