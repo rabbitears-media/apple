@@ -6,7 +6,9 @@ struct HomeView: View {
     @Environment(CatalogModel.self) private var model
     @Environment(Browser.self) private var browser
     @Environment(AppModel.self) private var app
-    @State private var home = HomeModel()
+    @Environment(Sections.self) private var sections
+
+    private var home: HomeModel { sections.home }
 
     var body: some View {
         let hero = home.rows.first { $0.kind == .continueWatching }.flatMap { HomeHero($0.resumables) }

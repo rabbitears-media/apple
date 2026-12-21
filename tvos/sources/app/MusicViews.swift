@@ -18,9 +18,12 @@ struct MusicScreen: View {
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(MusicPlayer.self) private var player
+    @Environment(Sections.self) private var sections
+    @Environment(\.sectionShown) private var shown
     @AppStorage(SavedTab.music) private var tab = MusicTab.albums
-    @State private var board: MusicBoard?
     @State private var stations: [Station]?
+
+    private var board: MusicBoard? { sections.music }
 
     var body: some View {
         let musicCount = playlists.playlists(.music).count
@@ -41,23 +44,33 @@ struct MusicScreen: View {
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
         .scrollClipDisabled()
-        .task(id: "\(tab.rawValue)/\(sortKey)/\(filters.hashValue)") {
+        .task(id: listing) {
             // The tab is remembered per device, so an adult's Playlists may be what a kid finds.
             if !MusicTab.tabs(playlists: playlists.offersView(.music)).contains(tab) { tab = .albums }
-            guard let model = app.musicModel else { return }
-            let board = board ?? MusicBoard(music: model)
-            if self.board == nil {
-                self.board = board
+            let board = sections.music
+            if sections.listed[.music] == nil {
                 Task { await board.loadGenres() }
                 Task { await playlists.load() }
             }
+            guard sections.listed[.music] != listing else { return }
+            sections.heard[.music] = cause
             await board.load(
                 tab, sort: MusicAlbumSort(app.sort(.albums)), songSort: MusicSongSort(app.sort(.songs)),
                 reversed: tab.list.map(app.reversed) ?? false,
                 genre: filters.pick, favorites: filters.on.contains(.favorites))
+            if !Task.isCancelled { sections.listed[.music] = listing }
         }
-        .task(id: browser.returns) { await board?.refresh(tab) }
+        .task(id: "\(cause)/\(shown)") {
+            if sections.fresh(.music, shown: shown, cause: cause) { await sections.music.refresh(tab) }
+        }
     }
+
+    /// The tab, sort and filters in view, so a new one reads the board again.
+    private var listing: String {
+        "\(tab.rawValue)/\(sortKey)/\((tab.list.map(app.filters) ?? .init()).hashValue)"
+    }
+
+    private var cause: String { "\(browser.returns)/\(app.live.library)/\(app.live.favorites)" }
 
     /// The sort of the tab in view, so a new one reloads it.
     private var sortKey: String { tab.list.map { "\(app.sort($0).rawValue)/\(app.reversed($0))" } ?? "" }

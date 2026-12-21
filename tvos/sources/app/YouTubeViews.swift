@@ -8,14 +8,17 @@ struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists
+    @Environment(Sections.self) private var sections
+    @Environment(\.sectionShown) private var shown
     /// A stored Unwatched reads as Videos.
     @AppStorage(SavedTab.youTube) private var stored = YouTubeTab.videos
-    @State private var board: YouTubeBoard?
     /// Playlists or Stations in place of the board's tabs.
     @State private var lists: YouTubeView?
     @State private var stations: [Station]?
 
     private var tab: YouTubeTab { stored.tab }
+
+    private var board: YouTubeBoard? { sections.youTube }
 
     private var list: LibraryList { tab == .channels ? .channels : .videos }
 
@@ -41,26 +44,38 @@ struct YouTubeScreen: View {
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
         .scrollClipDisabled()
-        .task(id: "\(tab.rawValue)/\(sort.rawValue)/\(reversed)/\(filters.hashValue)") {
+        .task(id: listing) {
             if stored != tab { stored = tab }
-            guard let model = app.youTubeModel else { return }
-            let board = board ?? YouTubeBoard(youTube: model)
-            if self.board == nil {
-                self.board = board
+            let board = sections.youTube
+            if sections.listed[.youTube] == nil {
                 Task {
                     await board.loadChannels(
                         sort: YouTubeChannelSort(app.sort(.channels)), reversed: app.reversed(.channels))
                 }
             }
+            guard sections.listed[.youTube] != listing else { return }
+            sections.heard[.youTube] = cause
             await board.load(tab, sort: sort, reversed: reversed, filters: filters)
+            if !Task.isCancelled { sections.listed[.youTube] = listing }
         }
         // Returning from the player refreshes the rows in place; the focused tile stays.
-        .task(id: browser.returns) { await board?.refresh(tab, sort: sort, reversed: reversed) }
+        .task(id: "\(cause)/\(shown)") {
+            if sections.fresh(.youTube, shown: shown, cause: cause) {
+                await sections.youTube.refresh(tab, sort: sort, reversed: reversed)
+            }
+        }
         // So does a watch change: paced while the rows' order, membership or counts follow watch state.
         .rereadingOnWatch(
             app.followsWatch(list), naming: app.followsWatch(list) ? [] : Set((board?.videos?.items ?? []).map(\.id))
         ) { await board?.refresh(tab, sort: sort, reversed: reversed) }
     }
+
+    /// The tab, sort and filters in view, so a new one reads the board again.
+    private var listing: String {
+        "\(tab.rawValue)/\(app.sort(list).rawValue)/\(app.reversed(list))/\(app.filters(list).hashValue)"
+    }
+
+    private var cause: String { "\(browser.returns)/\(app.live.library)/\(app.live.favorites)" }
 
     private var view: Binding<YouTubeView> {
         Binding(

@@ -77,6 +77,34 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(titles.wait(for: \.isSelected, toEqual: true, timeout: 5), "choosing Movies kept Collections")
     }
 
+    /// Moving along the bar and back finds YouTube on the view it was left on, which only a section kept built
+    /// remembers; choosing YouTube starts it over on Videos.
+    func testYouTubeStaysBuiltAcrossTabsAndChoosingItStartsItOver() throws {
+        let app = try home()
+        defer { app.terminate() }
+        let youTube = app.buttons["section-youTube"]
+        for _ in 0..<8 where !youTube.hasFocus {
+            XCUIRemote.shared.press(.right)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let stations = app.buttons["Stations"]
+        select(stations, in: app)
+        XCTAssertTrue(stations.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertEqual(upToTheBar(app).identifier, "section-youTube", "Up reached another tab")
+        XCUIRemote.shared.press(.right)
+        XCTAssertTrue(app.buttons["section-search"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCUIRemote.shared.press(.left)
+        XCTAssertTrue(youTube.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertTrue(stations.wait(for: \.isSelected, toEqual: true, timeout: 5), "YouTube was made again")
+
+        XCUIRemote.shared.press(.select)
+        let videos = app.buttons.matching(
+            NSPredicate(format: "label == 'Videos' AND NOT identifier BEGINSWITH 'section-'")
+        )
+        .firstMatch
+        XCTAssertTrue(videos.wait(for: \.isSelected, toEqual: true, timeout: 5), "choosing YouTube kept Stations")
+    }
+
     /// The tab Up reaches, pressed once a second until one has focus.
     private func upToTheBar(_ app: XCUIApplication) -> XCUIElement {
         let tab = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'section-' AND hasFocus == true"))

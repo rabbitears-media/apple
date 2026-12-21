@@ -107,6 +107,7 @@ struct MainView: View {
     @State private var playlists: PlaylistsModel?
     @State private var collections: CollectionsModel?
     @State private var stations: StationsModel?
+    @State private var sections: Sections?
     @State private var browser = Browser()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -140,7 +141,7 @@ struct MainView: View {
                 }
                 .environment(catalog)
                 .environment(music)
-                .environment(playlists).environment(collections).environment(stations)
+                .environment(playlists).environment(collections).environment(stations).environment(sections)
                 .fullScreenCover(item: $browser.playing) { request in
                     if let client = model.client, let endpoint = model.endpoint, let profile = model.activeProfile {
                         HandoffGate(request: request, client: client, profileId: profile.id, browser: browser) {
@@ -212,6 +213,11 @@ struct MainView: View {
             collections = CollectionsModel(replica: sync.replica, profileId: profile.id)
             stations = StationsModel(
                 client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id)
+            sections = Sections(
+                music: MusicBoard(music: MusicModel(client: client, replica: sync.replica, profileId: profile.id)),
+                youTube: YouTubeBoard(
+                    youTube: YouTubeModel(
+                        client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id)))
             let next = CatalogModel(
                 client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id,
                 hidingKids: profile.hideKidsContent == true)
@@ -235,15 +241,16 @@ struct ShellView: View {
     @Environment(AppModel.self) private var model
     @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
+    @Environment(Sections.self) private var sections
     @FocusState private var focus: ShellTab?
     @FocusState private var searchField: Bool
     @State private var profileMenu = false
-    /// Counts choices of the tab in view, each of which starts its section over.
-    @State private var restarts = 0
+    /// Counts each tab's choices while in view, each of which starts that section over.
+    @State private var restarts: [ShellTab: Int] = [:]
 
     var body: some View {
         ZStack(alignment: .top) {
-            content.id(restarts)
+            content
             HStack(spacing: 4) {
                 ForEach(ShellTab.allCases.filter(shows), id: \.self) { tab in
                     Button {
@@ -288,6 +295,14 @@ struct ShellView: View {
         .defaultFocus($focus, browser.tab)
         .onChange(of: focus) { if let focus { browser.tab = focus } }
         .onChange(of: model.librarySections) { if !shows(browser.tab) { browser.tab = .home } }
+        .onChange(of: browser.tab, initial: true) { sections.built.insert(browser.tab) }
+        // The rest are built once the launch has handed off and its splash faded, so they never slow Home's first
+        // showing; their boards read the replica, not the server.
+        .task(id: "\(ObjectIdentifier(sections).hashValue)/\(model.launching.covering)") {
+            guard !model.launching.covering else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { sections.built = Set(ShellTab.allCases) }
+        }
         .confirmationDialog(model.activeProfile?.name ?? "", isPresented: $profileMenu) {
             Button("Switch profile") { Task { await model.switchProfile() } }
             Button("Preferences") { browser.open(.preferences) }
@@ -302,7 +317,7 @@ struct ShellView: View {
 
     /// Back to the section's first view, at its top.
     private func restart(_ tab: ShellTab) {
-        restarts += 1
+        restarts[tab, default: 0] += 1
         switch tab {
         case .tv: browser.gridTabs[.show] = nil
         case .movies: browser.gridTabs[.movie] = nil
@@ -324,14 +339,33 @@ struct ShellView: View {
         } else if !catalog.loaded {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            switch browser.tab {
-            case .home: HomeView()
-            case .tv: GridView(kind: .show)
-            case .movies: GridView(kind: .movie)
-            case .search: SearchView(field: $searchField)
-            case .music: MusicScreen()
-            case .youTube: YouTubeScreen()
+            // Every section built stays, hidden but the one in view, so moving along the bar never makes one again.
+            let built = ShellTab.allCases.filter { shows($0) && (sections.built.contains($0) || $0 == browser.tab) }
+            ZStack {
+                ForEach(built, id: \.self) { tab in
+                    let shown = tab == browser.tab
+                    section(tab)
+                        .id(restarts[tab, default: 0])
+                        .environment(\.sectionShown, shown)
+                        .opacity(shown ? 1 : 0)
+                        .disabled(!shown)
+                        .accessibilityHidden(!shown)
+                }
             }
+            // Another profile's sections start empty.
+            .id(ObjectIdentifier(sections))
+        }
+    }
+
+    @ViewBuilder
+    private func section(_ tab: ShellTab) -> some View {
+        switch tab {
+        case .home: HomeView()
+        case .tv: GridView(kind: .show)
+        case .movies: GridView(kind: .movie)
+        case .search: SearchView(field: $searchField)
+        case .music: MusicScreen()
+        case .youTube: YouTubeScreen()
         }
     }
 }

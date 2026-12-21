@@ -98,6 +98,7 @@ struct GridView: View {
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(CollectionsModel.self) private var collections
     @Environment(Browser.self) private var browser
+    @Environment(Sections.self) private var sections
     let kind: ItemKind
     @State private var stations: [Station]?
     @State private var held: [Item.ID: WatchState]?
@@ -112,10 +113,17 @@ struct GridView: View {
         let catalog = model.catalog
         let filters = app.filters(list)
         let follows = app.followsWatch(list)
-        let items = catalog.holding(follows ? held : nil).grid(
-            kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
-            audience: filters.audience,
-            favorites: app.favorites.ids)
+        // Until `held` is first taken it is the catalog's own, so taking it sorts nothing again.
+        let watch = follows ? held ?? catalog.watch : nil
+        let (sort, reversed, favorites) = (app.sort(list), app.reversed(list), app.favorites.ids)
+        let key = GridLists.Key(
+            revision: model.revision, sort: sort, reversed: reversed, filters: filters, favorites: favorites,
+            watch: watch)
+        let items = sections.grids.items(kind, key) {
+            catalog.holding(watch).grid(
+                kind, filters: filters.on, sort: sort, reversed: reversed, genre: filters.pick,
+                audience: filters.audience, favorites: favorites)
+        }
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
                 ViewTabs(
