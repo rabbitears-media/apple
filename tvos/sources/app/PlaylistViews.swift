@@ -297,11 +297,12 @@ struct PlaylistView: View {
         }
     }
 
-    /// From the top, or from where an entry's rows begin in the play order; a video row's index moves the place.
+    /// From the top, or from an entry's row its Play starts, as `Catalog.start(ofEntry:in:)` picks; a video row's
+    /// index moves the place.
     /// Playing stamps the playlist's last played time.
     private func start(_ playlist: Playlist, from entry: PlaylistEntry?) {
         if playlist.kind != .music {
-            let index = entry.map { entry in PlayOrderRows(rows).rows.firstIndex { $0.entryId == entry.id } } ?? 0
+            let index = entry.map { catalog.catalog.start(ofEntry: $0.id, in: PlayOrderRows(rows).rows) } ?? 0
             if let index { play(playlist, at: index, item: nil) }
             return
         }

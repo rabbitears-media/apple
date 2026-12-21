@@ -11,6 +11,8 @@ struct ContainerOrder: Equatable {
     var place: ContainerPlace?
     /// What Add to playlist and Add to station add from a playlist: its entries' items, as iOS adds.
     var entryItemIds: [UID] = []
+    /// A playlist's play order; empty for a collection, whose rows are its movies.
+    var rows: [PlayOrderRow] = []
 
     var play: ContainerPlay { ContainerPlay(place: place, titles: titles) }
 
@@ -23,8 +25,10 @@ struct ContainerOrder: Equatable {
         return entryIds[row]
     }
 
-    /// The row an entry's rows begin at, which a click on its row plays from.
-    func start(of entryId: UID) -> Int? { entryIds.firstIndex(of: entryId) }
+    /// The row a click on an entry's row plays from, as `Catalog.start(ofEntry:in:)` picks.
+    func start(of entryId: UID, in catalog: Catalog) -> Int? {
+        rows.isEmpty ? entryIds.firstIndex(of: entryId) : catalog.start(ofEntry: entryId, in: rows)
+    }
 
     /// Skip to next from the current row: that row's item and the next row's.
     var skip: Skip? {
@@ -65,6 +69,7 @@ extension CatalogModel {
 
 extension ContainerOrder {
     init(rows: [PlayOrderRow]) {
+        self.rows = rows
         itemIds = rows.map(\.itemId)
         entryIds = rows.map(\.entryId)
         titles = rows.map { $0.item.map(Catalog.title) ?? $0.video?.title ?? $0.song?.title ?? "" }

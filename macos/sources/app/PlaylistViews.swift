@@ -216,7 +216,7 @@ struct PlaylistScreen: View {
             playlistId: id, entries: Binding(get: { entries }, set: { self.entries = $0 }),
             editable: playlists.adult && playlist.isEditable, current: order?.currentEntry
         ) { entry in
-            if let start = order?.start(of: entry.id) { player.play(playlist, at: start) }
+            if let start = order?.start(of: entry.id, in: catalog.catalog) { player.play(playlist, at: start) }
         }
     }
 }

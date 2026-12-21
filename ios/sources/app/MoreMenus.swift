@@ -242,6 +242,8 @@ struct ChannelMenu: View {
     var together: WatchTogetherModel?
     var target: Binding<PlaylistTarget?>?
     var changed: (() -> Void)?
+    /// Replaces Play, as a channel's row in a playlist plays the playlist from it.
+    var play: (() -> Void)?
 
     var body: some View {
         let menu = MoreMenu(
@@ -267,6 +269,7 @@ struct ChannelMenu: View {
     private func act(_ entry: MenuEntry) {
         switch entry {
         case .play:
+            if let play { return play() }
             Task {
                 guard let video = try? await services.youtube.channel(channel.id).play else { return }
                 browser.play(Item(video: video), in: catalog.catalog)

@@ -43,3 +43,24 @@ extension HomeEntry {
         return nil
     }
 }
+
+extension Catalog {
+    /// The row of `rows`, a playlist's play order, that Play on entry `entryId` starts from: where Play on what
+    /// the entry holds would start among its rows. A show's or season's by `resumeTarget`'s rule; a collection's
+    /// movie in progress, else the one after the last watched; a channel's video in progress, else its newest;
+    /// else the entry's first row. Nil when the entry has no rows.
+    public func start(ofEntry entryId: UID, in rows: [PlayOrderRow]) -> Int? {
+        let own = rows.indices.filter { rows[$0].entryId == entryId }
+        guard let first = own.first else { return nil }
+        let items = own.compactMap { item(rows[$0].itemId) ?? rows[$0].item }
+        let newestFirst = own.compactMap { rows[$0].video }.sorted { ($0.publishedOn ?? "") > ($1.publishedOn ?? "") }
+        let target: UID? =
+            switch rows[first].kind {
+            case .episode: resumeTarget(among: items)?.id
+            case .movie: resumePoint(items)?.id
+            case .video: (newestFirst.first { $0.positionMs > 0 } ?? newestFirst.first)?.id
+            default: nil
+            }
+        return target.flatMap { id in own.first { rows[$0].itemId == id } } ?? first
+    }
+}

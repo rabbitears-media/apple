@@ -76,7 +76,7 @@ struct PlaylistEntryRows: View {
         } else if let video = entry.video {
             VideoMenu(video: video, tile: true, audience: marks[video.channelId], play: play)
         } else if let channel = entry.channel {
-            ChannelMenu(channel: channel, tile: true)
+            ChannelMenu(channel: channel, tile: true, play: play)
         } else if let song = entry.song {
             SongMenu(song: song, play: play)
         }

@@ -296,7 +296,9 @@ struct PlaylistView: View {
                 playlistId: id, entries: entries, editable: editable, current: rows.entry(at: place?.current),
                 changed: { self.entries = $0 },
                 play: { entry in
-                    if let playlist, let row = rows.firstRow(of: entry.id) { play(playlist, row: row, shuffled: false) }
+                    if let playlist, let row = catalog.catalog.start(ofEntry: entry.id, in: rows) {
+                        play(playlist, row: row, shuffled: false)
+                    }
                 })
         }
         .listStyle(.plain).scrollContentBackground(.hidden)

@@ -29,9 +29,10 @@ final class ContainerControlsTests: XCTestCase {
 
     func testARowPlaysFromItsEntrysFirstRow() {
         let order = order(at: 0, .next)
-        XCTAssertEqual(order.start(of: 11), 1)
-        XCTAssertEqual(order.start(of: 12), 3)
-        XCTAssertNil(order.start(of: 99))
+        let catalog = Catalog(items: [], watch: [])
+        XCTAssertEqual(order.start(of: 11, in: catalog), 1)
+        XCTAssertEqual(order.start(of: 12, in: catalog), 3)
+        XCTAssertNil(order.start(of: 99, in: catalog))
     }
 
     func testSkipSendsTheCurrentRowAndTheNextOnesItem() throws {
