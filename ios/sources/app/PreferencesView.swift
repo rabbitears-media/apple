@@ -3,7 +3,7 @@ import RabbitEarsKit
 import SwiftUI
 
 /// The active profile's own preferences, pushed onto the tab's stack: Color
-/// here, and a page for each section, every setting saved as it is changed. A kid's are their Playback.
+/// here, and a page for each section, every setting saved as it is changed.
 /// This iPhone's settings are this iPhone's alone. On a wide iPad the sections' pages open beside
 /// the list instead.
 struct PreferencesView: View {
@@ -27,7 +27,6 @@ struct PreferencesView: View {
             }
         }
         .preferencesPage("Preferences")
-        .onAppear { if model.activeProfile.map({ $0.kind != .adult }) == true { chosen = .playback } }
         // A household live event, as a request received or accepted elsewhere, reads them again.
         .task(id: model.live.household) {
             let next = friends ?? FriendsModel(app: model)
@@ -157,7 +156,7 @@ extension View {
     func preferencesRows() -> some View { listRowBackground(Theme.raised) }
 }
 
-/// Hide kids' content, and the profile's Home rows, each with its switch,
+/// Hide kids' content for an adult, and the profile's Home rows, each with its switch,
 /// dragged into order; Continue watching is always first, so it is not among them.
 struct BrowsingPreferences: View {
     @Environment(AppModel.self) private var model
@@ -166,22 +165,24 @@ struct BrowsingPreferences: View {
     var body: some View {
         List {
             if let profile = model.activeProfile {
-                Section {
-                    Toggle(
-                        isOn: Binding(
-                            get: { profile.hideKidsContent == true },
-                            set: { on in
-                                saving {
-                                    try await model.savePreferences(for: profile, color: nil, hideKidsContent: on)
-                                }
-                            })
-                    ) {
-                        SettingText(
-                            title: "Hide kids\u{2019} content",
-                            detail: "Movies, shows and YouTube channels for kids stay out of your browsing.")
+                if profile.kind == .adult {
+                    Section {
+                        Toggle(
+                            isOn: Binding(
+                                get: { profile.hideKidsContent == true },
+                                set: { on in
+                                    saving {
+                                        try await model.savePreferences(for: profile, color: nil, hideKidsContent: on)
+                                    }
+                                })
+                        ) {
+                            SettingText(
+                                title: "Hide kids\u{2019} content",
+                                detail: "Movies, shows and YouTube channels for kids stay out of your browsing.")
+                        }
                     }
+                    .preferencesRows()
                 }
-                .preferencesRows()
                 Section {
                     ForEach(profile.homeRowSettings, id: \.kind) { row in
                         Toggle(

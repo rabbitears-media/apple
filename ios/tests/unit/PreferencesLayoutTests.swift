@@ -25,9 +25,12 @@ final class PreferencesLayoutTests: XCTestCase {
             [[.browsing, .playback, .device], [.household, .account], [.whatsNew, .troubleshooting]])
     }
 
-    func testAKidHasTheirPlaybackAlone() {
-        XCTAssertEqual(
-            PreferencesLayout.sections(kid: true, downloads: true, household: true, friends: true), [[.playback]])
+    func testAKidHasBrowsingPlaybackWhatsNewAndTroubleshooting() {
+        for offered in [true, false] {
+            XCTAssertEqual(
+                PreferencesLayout.sections(kid: true, downloads: offered, household: offered, friends: offered),
+                [[.browsing, .playback], [.whatsNew, .troubleshooting]])
+        }
     }
 
     func testTitlesAreThePagesNames() {
