@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-20",
+    "changes": [
+      "The remote’s Play/Pause button pauses and plays a video again.",
+      "Play/Pause on a focused Play, Resume, Up Next tile or Play Together starts it, as clicking does, even while music plays.",
+      "Moving along the tabs is quick: each section is made once and kept, so passing through one no longer loads it again."
+    ]
+  },
+  {
     "date": "2026-12-19",
     "changes": [
       "A movie, episode or YouTube video opens with Play in focus.",
