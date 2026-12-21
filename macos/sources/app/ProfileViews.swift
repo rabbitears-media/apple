@@ -27,10 +27,11 @@ struct ProfileMenu: View {
 }
 
 extension PreferencesSection {
-    /// Preferences' sections, listed beside the pane: a kid's Playback alone. Downloads only where this Mac
-    /// downloads, Household only for an adult, Friends only once the server offers them.
+    /// Preferences' sections, listed beside the pane: a kid's Browsing, Playback, What's new and Troubleshooting
+    /// alone. Downloads only where this Mac downloads, Household only for an adult, Friends only once the server
+    /// offers them.
     static func shown(kid: Bool, downloads: Bool, household: Bool, friends: Bool) -> [PreferencesSection] {
-        guard !kid else { return [.playback] }
+        guard !kid else { return [.browsing, .playback, .whatsNew, .troubleshooting] }
         return allCases.filter {
             ($0 != .downloads || downloads) && ($0 != .household || household) && ($0 != .friends || friends)
         }
@@ -38,7 +39,7 @@ extension PreferencesSection {
 }
 
 /// The active profile's preferences, a page of the main window: each saved as
-/// it is changed, with what an adult manages of their own account, and their friends. A kid's are their Playback.
+/// it is changed, with what an adult manages of their own account, and their friends.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -67,7 +68,6 @@ struct PreferencesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pageTitle("Preferences")
-        .onAppear { if model.activeProfile.map({ $0.kind != .adult }) == true { pane = .playback } }
         .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
@@ -194,18 +194,23 @@ struct PreferencesView: View {
 
     private var title: some View { Text(pane.title).font(.system(size: 20, weight: .bold)) }
 
-    /// Hide kids' content, then Home's rows after Continue watching, each with its switch, dragged into order.
+    /// Hide kids' content for an adult, then Home's rows after Continue watching, each with its switch, dragged
+    /// into order.
     private func browsing(_ profile: Account) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             title
-            SettingRow(
-                title: "Hide kids’ content", detail: "Leave movies, shows and channels for kids out of your browsing."
-            ) {
-                Toggle(
-                    "Hide kids’ content",
-                    isOn: Binding(get: { profile.hideKidsContent == true }, set: { save(profile, hideKidsContent: $0) })
-                )
-                .toggleStyle(.switch)
+            if profile.kind == .adult {
+                SettingRow(
+                    title: "Hide kids’ content",
+                    detail: "Leave movies, shows and channels for kids out of your browsing."
+                ) {
+                    Toggle(
+                        "Hide kids’ content",
+                        isOn: Binding(
+                            get: { profile.hideKidsContent == true }, set: { save(profile, hideKidsContent: $0) })
+                    )
+                    .toggleStyle(.switch)
+                }
             }
             heading("Home")
             List {

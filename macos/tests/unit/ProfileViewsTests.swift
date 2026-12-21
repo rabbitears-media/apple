@@ -157,22 +157,9 @@ final class ProfileViewsTests: XCTestCase {
             PreferencesSection.shown(kid: false, downloads: false, household: false, friends: false),
             [.browsing, .playback, .device, .account, .whatsNew, .troubleshooting])
         XCTAssertEqual(
-            PreferencesSection.shown(kid: true, downloads: true, household: true, friends: true), [.playback])
+            PreferencesSection.shown(kid: true, downloads: true, household: true, friends: true),
+            [.browsing, .playback, .whatsNew, .troubleshooting])
         XCTAssertEqual(PreferencesSection.device.title, "This device")
-    }
-
-    func testAKidsPreferencesAreTheirPlaybackAlone() async throws {
-        try await model.choose(model.profiles[1], pin: "1234")
-        try await show(PreferencesView(), height: 900)
-        let text = try await shown().map(\.text)
-        for expected in ["Robin", "Playback", "Autoplay", "Skip forward", "Skip back"] {
-            XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
-        }
-        let adultOnly = ["Browsing", "Downloads", "This device", "Account", "Home", "Troubleshooting"]
-        for gone in adultOnly + ["Hide kids’ content"] { XCTAssertFalse(text.contains(gone), "\(gone) in \(text)") }
-        XCTAssertFalse(text.contains { $0.hasPrefix("What") }, "no What’s new: \(text)")
-        XCTAssertFalse(
-            text.contains { $0.contains("Friend") || $0.contains("request") || $0.contains("Household") }, "\(text)")
     }
 
     func testAVisitingAdultWhoIsNotAnAdminMayLeaveButSetsNoPinHere() async throws {
@@ -230,7 +217,7 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertTrue(model.offersPreferences)
         await model.switchProfile()
         try await model.choose(model.profiles[1], pin: "1234")
-        XCTAssertTrue(model.offersPreferences, "for a kid, their Playback")
+        XCTAssertTrue(model.offersPreferences, "for a kid too")
         await model.signOut()
         XCTAssertFalse(model.offersPreferences, "signed out")
     }
@@ -356,5 +343,42 @@ extension ProfileViewsTests {
         try await show(ShareProfileView(model: FriendsModel(app: model)), height: 400, width: 400)
         let text = try await shown().map(\.text)
         XCTAssertTrue(text.contains("Email of an adult in the other household"), "\(text)")
+    }
+}
+
+/// A kid’s Preferences, drawn as an adult’s are.
+@MainActor
+extension ProfileViewsTests {
+    func testAKidsPreferencesAreBrowsingPlaybackWhatsNewAndTroubleshooting() async throws {
+        try await model.choose(model.profiles[1], pin: "1234")
+        try await show(PreferencesView(), height: 900)
+        let text = try await shown().map(\.text)
+        for expected in ["Robin", "Browsing", "Playback", "Troubleshooting", "Home", "Next up"] {
+            XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
+        }
+        XCTAssertTrue(text.contains { $0.hasPrefix("What") }, "What’s new: \(text)")
+        let adultOnly = ["Downloads", "This device", "Account"]
+        for gone in adultOnly + ["Hide kids’ content"] { XCTAssertFalse(text.contains(gone), "\(gone) in \(text)") }
+        XCTAssertFalse(
+            text.contains { $0.contains("Friend") || $0.contains("request") || $0.contains("Household") }, "\(text)")
+    }
+
+    func testAKidsTroubleshootingHasItsDetailsButNoneOfTheClears() async throws {
+        try await model.choose(model.profiles[0])
+        try await show(PreferencesView(pane: .troubleshooting), height: 900)
+        try await settle()
+        var text = try await everything()
+        XCTAssertTrue(text.contains("Send to server log"), "\(text)")
+        XCTAssertTrue(text.contains("Clear cached data"), "an adult's clears: \(text)")
+        window?.close()
+        await model.switchProfile()
+        try await model.choose(model.profiles[1], pin: "1234")
+        try await show(PreferencesView(pane: .troubleshooting), height: 900)
+        try await settle()
+        text = try await everything()
+        XCTAssertTrue(text.contains("Send to server log"), "\(text)")
+        for clear in LocalClear.allCases {
+            XCTAssertFalse(text.contains { $0.contains(clear.title) }, "\(clear.title) in \(text)")
+        }
     }
 }
