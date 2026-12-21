@@ -26,6 +26,8 @@ struct StationPlayerScreen: View {
     let endpoint: ServerEndpoint
     let profileId: UID
     let pip: PictureInPicture
+    /// Paused before this player opens its session.
+    let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -56,7 +58,7 @@ struct StationPlayerScreen: View {
             self.capabilities = capabilities
             self.model = model
             self.tuner = tuner
-            await model.tune(tuner, on: output)
+            await model.tune(tuner, on: output, after: music)
         }
         .onDisappear { Task { await model?.stop() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { tuner?.resume() } }

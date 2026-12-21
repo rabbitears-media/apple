@@ -20,7 +20,7 @@ struct PlayerOverlay: View {
                     } player: {
                         PlayerScreen(
                             request: request, client: client, endpoint: endpoint, profileId: profile.id, pip: pip,
-                            close: { browser.playing = nil }
+                            music: music, close: { browser.playing = nil }
                         )
                         .environment(catalog)
                     }
@@ -39,7 +39,7 @@ struct PlayerOverlay: View {
                 PictureInPictureHost(aside: aside, musicPlaying: music.playing) { pip in
                     StationPlayerScreen(
                         station: station, client: client, replica: model.sync?.replica, endpoint: endpoint,
-                        profileId: profile.id, pip: pip,
+                        profileId: profile.id, pip: pip, music: music,
                         close: { browser.tuning = nil }
                     )
                     .environment(browser)

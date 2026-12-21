@@ -82,3 +82,41 @@ extension MusicPlayerTests {
         XCTAssertTrue(player.playing)
     }
 }
+
+extension MusicPlayerTests {
+    /// A video opened while the next song's session is opening pauses the music and opens its own session only once
+    /// the song's has: the server keeps the device's last stream, so the video's stays.
+    func testAVideoOpensItsSessionAfterASongStillOpening() async throws {
+        await player.play(Fixtures.songs(2), source: "")
+        let arrived = expectation(description: "the next song's start is in flight")
+        let release = DispatchSemaphore(value: 0)
+        let old = transport.respond
+        transport.respond = { sent in
+            if sent.method == .post, sent.body.contains("\(UID.n(2))") {
+                arrived.fulfill()
+                release.wait()
+            }
+            return old?(sent)
+        }
+        let opened = {
+            self.transport.sent.filter { $0.method == .post && $0.path == "/playback/sessions" }.compactMap {
+                (try? JSONSerialization.jsonObject(with: Data($0.body.utf8)) as? [String: Any])?["itemId"] as? String
+            }
+        }
+        let next = Task { await player.songEnded() }
+        await fulfillment(of: [arrived], timeout: 5)
+        let dune = Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self)
+        let video = PlayerModel(
+            client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
+            endpoint: ServerEndpoint(userInput: "192.168.1.9")!, profileId: 1, item: dune, output: FakeOutput(),
+            capabilities: FakeCapabilities())
+        let starting = Task { await video.start(PlayRequest(item: dune), after: player) }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(opened().last, "\(UID.n(2))", "the video's session opened while the song's was opening")
+        release.signal()
+        await starting.value
+        await next.value
+        XCTAssertEqual(opened().suffix(2), ["\(UID.n(2))", "\(UID.n(20))"])
+        XCTAssertFalse(player.playing)
+    }
+}

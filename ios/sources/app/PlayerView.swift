@@ -11,6 +11,8 @@ struct PlayerScreen: View {
     let endpoint: ServerEndpoint
     let profileId: UID
     let pip: PictureInPicture
+    /// Paused before this player opens its session.
+    let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
     @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
@@ -39,7 +41,7 @@ struct PlayerScreen: View {
             self.output = output
             self.capabilities = capabilities
             self.model = model
-            await model.start(request)
+            await model.start(request, after: music)
         }
         .onDisappear { request.together?.detach() }
     }
