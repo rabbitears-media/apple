@@ -65,9 +65,10 @@ struct SearchView: View {
         case .albums: grid { ForEach(results.albums, id: \.id) { AlbumTile(album: $0) } }
         case .songs:
             LazyVStack(spacing: 8) {
-                ForEach(Array(results.songs.enumerated()), id: \.element.id) { index, song in
+                // A song plays alone, never on through the other results.
+                ForEach(results.songs, id: \.id) { song in
                     TrackRow(song: song, detail: "\(song.artistName) · \(song.albumTitle)") {
-                        Task { await player.play(results.songs, from: index, source: "Search") }
+                        Task { await player.play([song], source: "Search") }
                     }
                 }
             }

@@ -92,6 +92,37 @@ final class MusicUITests: XCTestCase {
         XCTAssertEqual(seek.value as? String, paused, "Play/Pause did not pause the video")
     }
 
+    /// A song chosen in Search plays alone: "in" finds Opening and Second Wind, and Opening ends without Second Wind
+    /// following it.
+    func testASongChosenInSearchPlaysAlone() throws {
+        continueAfterFailure = false
+        let demo = try DemoConfiguration()
+        let app = XCUIApplication()
+        app.launch()
+        defer { app.terminate() }
+        showProfiles(app, demo)
+        select(app.buttons[demo.profile], in: app)
+        XCTAssertTrue(app.buttons["section-home"].wait(for: \.hasFocus, toEqual: true, timeout: 30))
+        select(app.buttons["section-search"], in: app)
+        enter("in", into: app.textFields.firstMatch, in: app)
+        let song = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS 'Opening' AND NOT label BEGINSWITH 'Now playing'")
+        ).firstMatch
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label CONTAINS 'Second Wind'")).firstMatch
+                .waitForExistence(timeout: 15), "the search did not find both songs")
+        select(song, in: app)
+        let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Now playing:'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 20), "the song did not play")
+        XCTAssertTrue(chip.label.hasPrefix("Now playing: Opening"), "played \(chip.label)")
+        // Each fixture song lasts 3 seconds.
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
+            if chip.exists { XCTAssertTrue(chip.label.hasPrefix("Now playing: Opening"), "went on to \(chip.label)") }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
     private func nowPlayingChip(_ app: XCUIApplication) -> XCUIElement {
         let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Now playing:'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 20), "no Now Playing chip")
