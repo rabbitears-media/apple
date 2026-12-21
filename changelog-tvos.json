@@ -9,7 +9,8 @@
       "Select on a Next up tile or a playlist’s item opens it instead of playing it; Play/Pause on a playlist’s item plays the playlist from there.",
       "Play/Pause on a focused playlist, collection, artist or channel plays it as its Play or Resume does, and on a focused song plays it.",
       "A kid’s Preferences has Browsing, without Hide kids’ content, Playback, What’s new and Troubleshooting, without its clear and reset actions.",
-      "A song chosen in Search plays alone instead of playing on through the other songs found."
+      "A song chosen in Search plays alone instead of playing on through the other songs found.",
+      "A video or station started while music moves to its next song no longer stops at once with “not found”."
     ]
   },
   {
