@@ -98,14 +98,14 @@ final class MusicUITests: XCTestCase {
         return chip
     }
 
-    /// The app's focus look, a white fill, shows above the button's icon.
+    /// The app's focus look, a white fill, shows beside the button's icon, clear of the glyph however it scales.
     private func assertLitWhite(_ button: XCUIElement, _ name: String) {
         XCTAssertTrue(button.wait(for: \.hasFocus, toEqual: true, timeout: 5), "\(name) never took focus")
         Thread.sleep(forTimeInterval: 0.5)
         let shot = button.screenshot()
         var rgba = [UInt8](repeating: 0, count: 4)
         if let image = shot.image.cgImage,
-            let pixel = image.cropping(to: CGRect(x: image.width / 2, y: image.height / 5, width: 1, height: 1))
+            let pixel = image.cropping(to: CGRect(x: image.width / 10, y: image.height / 2, width: 1, height: 1))
         {
             rgba.withUnsafeMutableBytes { bytes in
                 CGContext(
