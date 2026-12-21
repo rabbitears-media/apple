@@ -142,13 +142,15 @@ final class SmartRulesViewsTests: XCTestCase {
         let size = CGSize(width: bitmap.pixelsWide, height: bitmap.pixelsHigh)
         let row = name.box.toImageCoordinates(size, origin: .upperLeft)
         let ground = try XCTUnwrap(NSColor(Theme.ground).usingColorSpace(.sRGB))
+        XCTAssertEqual(bitmap.colorSpace, .sRGB)
+        let wanted = [ground.redComponent, ground.greenComponent, ground.blueComponent]
         var marks = 0
+        // The raw sRGB samples: `colorAt` tags them as calibrated RGB, which a conversion to sRGB then shifts.
+        var pixel = [Int](repeating: 0, count: bitmap.samplesPerPixel)
         for column in Int(row.maxX) + 8..<min(bitmap.pixelsWide, Int(row.maxX) + 60) {
             for line in Int(row.minY)..<Int(row.maxY) {
-                guard let pixel = bitmap.colorAt(x: column, y: line)?.usingColorSpace(.sRGB) else { continue }
-                let distance =
-                    abs(pixel.redComponent - ground.redComponent) + abs(pixel.greenComponent - ground.greenComponent)
-                    + abs(pixel.blueComponent - ground.blueComponent)
+                bitmap.getPixel(&pixel, atX: column, y: line)
+                let distance = zip(pixel, wanted).map { abs(CGFloat($0) / 255 - $1) }.reduce(0, +)
                 if distance > 0.1 { marks += 1 }
             }
         }
