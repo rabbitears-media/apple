@@ -38,7 +38,10 @@ struct TroubleshootingPane: View {
                     if let status { Text(status).font(.system(size: 12)).foregroundStyle(Theme.secondary) }
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                ForEach(LocalClear.shown(downloads: model.downloads != nil), id: \.self) { clear in
+                ForEach(
+                    LocalClear.shown(downloads: model.downloads != nil, kid: model.activeProfile?.kind != .adult),
+                    id: \.self
+                ) { clear in
                     SettingRow(
                         title: clear.title, detail: clear.detail(details.sizes, online: details.online),
                         callout: clear.callout

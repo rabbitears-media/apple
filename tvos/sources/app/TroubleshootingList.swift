@@ -34,7 +34,10 @@ struct TroubleshootingList: View {
                     }
                     .padding(.top, 12)
                     Divider().padding(.vertical, 18)
-                    ForEach(LocalClear.shown(downloads: model.downloads != nil), id: \.self) { clear in
+                    ForEach(
+                        LocalClear.shown(downloads: model.downloads != nil, kid: model.activeProfile?.kind != .adult),
+                        id: \.self
+                    ) { clear in
                         VStack(alignment: .leading, spacing: 14) {
                             Button {
                                 confirm(clear)

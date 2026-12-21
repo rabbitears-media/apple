@@ -14,9 +14,9 @@ public enum LocalClear: CaseIterable, Sendable {
     /// Everything, preferences included, then signed out.
     case reset
 
-    /// Where nothing downloads, clearing everything would only clear the cache.
-    public static func shown(downloads: Bool) -> [LocalClear] {
-        downloads ? allCases : [.cachedData, .reset]
+    /// Where nothing downloads, clearing everything would only clear the cache. A kid clears nothing.
+    public static func shown(downloads: Bool, kid: Bool) -> [LocalClear] {
+        kid ? [] : downloads ? allCases : [.cachedData, .reset]
     }
 
     public static let needsConnection = "Needs a connection to your server"

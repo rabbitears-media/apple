@@ -39,7 +39,10 @@ struct TroubleshootingPage: View {
                 }
                 .preferencesRows()
                 Section {
-                    ForEach(LocalClear.shown(downloads: model.downloads != nil), id: \.self) { clear in
+                    ForEach(
+                        LocalClear.shown(downloads: model.downloads != nil, kid: model.activeProfile?.kind != .adult),
+                        id: \.self
+                    ) { clear in
                         Button {
                             confirm(clear)
                         } label: {

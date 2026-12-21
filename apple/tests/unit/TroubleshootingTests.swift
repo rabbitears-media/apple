@@ -140,8 +140,13 @@ final class TroubleshootingTests: XCTestCase {
     }
 
     func testClearAllLocalDataIsOnlyWhereThereAreDownloads() {
-        XCTAssertEqual(LocalClear.shown(downloads: true), [.cachedData, .allLocalData, .reset])
-        XCTAssertEqual(LocalClear.shown(downloads: false), [.cachedData, .reset])
+        XCTAssertEqual(LocalClear.shown(downloads: true, kid: false), [.cachedData, .allLocalData, .reset])
+        XCTAssertEqual(LocalClear.shown(downloads: false, kid: false), [.cachedData, .reset])
+    }
+
+    func testAKidClearsNothing() {
+        XCTAssertEqual(LocalClear.shown(downloads: true, kid: true), [])
+        XCTAssertEqual(LocalClear.shown(downloads: false, kid: true), [])
     }
 
     func testTheConfirmationSaysHowManyChangesWillBeLost() {
