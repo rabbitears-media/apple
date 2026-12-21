@@ -15,7 +15,8 @@
       "Play on an artist plays their albums oldest first.",
       "Play on a YouTube channel resumes the video you’re part way through, else plays its newest, whatever order the page shows.",
       "Playing a playlist from a show, season, collection or channel in it starts where that one’s own Play would, resuming what’s in progress.",
-      "A movie, episode, show or video played from Search plays alone, with no Next episode or Up Next after it."
+      "A movie, episode, show or video played from Search plays alone, with no Next episode or Up Next after it.",
+      "The Play key on a collection’s name under a movie plays that collection."
     ]
   },
   {

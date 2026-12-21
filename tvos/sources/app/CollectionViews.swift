@@ -46,13 +46,17 @@ struct CollectionTile: View {
         .buttonStyle(CardButtonStyle())
     }
 
-    /// From the profile's place in it, else its first movie.
-    private func play() {
+    private func play() { browser.play(collection, collections: collections, catalog: catalog) }
+}
+
+extension Browser {
+    /// A collection from the profile's place in it, else its first movie, as its page's Play plays it.
+    func play(_ collection: MovieCollection, collections: CollectionsModel, catalog: CatalogModel) {
         Task {
             guard let movies = await collections.movies(of: collection.id) else { return }
             let place = await catalog.place(in: .collection(collection.id), items: movies.map(\.id))
             let index = ContainerPlay(place: place, titles: movies.map(Catalog.title)).index
-            if let queue = await collections.queue(collection, at: index, item: place?.itemId) { browser.play(queue) }
+            if let queue = await collections.queue(collection, at: index, item: place?.itemId) { play(queue) }
         }
     }
 }
@@ -202,8 +206,11 @@ struct CollectionView: View {
 }
 
 /// `Collections  A  B` under a movie's details; each opens its collection.
+/// Select opens a collection; the Play key plays it as its page's Play does.
 struct CollectionsLine: View {
     @Environment(Browser.self) private var browser
+    @Environment(CollectionsModel.self) private var model
+    @Environment(CatalogModel.self) private var catalog
     let collections: [MovieCollection]
 
     var body: some View {
@@ -211,6 +218,7 @@ struct CollectionsLine: View {
             Text("Collections").font(.system(size: 28)).foregroundStyle(Theme.secondary).padding(.trailing, 8)
             ForEach(collections) { collection in
                 Button(collection.name) { browser.open(.collection(collection.id)) }
+                    .playsOnPlayKey { browser.play(collection, collections: model, catalog: catalog) }
                     .buttonStyle(ChipStyle())
             }
         }
