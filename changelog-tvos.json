@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-21",
+    "changes": [
+      "Play/Pause on a focused tile or row plays it, or resumes it where you left off, as its menu’s Play or Resume does; Select still opens it.",
+      "Play/Pause on a focused station tunes in, and in a station’s player it shows the controls, with Pause greyed out since a station can’t pause.",
+      "Starting a video while music changes songs no longer leaves the music playing over it.",
+      "A section is made the first time you visit it, so the app no longer loads every section soon after launch."
+    ]
+  },
+  {
     "date": "2026-12-20",
     "changes": [
       "The remote’s Play/Pause button pauses and plays a video again.",
