@@ -98,9 +98,10 @@ struct SearchView: View {
                 ForEach(results.albums, id: \.id) { AlbumTile(album: $0) }
             }
         case .songs:
-            ForEach(Array(results.songs.enumerated()), id: \.element.id) { index, song in
+            // A song plays alone, never on through the other results.
+            ForEach(results.songs, id: \.id) { song in
                 SongRow(song: song, art: true, target: $target) {
-                    Task { await services.player.play(results.songs, from: index, source: "Search") }
+                    Task { await services.player.play([song], source: "Search") }
                 }
             }
         case .channels: ChannelsGrid(channels: results.channels)

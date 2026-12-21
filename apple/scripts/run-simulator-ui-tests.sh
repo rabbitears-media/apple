@@ -86,9 +86,10 @@ if [ "$platform" = ios ]; then
         --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
 fi
 echo "Running $platform critical path with an isolated demo server"
-# The Apple TV focus tests open a YouTube video and an artist, which only the server's own test media hold.
+# The Apple TV focus tests open a YouTube video and an artist, and the iPhone and Apple TV Search tests play
+# songs, which only the server's own test media hold.
 fixtures=()
-if [ "$platform/$mode" = tvos/test ]; then fixtures=(--fixtures); fi
+case "$platform/$mode" in tvos/test|ios/test) fixtures=(--fixtures) ;; esac
 run_logged "$run_dir/tests.log" "$root/scripts/with-demo-server.py" ${fixtures[@]+"${fixtures[@]}"} -- \
     "${build[@]}" -destination "$test_destination" -resultBundlePath "$run_dir/results.xcresult" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 420 \

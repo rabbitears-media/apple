@@ -9,44 +9,7 @@ final class PlaybackUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         defer { app.terminate() }
-
-        let server = app.textFields["Server"]
-        XCTAssertTrue(server.waitForExistence(timeout: 15))
-        server.tap()
-        server.typeText(demo.server)
-        // The demo server answers TLS with its own key, so no warning follows leaving the field.
-        leaveServerField(in: app)
-        app.textFields["Email"].typeText(demo.email)
-        app.secureTextFields["Password"].tap()
-        app.secureTextFields["Password"].typeText(demo.password + "\n")
-
-        // iOS offers to save the password just typed, over the whole app and some seconds after
-        // sign-in. Nothing under the offer takes a tap, so it is declined before any tap it
-        // covers, and once more after the profile, where it most often shows. The offer is
-        // Safari's view service's, and its Not Now is not a button to XCTest.
-        let offer = XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")
-        let decline = offer.descendants(matching: .any)["Not Now"].firstMatch
-        func tap(_ element: XCUIElement) {
-            let deadline = Date().addingTimeInterval(15)
-            while !element.isHittable, Date() < deadline {
-                if decline.waitForExistence(timeout: 0.5) { decline.tap() }
-            }
-            element.tap()
-        }
-
-        let profile = app.buttons[demo.profile]
-        XCTAssertTrue(profile.waitForExistence(timeout: 20))
-        tap(profile)
-        let movies = app.tabBars.buttons["Movies"]
-        // The offer can rise between the reading and the tap and take the tap, so the profile
-        // is tapped again once the offer is declined.
-        let home = Date().addingTimeInterval(40)
-        while !movies.waitForExistence(timeout: 2), Date() < home {
-            if decline.exists { decline.tap() }
-            if profile.exists, profile.isHittable { profile.tap() }
-        }
-        XCTAssertTrue(movies.exists)
-        if decline.waitForExistence(timeout: 8) { decline.tap() }
+        let (movies, tap) = home(app, demo)
         let title = app.staticTexts[demo.movie].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15))
         tap(movies)
@@ -78,20 +41,6 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertFalse(menu.exists)
         XCTAssertTrue(quality.waitForNonExistence(timeout: 10), "the controls fade once a closed menu leaves them idle")
         assertChaptersThenRelaunch(in: app, video: video, showing: demo.movie)
-    }
-
-    /// A relaunch opens on Home as the profile just used, once the launch's splash has lifted.
-    /// A hosted runner's simulator can take longer than the app waits for a server, so a
-    /// check that found nothing is asked again.
-    private func leaveServerField(in app: XCUIApplication) {
-        app.textFields["Email"].tap()
-        let checking = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Checking'")).firstMatch
-        let again = app.buttons["Try Again"]
-        for _ in 0..<4 {
-            _ = checking.waitForNonExistence(timeout: 30)
-            guard again.exists else { return }
-            again.tap()
-        }
     }
 
     private func assertChaptersThenRelaunch(in app: XCUIApplication, video: XCUICoordinate, showing movie: String) {
@@ -182,5 +131,69 @@ final class PlaybackUITests: XCTestCase {
             context.draw(cropped, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         }
         return CGFloat(Int(rgba[0]) + Int(rgba[1]) + Int(rgba[2])) / (3 * 255)
+    }
+}
+
+@MainActor
+extension XCTestCase {
+    /// Signs in and picks the demo profile, unless an earlier test left the app on Home, then returns the Movies tab
+    /// and a tap that first declines iOS's offer to save the password.
+    func home(_ app: XCUIApplication, _ demo: DemoConfiguration) -> (XCUIElement, (XCUIElement) -> Void) {
+        let server = app.textFields["Server"]
+        let signedIn = app.tabBars.buttons["Movies"]
+        let deadline = Date().addingTimeInterval(20)
+        while !server.exists, !signedIn.exists, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+        if signedIn.exists { return (signedIn, { $0.tap() }) }
+        XCTAssertTrue(server.waitForExistence(timeout: 15))
+        server.tap()
+        server.typeText(demo.server)
+        // The demo server answers TLS with its own key, so no warning follows leaving the field.
+        leaveServerField(in: app)
+        app.textFields["Email"].typeText(demo.email)
+        app.secureTextFields["Password"].tap()
+        app.secureTextFields["Password"].typeText(demo.password + "\n")
+
+        // iOS offers to save the password just typed, over the whole app and some seconds after
+        // sign-in. Nothing under the offer takes a tap, so it is declined before any tap it
+        // covers, and once more after the profile, where it most often shows. The offer is
+        // Safari's view service's, and its Not Now is not a button to XCTest.
+        let offer = XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")
+        let decline = offer.descendants(matching: .any)["Not Now"].firstMatch
+        func tap(_ element: XCUIElement) {
+            let deadline = Date().addingTimeInterval(15)
+            while !element.isHittable, Date() < deadline {
+                if decline.waitForExistence(timeout: 0.5) { decline.tap() }
+            }
+            element.tap()
+        }
+
+        let profile = app.buttons[demo.profile]
+        XCTAssertTrue(profile.waitForExistence(timeout: 20))
+        tap(profile)
+        let movies = app.tabBars.buttons["Movies"]
+        // The offer can rise between the reading and the tap and take the tap, so the profile
+        // is tapped again once the offer is declined.
+        let home = Date().addingTimeInterval(40)
+        while !movies.waitForExistence(timeout: 2), Date() < home {
+            if decline.exists { decline.tap() }
+            if profile.exists, profile.isHittable { profile.tap() }
+        }
+        XCTAssertTrue(movies.exists)
+        if decline.waitForExistence(timeout: 8) { decline.tap() }
+        return (movies, tap)
+    }
+
+    /// A relaunch opens on Home as the profile just used, once the launch's splash has lifted.
+    /// A hosted runner's simulator can take longer than the app waits for a server, so a
+    /// check that found nothing is asked again.
+    func leaveServerField(in app: XCUIApplication) {
+        app.textFields["Email"].tap()
+        let checking = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Checking'")).firstMatch
+        let again = app.buttons["Try Again"]
+        for _ in 0..<4 {
+            _ = checking.waitForNonExistence(timeout: 30)
+            guard again.exists else { return }
+            again.tap()
+        }
     }
 }

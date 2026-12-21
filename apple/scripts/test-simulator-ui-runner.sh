@@ -39,8 +39,12 @@ FAKE
 cat > "$tmp/bin/python3" <<'FAKE'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$1" = */scripts/with-demo-server.py && "$2" = -- ]]
-shift 2
+[[ "$1" = */scripts/with-demo-server.py ]]
+shift
+# The iPhone and Apple TV suites scan the server's own test media too.
+if [ "$1" = --fixtures ]; then shift; fi
+[ "$1" = -- ]
+shift
 exec "$@"
 FAKE
 cat > "$tmp/bin/launchctl" <<'FAKE'
