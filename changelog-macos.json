@@ -6,7 +6,8 @@
       "A song chosen in Search plays alone instead of playing on through the other songs found.",
       "A video or station started while music moves to its next song no longer stops at once with “not found”.",
       "Play on a show or season starts the episode after the one you watched last, even if you’ve seen that one before.",
-      "Play on an artist plays their albums oldest first."
+      "Play on an artist plays their albums oldest first.",
+      "Play on a YouTube channel resumes the video you’re part way through, else plays its newest, whatever order the page shows."
     ]
   },
   {

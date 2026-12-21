@@ -78,6 +78,9 @@ extension [YouTubeChannel] {
 public struct ChannelDetail: Equatable, Sendable {
     public let channel: YouTubeChannel
     public let videos: [YouTubeVideo]
+    /// What Play plays, whatever order `videos` is in: the video in progress, else the newest, newest-first
+    /// being a channel's sequence.
+    public let play: YouTubeVideo?
 }
 
 /// Video: the video, More from its channel, newest first, and the
@@ -140,8 +143,13 @@ public final class YouTubeModel {
     public func channel(_ id: UID, sort: YouTubeVideoSort = .newest) async throws -> ChannelDetail {
         try await read { db, me in
             let channel = try found(YouTubeRows.channels(db, me, id: id, audience: .open))
-            let videos = try YouTubeRows.videos(db, me, .init(channelId: id, sort: sort, limit: .max - 1)).0
-            return ChannelDetail(channel: channel, videos: videos)
+            func videos(_ sort: YouTubeVideoSort) throws -> [YouTubeVideo] {
+                try YouTubeRows.videos(db, me, .init(channelId: id, sort: sort, limit: .max - 1)).0
+            }
+            let shown = try videos(sort)
+            let newest = sort == .newest ? shown : try videos(.newest)
+            return ChannelDetail(
+                channel: channel, videos: shown, play: newest.first { $0.positionMs > 0 } ?? newest.first)
         }
     }
 

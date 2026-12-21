@@ -257,8 +257,8 @@ struct ChannelTile: View {
             SelectMenuItem()
             ChannelMenu(channel: channel, tile: true) {
                 Task {
-                    if let newest = try? await app.youtubeModel?.videos(channelId: channel.id, limit: 1).items.first {
-                        browser.play(newest)
+                    if let video = try? await app.youtubeModel?.channel(channel.id).play {
+                        browser.play(video)
                     }
                 }
             }

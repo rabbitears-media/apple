@@ -177,7 +177,7 @@ struct VideoTile: View {
     }
 }
 
-/// Select opens the channel; the Play key plays its newest video as its page's Play does.
+/// Select opens the channel; the Play key plays what its page's Play does.
 struct ChannelTile: View {
     @Environment(Browser.self) private var browser
     @Environment(AppModel.self) private var app
@@ -202,7 +202,7 @@ struct ChannelTile: View {
 
     private func play() {
         Task {
-            if let newest = try? await app.youTubeModel?.channel(channel.id).videos.first { browser.play(newest) }
+            if let video = try? await app.youTubeModel?.channel(channel.id).play { browser.play(video) }
         }
     }
 }
@@ -238,7 +238,7 @@ struct ChannelView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task(id: "\(id)/\(browser.returns)") { await load() }
         .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
-        .modifier(ContainerTogether(item: detail?.videos.first.map(Item.init(video:)), together: $together))
+        .modifier(ContainerTogether(item: detail?.play.map(Item.init(video:)), together: $together))
     }
 
     private func load() async {
@@ -274,18 +274,18 @@ struct ChannelView: View {
 }
 
 extension ChannelView {
-    /// Play plays the newest video; Shuffle every video in the channel.
+    /// Play plays the channel's `play`; Shuffle every video in the channel.
     private func controls(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
         let adult = app.activeProfile?.kind == .adult
         return HStack(spacing: 24) {
-            if let newest = detail.videos.first {
+            if let video = detail.play {
                 Button {
-                    browser.play(newest)
+                    browser.play(video)
                 } label: {
-                    Label("Play", systemImage: "play.fill")
+                    Label(video.positionMs > 0 ? "Resume" : "Play", systemImage: "play.fill")
                 }
-                .playsOnPlayKey { browser.play(newest) }
+                .playsOnPlayKey { browser.play(video) }
                 .buttonStyle(TVButtonStyle(primary: true))
             }
             ShuffleButton(

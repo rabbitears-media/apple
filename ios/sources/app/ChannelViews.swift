@@ -29,9 +29,9 @@ struct ChannelView: View {
         // Again when a player closes, since what was watched has changed.
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
         .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
-        .together(on: detail?.videos.first?.id, $together) { watch, ms in
-            if let newest = detail?.videos.first {
-                browser.play(Item(video: newest), in: catalog.catalog, from: ms, together: watch)
+        .together(on: detail?.play?.id, $together) { watch, ms in
+            if let video = detail?.play {
+                browser.play(Item(video: video), in: catalog.catalog, from: ms, together: watch)
             }
         }
     }
@@ -76,18 +76,18 @@ struct ChannelView: View {
         .padding(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
     }
 
-    /// Play plays the newest video, as Watch together does.
+    /// Play plays the channel's `play`, as Watch together does.
     private func controls(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
         let status = channel.watchStatus
         let shared = together.synced
         return ControlRow {
-            if let newest = detail.videos.first, together?.inLobby != true {
-                PlayButton(label: together.playLabel("Play"), id: newest.id) {
+            if let video = detail.play, together?.inLobby != true {
+                PlayButton(label: together.playLabel(video.positionMs > 0 ? "Resume" : "Play"), id: video.id) {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {
-                        browser.play(Item(video: newest), in: catalog.catalog)
+                        browser.play(Item(video: video), in: catalog.catalog)
                     }
                 }
             }

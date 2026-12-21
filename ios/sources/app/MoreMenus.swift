@@ -268,8 +268,8 @@ struct ChannelMenu: View {
         switch entry {
         case .play:
             Task {
-                guard let newest = try? await services.youtube.channel(channel.id).videos.first else { return }
-                browser.play(Item(video: newest), in: catalog.catalog)
+                guard let video = try? await services.youtube.channel(channel.id).play else { return }
+                browser.play(Item(video: video), in: catalog.catalog)
             }
         case .markWatched(let watched):
             Task {

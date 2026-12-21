@@ -48,9 +48,9 @@ struct ChannelScreen: View {
         .rereadingOnWatch(sort == .played, naming: sort == .played ? [] : Set(detail?.videos.map(\.id) ?? [])) {
             await load()
         }
-        // Watch together plays the newest video, as Play does.
-        .watchTogether(itemId: detail.flatMap(newestVideo)?.id, model: $together) { position, session in
-            if let newest = detail.flatMap(newestVideo) { browser.play(newest, from: position, together: session) }
+        // Watch together plays what Play does.
+        .watchTogether(itemId: detail?.play?.id, model: $together) { position, session in
+            if let video = detail?.play { browser.play(video, from: position, together: session) }
         }
     }
 
@@ -59,13 +59,9 @@ struct ChannelScreen: View {
         failed = detail == nil
     }
 
-    private func newestVideo(_ detail: ChannelDetail) -> YouTubeVideo? {
-        detail.videos.max { ($0.publishedOn ?? "") < ($1.publishedOn ?? "") }
-    }
-
     private func header(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
-        let newest = newestVideo(detail)
+        let video = detail.play
         return HStack(alignment: .top, spacing: 24) {
             Art(id: channel.id, circle: true, placeholder: .channel).frame(width: 130)
             VStack(alignment: .leading, spacing: 14) {
@@ -79,7 +75,8 @@ struct ChannelScreen: View {
                 TogetherLobby(together: together)
                 Flow {
                     ContainerPlayButtons(
-                        label: "Play", playId: newest?.id, play: { if let newest { browser.play(newest) } },
+                        label: (video?.positionMs ?? 0) > 0 ? "Resume" : "Play", playId: video?.id,
+                        play: { if let video { browser.play(video) } },
                         shuffle: detail.videos.isEmpty ? nil : { shuffle(detail.videos) }, together: together)
                     WatchedButton(status: channel.watchStatus) {
                         Task {
@@ -94,7 +91,7 @@ struct ChannelScreen: View {
                     }
                     FavoriteButton(id: channel.id)
                     MoreButton {
-                        ChannelMenu(channel: channel, together: together) { if let newest { browser.play(newest) } }
+                        ChannelMenu(channel: channel, together: together) { if let video { browser.play(video) } }
                     }
                     TogetherControl(together: together)
                 }

@@ -260,7 +260,7 @@ struct ChannelMenu: View {
     let channel: YouTubeChannel
     var tile = false
     var together: WatchTogetherModel?
-    /// Play: its newest video.
+    /// Play: its video in progress, else its newest.
     var play: (() -> Void)?
 
     var body: some View {
