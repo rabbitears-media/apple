@@ -78,11 +78,11 @@ public final class MusicPlayer {
         await begin(queue, picked: true, replacing: true)
     }
 
-    /// A station cannot pause, so pausing one, as a video starting does, leaves it.
+    /// A station cannot pause, so pausing one, as a video starting does, leaves it. Between songs, the next waits.
     public func pause() async {
         interruptedWhilePlaying = false
         if station != nil { return await leaveStation() }
-        guard stream != nil, playing else { return }
+        guard playing else { return }
         output.pause()
         playing = false
         publish()
@@ -252,7 +252,7 @@ public final class MusicPlayer {
     ) async {
         guard let entry = candidate.current else { return }
         attempt += 1
-        let mine = attempt
+        let (mine, wasPlaying) = (attempt, playing)
         if picked { failures = 0 }
         activateSession()
         let (snapshot, platform) = await self.snapshot()
@@ -273,7 +273,7 @@ public final class MusicPlayer {
         station = nil
         if replacing || !queue.settle(on: entry.id, from: candidate, order: shuffleOrder) { queue = candidate }
         self.picked = picked
-        load(started, paused: paused)
+        load(started, paused: paused || (wasPlaying && !playing))
     }
 
     /// A chosen song alerts once. A queued one is skipped silently until

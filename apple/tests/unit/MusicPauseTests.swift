@@ -34,4 +34,27 @@ extension MusicPlayerTests {
         await player.interrupted(.began)
         XCTAssertEqual(positionReports(), [true])
     }
+
+    /// A video opening pauses the music while the next song's session is being opened; that song stays paused.
+    func testAPauseWhileTheNextSongStartsKeepsItPaused() async {
+        await player.play(Fixtures.songs(2), source: "")
+        let arrived = expectation(description: "the next song's start is in flight")
+        let release = DispatchSemaphore(value: 0)
+        let old = transport.respond
+        transport.respond = { sent in
+            if sent.method == .post {
+                arrived.fulfill()
+                release.wait()
+            }
+            return old?(sent)
+        }
+        let next = Task { await player.songEnded() }
+        await fulfillment(of: [arrived], timeout: 5)
+        await player.pause()
+        release.signal()
+        await next.value
+        XCTAssertEqual(player.current?.id, 2)
+        XCTAssertFalse(player.playing)
+        XCTAssertTrue(output.isPaused, "the song that opened plays over the video")
+    }
 }
