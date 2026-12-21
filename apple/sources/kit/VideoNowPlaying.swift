@@ -73,9 +73,18 @@ extension VideoTransport {
 }
 
 extension NowPlayingCenter {
-    /// As `showVideo`, for a station, which takes only stop.
-    public func showStation(_ info: @escaping () -> NowPlayingInfo?, stop: @escaping () -> Void) async {
-        onCommand = { command in if command == .stop { stop() } }
+    /// As `showVideo`, for a station, which takes only stop: play and pause cannot stop the station's clock, so
+    /// they call `wake`, as the remote's Play/Pause in its player does.
+    public func showStation(
+        _ info: @escaping () -> NowPlayingInfo?, stop: @escaping () -> Void, wake: @escaping () -> Void = {}
+    ) async {
+        onCommand = { command in
+            switch command {
+            case .stop: stop()
+            case .play, .pause, .toggle: wake()
+            default: break
+            }
+        }
         commandOwner = nil
         while !Task.isCancelled {
             show(info())

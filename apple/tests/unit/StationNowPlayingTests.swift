@@ -59,4 +59,21 @@ final class StationNowPlayingTests: XCTestCase {
         showing.cancel()
         await showing.value
     }
+
+    func testPlayPauseOnAStationOnlyWakesItsControls() async throws {
+        let center = FakeNowPlaying()
+        var (stops, wakes) = (0, 0)
+        let showing = Task {
+            await center.showStation(
+                { self.skips.station(self.station, at: self.twenty) }, stop: { stops += 1 }, wake: { wakes += 1 })
+        }
+        for _ in 0..<250 where center.onCommand == nil { try await Task.sleep(for: .milliseconds(20)) }
+        for command in [RemoteCommand.play, .pause, .toggle] { center.onCommand?(command) }
+        XCTAssertEqual(wakes, 3)
+        for command in [RemoteCommand.skip(seconds: 10), .seek(ms: 0), .next] { center.onCommand?(command) }
+        XCTAssertEqual(wakes, 3)
+        XCTAssertEqual(stops, 0)
+        showing.cancel()
+        await showing.value
+    }
 }

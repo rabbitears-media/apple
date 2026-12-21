@@ -12,6 +12,7 @@ public final class PlayKey {
     static let echo: Duration = .milliseconds(250)
 
     private var focused: (id: UUID, action: () -> Void)?
+    private var covers: Set<UUID> = []
     private var last: ContinuousClock.Instant?
     private let now: () -> ContinuousClock.Instant
 
@@ -27,6 +28,12 @@ public final class PlayKey {
         }
     }
 
+    /// A player `id` shows over the controls while `on`; its own transport
+    /// keeps Play/Pause, whatever focus the screen behind it holds.
+    public func cover(_ id: UUID, _ on: Bool) {
+        if on { covers.insert(id) } else { covers.remove(id) }
+    }
+
     public func press(_ action: () -> Void) {
         let at = now()
         if let last, at - last < Self.echo { return }
@@ -37,7 +44,7 @@ public final class PlayKey {
     /// Play, pause or toggle for the focused control that plays; false
     /// leaves the command to whoever holds the transport.
     public func take(_ command: RemoteCommand) -> Bool {
-        guard let focused, [.play, .pause, .toggle].contains(command) else { return false }
+        guard covers.isEmpty, let focused, [.play, .pause, .toggle].contains(command) else { return false }
         press(focused.action)
         return true
     }

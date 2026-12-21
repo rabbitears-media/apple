@@ -9,6 +9,24 @@ extension View {
     }
 }
 
+extension View {
+    /// A player over the screen: while it shows, Play/Pause is its own,
+    /// whatever focus the screen behind it holds.
+    func coversPlayKey() -> some View {
+        modifier(CoversPlayKey())
+    }
+}
+
+private struct CoversPlayKey: ViewModifier {
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { PlayKey.shared.cover(id, true) }
+            .onDisappear { PlayKey.shared.cover(id, false) }
+    }
+}
+
 private struct PlaysOnPlayKey: ViewModifier {
     let action: (() -> Void)?
     @FocusState private var focused: Bool

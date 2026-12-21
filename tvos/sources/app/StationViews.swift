@@ -72,7 +72,7 @@ struct StationArt: View {
     }
 }
 
-/// A click tunes in, since a TV has no station page.
+/// A click, or the Play key, tunes in, since a TV has no station page.
 struct StationTile: View {
     @Environment(AppModel.self) private var app
     @Environment(MusicPlayer.self) private var music
@@ -103,6 +103,7 @@ struct StationTile: View {
                 }
             }
         }
+        .playsOnPlayKey { browser.tune(station, music: music, app: app) }
         .buttonStyle(CardButtonStyle())
         .labeled(onNow ? StationText.onNowLabel(station) : nil)
     }

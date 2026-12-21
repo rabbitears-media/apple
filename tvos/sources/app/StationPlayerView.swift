@@ -72,7 +72,8 @@ struct StationPlayerScreen: View {
     }
 }
 
-/// Nothing pauses, seeks or skips: play/pause and swipes only bring the controls up.
+/// Nothing pauses, seeks or skips: play/pause, by press or through the system's transport, and swipes only bring
+/// the controls up, where Pause shows disabled.
 struct StationSurface: View {
     typealias Focus = PlayerSurface.Focus
 
@@ -137,10 +138,11 @@ struct StationSurface: View {
         .foregroundStyle(Theme.light)
         .defaultFocus($focus, .surface)
         .onPlayPauseCommand(perform: poke)
+        .coversPlayKey()
         .onExitCommand(perform: back)
         .task {
             let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
-            await center?.showStation({ transport.station(tuner.station, at: .now) }, stop: close)
+            await center?.showStation({ transport.station(tuner.station, at: .now) }, stop: close, wake: poke)
         }
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil else { return }
@@ -199,6 +201,13 @@ struct StationSurface: View {
 
     private var buttons: some View {
         HStack(spacing: 20) {
+            Button {
+            } label: {
+                Label("Pause", systemImage: "pause.fill").labelStyle(.iconOnly)
+            }
+            .disabled(true)
+            .opacity(0.4)
+            .accessibilityHint("A station can't pause")
             Button {
                 open(.quality)
             } label: {

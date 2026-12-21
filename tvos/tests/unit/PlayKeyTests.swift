@@ -51,4 +51,15 @@ final class PlayKeyTests: XCTestCase {
         key.press { plays += 1 }
         XCTAssertEqual(plays, 2)
     }
+
+    func testAPlayerOverTheControlKeepsPlayPauseForItself() {
+        var plays = 0
+        let player = UUID()
+        key.focus(UUID(), { plays += 1 })
+        key.cover(player, true)
+        XCTAssertFalse(key.take(.toggle), "the control behind the player took Play/Pause")
+        key.cover(player, false)
+        XCTAssertTrue(key.take(.toggle))
+        XCTAssertEqual(plays, 1)
+    }
 }

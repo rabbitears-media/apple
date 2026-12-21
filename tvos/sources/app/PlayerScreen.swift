@@ -76,7 +76,7 @@ struct VideoCenter: ViewModifier {
     let poke: () -> Void
 
     func body(content: Content) -> some View {
-        content.onPlayPauseCommand { PlayKey.shared.press(toggle) }.task {
+        content.onPlayPauseCommand { PlayKey.shared.press(toggle) }.coversPlayKey().task {
             guard let center else { return }
             let together = request.together.synced
             await center.showVideo(
