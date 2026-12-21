@@ -19,6 +19,7 @@ struct CollectionTiles: View {
     }
 }
 
+/// Select opens the collection; the Play key plays it as its page's Play or Resume does.
 struct CollectionTile: View {
     @Environment(Browser.self) private var browser
     @Environment(CatalogModel.self) private var catalog
@@ -41,7 +42,18 @@ struct CollectionTile: View {
                 }
             }
         }
+        .playsOnPlayKey(play)
         .buttonStyle(CardButtonStyle())
+    }
+
+    /// From the profile's place in it, else its first movie.
+    private func play() {
+        Task {
+            guard let movies = await collections.movies(of: collection.id) else { return }
+            let place = await catalog.place(in: .collection(collection.id), items: movies.map(\.id))
+            let index = ContainerPlay(place: place, titles: movies.map(Catalog.title)).index
+            if let queue = await collections.queue(collection, at: index, item: place?.itemId) { browser.play(queue) }
+        }
     }
 }
 

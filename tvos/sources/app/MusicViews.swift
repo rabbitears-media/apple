@@ -156,8 +156,11 @@ struct AlbumTile: View {
     }
 }
 
+/// Select opens the artist; the Play key plays their songs as their page's Play does.
 struct ArtistTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
+    @Environment(MusicPlayer.self) private var player
     let artist: MusicArtist
 
     var body: some View {
@@ -172,7 +175,15 @@ struct ArtistTile: View {
             }
             .frame(maxWidth: .infinity)
         }
+        .playsOnPlayKey(play)
         .buttonStyle(CardButtonStyle())
+    }
+
+    private func play() {
+        Task {
+            guard let songs = try? await app.musicModel?.songs(byArtist: artist.id) else { return }
+            await player.play(songs, source: artist.name)
+        }
     }
 }
 
@@ -189,7 +200,7 @@ struct BarsIcon: View {
     }
 }
 
-/// A song: the row plays it; its star and More follow its length.
+/// A song: the row, and the Play key on it, play it; its star and More follow its length.
 struct TrackRow: View {
     @Environment(MusicPlayer.self) private var player
     @Environment(AppModel.self) private var app
@@ -208,6 +219,7 @@ struct TrackRow: View {
                     song: song, number: number, detail: detail,
                     playing: player.stream != nil && player.current?.id == song.id)
             }
+            .playsOnPlayKey(action)
             .buttonStyle(RowButtonStyle(radius: 14, scale: 1.02))
             FavoriteButton(id: song.id)
             MoreButton(

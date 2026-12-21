@@ -21,8 +21,12 @@ struct PlaylistTiles: View {
     }
 }
 
+/// Select opens the playlist; the Play key plays it as its page's Play or Resume does.
 struct PlaylistTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(PlaylistsModel.self) private var playlists
+    @Environment(CatalogModel.self) private var catalog
+    @Environment(MusicPlayer.self) private var player
     let playlist: Playlist
 
     var body: some View {
@@ -47,7 +51,27 @@ struct PlaylistTile: View {
                 }
             }
         }
+        .playsOnPlayKey(play)
         .buttonStyle(CardButtonStyle())
+    }
+
+    /// Music from the top; anything else from the profile's place in it, else the top.
+    private func play() {
+        Task {
+            let rows = await playlists.playOrder(of: playlist.id) ?? []
+            if playlist.kind == .music {
+                if !rows.songs.isEmpty {
+                    await player.play(rows.songs, source: playlist.name, playlistId: playlist.id)
+                }
+                return
+            }
+            let order = PlayOrderRows(rows)
+            let place =
+                MenuSubject.playlist(playlist.kind).keepsProgress
+                ? await catalog.place(in: .playlist(playlist.id), items: order.ids) : nil
+            let index = ContainerPlay(place: place, titles: order.titles).index
+            if let queue = await playlists.queue(playlist, at: index, item: place?.itemId) { browser.play(queue) }
+        }
     }
 }
 

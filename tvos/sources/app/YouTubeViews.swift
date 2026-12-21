@@ -177,8 +177,10 @@ struct VideoTile: View {
     }
 }
 
+/// Select opens the channel; the Play key plays its newest video as its page's Play does.
 struct ChannelTile: View {
     @Environment(Browser.self) private var browser
+    @Environment(AppModel.self) private var app
     let channel: YouTubeChannel
 
     var body: some View {
@@ -194,7 +196,14 @@ struct ChannelTile: View {
             }
             .frame(maxWidth: .infinity)
         }
+        .playsOnPlayKey(play)
         .buttonStyle(CardButtonStyle())
+    }
+
+    private func play() {
+        Task {
+            if let newest = try? await app.youTubeModel?.channel(channel.id).videos.first { browser.play(newest) }
+        }
     }
 }
 
