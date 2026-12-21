@@ -5,7 +5,10 @@
       "Play/Pause on a focused tile or row plays it, or resumes it where you left off, as its menu’s Play or Resume does; Select still opens it.",
       "Play/Pause on a focused station tunes in, and in a station’s player it shows the controls, with Pause greyed out since a station can’t pause.",
       "Starting a video while music changes songs no longer leaves the music playing over it.",
-      "A section is made the first time you visit it, so the app no longer loads every section soon after launch."
+      "A section is made the first time you visit it, so the app no longer loads every section soon after launch.",
+      "Select on a Next up tile or a playlist’s item opens it instead of playing it; Play/Pause on a playlist’s item plays the playlist from there.",
+      "Play/Pause on a focused playlist, collection, artist or channel plays it as its Play or Resume does, and on a focused song plays it.",
+      "A kid’s Preferences has Browsing, without Hide kids’ content, Playback, What’s new and Troubleshooting, without its clear and reset actions."
     ]
   },
   {

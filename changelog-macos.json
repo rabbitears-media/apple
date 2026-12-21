@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-21",
+    "changes": [
+      "A kid’s Preferences has Browsing, without Hide kids’ content, Playback, What’s new and Troubleshooting, without its clear and reset actions."
+    ]
+  },
+  {
     "date": "2026-12-19",
     "changes": [
       "Play buttons fit their label instead of stretching across the window.",
