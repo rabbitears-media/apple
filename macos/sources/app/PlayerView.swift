@@ -13,6 +13,8 @@ struct PlayerScreen: View {
     let capabilities: SystemCapabilities
     let pip: PictureInPicture
     let nowPlaying: any NowPlayingCenter
+    /// Paused before this player opens its session.
+    let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
     @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
@@ -35,7 +37,7 @@ struct PlayerScreen: View {
                 index: request.queue?.playIndex, collectionId: request.queue?.collectionId)
             self.output = output
             self.model = model
-            await model.start(request)
+            await model.start(request, after: music)
         }
     }
 }

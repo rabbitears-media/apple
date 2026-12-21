@@ -27,6 +27,8 @@ struct StationPlayerScreen: View {
     let capabilities: SystemCapabilities
     let pip: PictureInPicture
     let nowPlaying: any NowPlayingCenter
+    /// Paused before this player opens its session.
+    let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -55,7 +57,7 @@ struct StationPlayerScreen: View {
             self.output = output
             self.model = model
             self.tuner = tuner
-            await model.tune(tuner)
+            await model.tune(tuner, after: music)
         }
         .onDisappear { Task { await model?.stop() } }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
