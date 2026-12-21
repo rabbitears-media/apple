@@ -57,8 +57,9 @@ struct SearchView: View {
         case .albums: row { ForEach(results.albums, id: \.id) { AlbumTile(album: $0).frame(width: 120) } }
         case .songs:
             VStack(spacing: 0) {
-                ForEach(Array(results.songs.enumerated()), id: \.element.id) { index, song in
-                    SongRow(song: song, queue: results.songs, index: index, source: "Search", showsAlbum: true)
+                // A song plays alone, never on through the other results.
+                ForEach(results.songs, id: \.id) { song in
+                    SongRow(song: song, queue: [song], index: 0, source: "Search", showsAlbum: true)
                 }
             }
         case .channels: row { ForEach(results.channels, id: \.id) { ChannelTile(channel: $0).frame(width: 130) } }
