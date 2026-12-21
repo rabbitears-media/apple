@@ -295,14 +295,8 @@ struct ShellView: View {
         .defaultFocus($focus, browser.tab)
         .onChange(of: focus) { if let focus { browser.tab = focus } }
         .onChange(of: model.librarySections) { if !shows(browser.tab) { browser.tab = .home } }
+        // Each section is built as it is first shown and kept, as iPhone's tabs are.
         .onChange(of: browser.tab, initial: true) { sections.built.insert(browser.tab) }
-        // The rest are built once the launch has handed off and its splash faded, so they never slow Home's first
-        // showing; their boards read the replica, not the server.
-        .task(id: "\(ObjectIdentifier(sections).hashValue)/\(model.launching.covering)") {
-            guard !model.launching.covering else { return }
-            try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled { sections.built = Set(ShellTab.allCases) }
-        }
         .confirmationDialog(model.activeProfile?.name ?? "", isPresented: $profileMenu) {
             Button("Switch profile") { Task { await model.switchProfile() } }
             Button("Preferences") { browser.open(.preferences) }

@@ -11,7 +11,7 @@ final class Sections {
     let music: MusicBoard
     let youTube: YouTubeBoard
     @ObservationIgnored let grids = GridLists()
-    /// The sections built so far: each as it is first shown, and every one once the launch has handed off.
+    /// The sections built so far, each as it is first shown.
     var built: Set<ShellTab> = []
     /// The listing each board last read, so a section appearing again, as a
     /// page pushed over the shell closes, reads it again only once it changes.
