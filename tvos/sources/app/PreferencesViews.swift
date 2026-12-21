@@ -42,7 +42,6 @@ struct PreferencesView: View {
             }
         }
         .defaultFocus($focus, opened)
-        .onAppear { if model.activeProfile.map({ $0.kind != .adult }) == true { opened = .playback } }
     }
 }
 

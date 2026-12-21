@@ -1,10 +1,11 @@
 import RabbitEarsAPI
 
 extension PreferencesSection {
-    /// The top level's sections: a kid's Playback alone, Household only where there is one to show.
+    /// The top level's sections: a kid's Browsing, Playback, What's new and Troubleshooting alone, Household
+    /// only where there is one to show.
     public static func shown(kid: Bool, household: Bool) -> [PreferencesSection] {
         kid
-            ? [.playback]
+            ? [.browsing, .playback, .whatsNew, .troubleshooting]
             : [.browsing, .playback, .device] + (household ? [.household] : []) + [.whatsNew, .troubleshooting]
     }
 

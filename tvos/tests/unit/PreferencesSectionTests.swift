@@ -6,7 +6,7 @@ import XCTest
 final class PreferencesSectionTests: XCTestCase {
     private let off = ProfileMemory(remember: false, skipPin: false)
 
-    func testAnAdultSeesEverySectionHouseholdWhereThereIsOneAndAKidOnlyPlayback() {
+    func testAnAdultSeesEverySectionHouseholdWhereThereIsOne() {
         let all = PreferencesSection.shown(kid: false, household: true)
         XCTAssertEqual(all, [.browsing, .playback, .device, .household, .whatsNew, .troubleshooting])
         XCTAssertEqual(
@@ -15,7 +15,14 @@ final class PreferencesSectionTests: XCTestCase {
         XCTAssertEqual(
             PreferencesSection.shown(kid: false, household: false),
             [.browsing, .playback, .device, .whatsNew, .troubleshooting])
-        XCTAssertEqual(PreferencesSection.shown(kid: true, household: true), [.playback])
+    }
+
+    func testAKidSeesBrowsingPlaybackWhatsNewAndTroubleshooting() {
+        for household in [true, false] {
+            XCTAssertEqual(
+                PreferencesSection.shown(kid: true, household: household),
+                [.browsing, .playback, .whatsNew, .troubleshooting])
+        }
     }
 
     func testBrowsingSaysWhetherKidsContentIsHiddenForAnAdult() {
