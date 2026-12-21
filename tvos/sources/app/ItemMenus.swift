@@ -64,11 +64,9 @@ struct TitleMenu {
 
 extension View {
     /// A title tile's long-press menu; `play` replaces its Play, as a tile that plays in a playlist does.
-    func titleMenu(
-        _ menu: TitleMenu, here: Set<MenuGoTo> = [], details: (() -> Void)? = nil, play: (() -> Void)? = nil
-    ) -> some View {
+    func titleMenu(_ menu: TitleMenu, here: Set<MenuGoTo> = [], play: (() -> Void)? = nil) -> some View {
         tileMenu(
-            menu.menu(tile: true, here: here), adding: menu.adding, details: details, choose: menu.choose,
+            menu.menu(tile: true, here: here), adding: menu.adding, choose: menu.choose,
             perform: { entry in
                 if case .play = entry, let play { play() } else { menu.perform(entry) }
             })

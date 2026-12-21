@@ -69,7 +69,7 @@ struct HomeView: View {
                 VideoShelf(title: "Also in progress", entries: hero.alsoInProgress)
             }
         case .nextUp:
-            VideoShelf(title: HomeRowSetting.KindPayload.nextUp.label, entries: row.resumables, plays: true, row: row)
+            VideoShelf(title: HomeRowSetting.KindPayload.nextUp.label, entries: row.resumables, row: row)
         case .onNow: OnNowShelf(list: row.stations)
         case .occasion:
             if let occasion = row.occasion {
@@ -202,9 +202,7 @@ struct Shelf: View {
 struct VideoShelf: View {
     let title: String
     let entries: [Resumable]
-    /// A tile plays its title instead of opening it.
-    var plays = false
-    /// Home's row the entries are from, whose playlist or collection a tile plays its title in.
+    /// Home's row the entries are from, whose playlist or collection a tile's Play plays its title in.
     var row: HomeRow?
 
     var body: some View {
@@ -216,7 +214,7 @@ struct VideoShelf: View {
                         ForEach(entries) { entry in
                             switch entry {
                             case .item(let item):
-                                Tile(item: item, wide: true, plays: plays, container: row?.container(of: item.id))
+                                Tile(item: item, wide: true, container: row?.container(of: item.id))
                                     .frame(width: 380)
                             case .video(let video):
                                 VideoTile(video: video, container: row?.container(of: video.id)).frame(width: 380)
@@ -241,9 +239,7 @@ struct Tile: View {
     @Environment(CollectionsModel.self) private var collections
     let item: Item
     var wide = false
-    /// Plays at once, with a play arrow over the art; the long-press menu goes to the details.
-    var plays = false
-    /// Next up's playlist or collection, which it plays in and whose line replaces the show's.
+    /// Next up's playlist or collection, which its Play plays in and whose line replaces the show's.
     var container: HomeEntry?
     /// A collection's current movie: an amber play glyph, an amber title and a faint amber band.
     var current = false
@@ -256,7 +252,7 @@ struct Tile: View {
         // A show's status walks every episode under it; once per render.
         let status = catalog.watchStatus(item.id)
         Button {
-            if plays { playNow() } else { browser.open(item) }
+            browser.open(item)
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(item: item, aspect: wide ? 16 / 9 : 2 / 3)
@@ -267,7 +263,6 @@ struct Tile: View {
                                 .foregroundStyle(Theme.amber).padding(16).accessibilityLabel("Current")
                         }
                     }
-                    .overlay { if plays { PlayBadge(size: 72) } }
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress).padding(14) }
                     }
@@ -281,11 +276,7 @@ struct Tile: View {
             .background(current ? Theme.amber.opacity(0.08) : .clear, in: .rect(cornerRadius: 12))
         }
         .buttonStyle(CardButtonStyle())
-        .labeled(plays ? EpisodeText.playLabel(item, catalog) : nil)
-        .tileMenu(
-            menu.menu(tile: true), adding: menu.adding, details: plays ? { browser.open(item) } : nil,
-            choose: menu.choose
-        ) { entry in
+        .tileMenu(menu.menu(tile: true), adding: menu.adding, choose: menu.choose) { entry in
             if case .play = entry {
                 if let play { play() } else { playNow() }
             } else {

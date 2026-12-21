@@ -131,19 +131,18 @@ struct VideoTile: View {
     let video: YouTubeVideo
     /// A channel's own screen leaves its name out of every tile.
     var showsChannel = true
-    /// Next up's playlist, which it plays in at once and whose line replaces the channel's.
+    /// Next up's playlist, which its Play plays in and whose line replaces the channel's.
     var container: HomeEntry?
 
     var body: some View {
         Button {
-            if container != nil { playInContainer() } else { browser.open(.video(video.id)) }
+            browser.open(.video(video.id))
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: video.id, aspect: 16 / 9, placeholder: .video)
                     .overlay(alignment: .topTrailing) {
                         WatchDot(status: video.watchStatus)
                     }
-                    .overlay { if container != nil { PlayBadge(size: 72) } }
                     .overlay(alignment: .bottom) {
                         if let progress = video.progress { ProgressBar(value: progress).padding(14) }
                     }
@@ -160,7 +159,7 @@ struct VideoTile: View {
             play: menuPlay)
     }
 
-    /// With Next up's playlist, its menu's Play, and so the Play key, plays in it as choosing the tile does.
+    /// With Next up's playlist, its menu's Play, and so the Play key, plays in it.
     private var menuPlay: (() -> Void)? {
         guard container != nil else { return nil }
         return playInContainer

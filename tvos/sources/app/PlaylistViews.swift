@@ -225,7 +225,9 @@ struct PlaylistView: View {
         if let song = entry.song {
             TrackRow(song: song, number: entry.position + 1, detail: song.artistName, action: play)
         } else {
-            Button(action: play) {
+            Button {
+                if let page = PlaylistEntryPage(entry) { browser.open(Route(page)) } else { play() }
+            } label: {
                 HStack(spacing: 24) {
                     Group {
                         if current {
@@ -265,7 +267,7 @@ struct PlaylistView: View {
                 .padding(.horizontal, 22).padding(.vertical, 18)
                 .background(current ? Theme.amber.opacity(0.08) : .clear, in: .rect(cornerRadius: 14))
             }
-            // No menu of its own: the Play key plays it from here, as choosing it does.
+            // Choosing it opens it; the Play key plays the playlist from it.
             .playsOnPlayKey(play)
             .buttonStyle(RowButtonStyle(radius: 14, scale: 1.02))
         }
@@ -287,6 +289,19 @@ struct PlaylistView: View {
 
     private func play(_ playlist: Playlist, at index: Int, item: UID?) {
         Task { if let queue = await playlists.queue(playlist, at: index, item: item) { browser.play(queue) } }
+    }
+}
+
+extension Route {
+    init(_ page: PlaylistEntryPage) {
+        switch page {
+        case .item(let id): self = .item(id)
+        case .album(let id): self = .album(id)
+        case .artist(let id): self = .artist(id)
+        case .video(let id): self = .video(id)
+        case .channel(let id): self = .channel(id)
+        case .collection(let id): self = .collection(id)
+        }
     }
 }
 
