@@ -230,7 +230,7 @@ struct PlayerSurface: View {
             if let next = request.shuffleNext(in: catalog.catalog) {
                 PlayerButton(icon: "forward.end.fill", label: "Next") { playNext(next) }
             }
-        } else if let next = catalog.catalog.nextEpisode(after: request.item) {
+        } else if let next = request.nextEpisode(in: catalog.catalog) {
             PlayerButton(icon: "forward.end.fill", label: "Next episode") { playNext(next) }
         }
     }

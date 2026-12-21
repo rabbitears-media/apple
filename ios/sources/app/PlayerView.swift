@@ -72,7 +72,7 @@ struct PlayerSurface: View {
 
     var body: some View {
         // Read once per render, not on every tick of the timeline below.
-        let next = request.queue?.isShuffle == true ? nil : catalog.catalog.nextEpisode(after: request.item)
+        let next = request.nextEpisode(in: catalog.catalog)
         ZStack {
             Color.black.ignoresSafeArea()
             VideoSurface(pip: pip, close: back).ignoresSafeArea()

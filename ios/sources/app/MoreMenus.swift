@@ -244,6 +244,8 @@ struct ChannelMenu: View {
     var changed: (() -> Void)?
     /// Replaces Play, as a channel's row in a playlist plays the playlist from it.
     var play: (() -> Void)?
+    /// A Search result's, whose Play plays its video with nothing after.
+    var alone = false
 
     var body: some View {
         let menu = MoreMenu(
@@ -272,7 +274,7 @@ struct ChannelMenu: View {
             if let play { return play() }
             Task {
                 guard let video = try? await services.youtube.channel(channel.id).play else { return }
-                browser.play(Item(video: video), in: catalog.catalog)
+                browser.play(Item(video: video), in: catalog.catalog, alone: alone)
             }
         case .markWatched(let watched):
             Task {

@@ -104,19 +104,19 @@ struct SearchView: View {
                     Task { await services.player.play([song], source: "Search") }
                 }
             }
-        case .channels: ChannelsGrid(channels: results.channels)
+        case .channels: ChannelsGrid(channels: results.channels, alone: true)
         case .videos:
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: wide ? 200 : 150), spacing: 12, alignment: .top)], spacing: 14
             ) {
-                ForEach(results.videos, id: \.id) { VideoTile(video: $0) }
+                ForEach(results.videos, id: \.id) { VideoTile(video: $0, alone: true) }
             }
         }
     }
 
     private func titles(_ items: [Item]) -> some View {
         ColumnGrid(.posters, count: wide ? 4 : nil) {
-            ForEach(items) { Tile(item: model.catalog.item($0.id) ?? $0) }
+            ForEach(items) { Tile(item: model.catalog.item($0.id) ?? $0, alone: true) }
         }
     }
 }

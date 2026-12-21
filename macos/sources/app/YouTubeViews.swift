@@ -96,7 +96,7 @@ struct YouTubeScreen: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 16, alignment: .top)], spacing: 18) {
                 ForEach(loaded, id: \.id) { video in
-                    VideoTile(video: video)
+                    VideoTile(video: video, alone: !search.isEmpty)
                         .selectable(selection, video.id, in: loaded.map(\.id))
                         .onAppear { if video.id == loaded.last?.id { Task { await videos?.loadMore() } } }
                 }
@@ -148,6 +148,8 @@ struct VideoTile: View {
     var here: Set<MenuGoTo> = []
     /// Next up's entry: a click plays the video in its playlist, under that playlist's line.
     var home: HomeEntry?
+    /// A Search result, whose Play plays it with nothing after.
+    var alone = false
 
     var body: some View {
         Button {
@@ -178,7 +180,7 @@ struct VideoTile: View {
     }
 
     private func play() {
-        browser.play(home, playlists: playlists, collections: collections) { browser.play(video) }
+        browser.play(home, playlists: playlists, collections: collections) { browser.play(video, alone: alone) }
     }
 }
 
@@ -236,6 +238,8 @@ struct ChannelTile: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     let channel: YouTubeChannel
+    /// A Search result, whose Play plays its video with nothing after.
+    var alone = false
 
     var body: some View {
         Button {
@@ -258,7 +262,7 @@ struct ChannelTile: View {
             ChannelMenu(channel: channel, tile: true) {
                 Task {
                     if let video = try? await app.youtubeModel?.channel(channel.id).play {
-                        browser.play(video)
+                        browser.play(video, alone: alone)
                     }
                 }
             }

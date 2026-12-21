@@ -86,6 +86,16 @@ final class UpNextModelTests: XCTestCase {
         XCTAssertEqual(video?.request.item.libraryId, 2)
     }
 
+    func testNothingFollowsAPlayFromSearch() async throws {
+        let replica = try library()
+        for (id, kind) in [(21, "episode"), (31, "movie"), (40, "video")] {
+            var ended = request(UID.n(id), kind)
+            ended.alone = true
+            let up = await next(ended, in: replica)
+            XCTAssertNil(up, kind)
+        }
+    }
+
     func testAPlaylistPlaysItsNextRowWithAFileNamingItsEdition() async throws {
         let replica = try library { db in
             for number in 60...62 { try db.item(.n(number), "movie", "T\(number)", rating: "PG") }

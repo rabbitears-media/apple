@@ -242,6 +242,8 @@ struct Tile: View {
     var plays = false
     /// Next up's entry for a title it plays in a playlist or collection, whose place it names under the title.
     var home: HomeEntry?
+    /// A Search result, whose Play plays it with nothing after.
+    var alone = false
 
     var body: some View {
         let catalog = model.catalog
@@ -273,12 +275,12 @@ struct Tile: View {
         .contextMenu {
             SelectMenuItem(id: item.id)
             if plays { Button("Go to details", systemImage: "info.circle") { browser.open(item) } }
-            TitleMenu(item: item, tile: true, play: home.map { _ in { play(catalog) } })
+            TitleMenu(item: item, tile: true, play: home != nil || alone ? { play(catalog) } : nil)
         }
     }
 
     private func play(_ catalog: Catalog) {
-        guard let home else { return browser.play(item, in: catalog) }
+        guard let home else { return browser.play(item, in: catalog, alone: alone) }
         Task {
             if let queue = await home.queue(playlists: services.playlists, collections: services.collections) {
                 browser.play(queue)

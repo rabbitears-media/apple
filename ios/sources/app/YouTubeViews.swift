@@ -106,7 +106,7 @@ struct VideosGrid: View {
                 }
                 ColumnGrid(.videos) {
                     ForEach(list.items, id: \.id) { video in
-                        VideoTile(video: video)
+                        VideoTile(video: video, alone: query != nil)
                             .selectable(video.id)
                             .onAppear { if video.id == list.items.last?.id { Task { await list.loadMore() } } }
                     }
@@ -143,6 +143,8 @@ struct VideoTile: View {
     var caption = Caption.channel
     /// The pages its long-press menu is on, whose Go to it leaves out.
     var here: Set<MenuGoTo> = []
+    /// A Search result, whose Play plays it with nothing after.
+    var alone = false
 
     var body: some View {
         Button {
@@ -166,7 +168,7 @@ struct VideoTile: View {
         }
         .buttonStyle(.plain)
         .dimmedOffline(video.id)
-        .videoMenu(video, here: here, selectable: true)
+        .videoMenu(video, here: here, selectable: true, alone: alone)
     }
 
     private var line: String {
@@ -176,8 +178,11 @@ struct VideoTile: View {
 
 extension View {
     /// A video tile's or row's long-press menu, its For checking the channel's mark.
-    func videoMenu(_ video: YouTubeVideo, here: Set<MenuGoTo> = [], selectable: Bool = false) -> some View {
-        modifier(VideoTileMenu(video: video, here: here, selectable: selectable))
+    /// `alone`, from Search, plays it with nothing after.
+    func videoMenu(
+        _ video: YouTubeVideo, here: Set<MenuGoTo> = [], selectable: Bool = false, alone: Bool = false
+    ) -> some View {
+        modifier(VideoTileMenu(video: video, here: here, selectable: selectable, alone: alone))
     }
 }
 
@@ -185,16 +190,20 @@ private struct VideoTileMenu: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
+    @Environment(CatalogModel.self) private var catalog
     let video: YouTubeVideo
     let here: Set<MenuGoTo>
     let selectable: Bool
+    let alone: Bool
     @State private var channelMark: Audience?
 
     func body(content: Content) -> some View {
         content
             .contextMenu {
                 if selectable { SelectMenuItem(id: video.id) }
-                VideoMenu(video: video, tile: true, here: here, audience: channelMark)
+                VideoMenu(
+                    video: video, tile: true, here: here, audience: channelMark,
+                    play: alone ? { browser.play(Item(video: video), in: catalog.catalog, alone: true) } : nil)
             }
             .task(id: "\(video.channelId)/\(browser.revision)") {
                 if app.activeProfile?.kind == .adult {
@@ -207,6 +216,8 @@ private struct VideoTileMenu: ViewModifier {
 struct ChannelsGrid: View {
     @Environment(Browser.self) private var browser
     let channels: [YouTubeChannel]?
+    /// Search results, whose Play plays a video with nothing after.
+    var alone = false
 
     var body: some View {
         if let channels {
@@ -228,7 +239,7 @@ struct ChannelsGrid: View {
                     .dimmedOffline(channel.id)
                     .contextMenu {
                         SelectMenuItem(id: channel.id)
-                        ChannelMenu(channel: channel, tile: true)
+                        ChannelMenu(channel: channel, tile: true, alone: alone)
                     }
                     .selectable(channel.id)
                 }

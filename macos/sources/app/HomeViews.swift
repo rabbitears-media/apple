@@ -274,6 +274,8 @@ struct Tile: View {
     var plays = false
     /// Next up's entry: a playlist or collection it plays in, whose line takes the show's.
     var home: HomeEntry?
+    /// A Search result, whose Play plays it with nothing after.
+    var alone = false
 
     var body: some View {
         let catalog = model.catalog
@@ -306,6 +308,8 @@ struct Tile: View {
     }
 
     private func play() {
-        browser.play(home, playlists: playlists, collections: collections) { browser.play(item, in: model.catalog) }
+        browser.play(home, playlists: playlists, collections: collections) {
+            browser.play(item, in: model.catalog, alone: alone)
+        }
     }
 }

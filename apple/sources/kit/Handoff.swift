@@ -43,7 +43,7 @@ public enum Handoff {
         let moved = try await client.movePlaybackSession(path: .init(sessionId: there.id)).ok.body.json
         return PlayRequest(
             item: request.item, audioTrackId: request.audioTrackId, editionId: request.editionId,
-            positionMs: moved.positionMs, queue: request.queue)
+            positionMs: moved.positionMs, queue: request.queue, alone: request.alone)
     }
 
     /// Watch together: opens one from the session there, which that device

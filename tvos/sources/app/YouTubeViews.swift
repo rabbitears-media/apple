@@ -133,6 +133,8 @@ struct VideoTile: View {
     var showsChannel = true
     /// Next up's playlist, which its Play plays in and whose line replaces the channel's.
     var container: HomeEntry?
+    /// A Search result, whose Play plays it with nothing after.
+    var alone = false
 
     var body: some View {
         Button {
@@ -159,8 +161,9 @@ struct VideoTile: View {
             play: menuPlay)
     }
 
-    /// With Next up's playlist, its menu's Play, and so the Play key, plays in it.
+    /// With Next up's playlist, its menu's Play, and so the Play key, plays in it; from Search, alone.
     private var menuPlay: (() -> Void)? {
+        if alone { return { browser.play(video, alone: true) } }
         guard container != nil else { return nil }
         return playInContainer
     }
@@ -182,6 +185,8 @@ struct ChannelTile: View {
     @Environment(Browser.self) private var browser
     @Environment(AppModel.self) private var app
     let channel: YouTubeChannel
+    /// A Search result, whose Play plays its video with nothing after.
+    var alone = false
 
     var body: some View {
         Button {
@@ -202,7 +207,7 @@ struct ChannelTile: View {
 
     private func play() {
         Task {
-            if let video = try? await app.youTubeModel?.channel(channel.id).play { browser.play(video) }
+            if let video = try? await app.youTubeModel?.channel(channel.id).play { browser.play(video, alone: alone) }
         }
     }
 }
@@ -340,8 +345,10 @@ struct VideoGrid: View {
 
 extension Browser {
     /// The player knows a YouTube video as a movie.
-    func play(_ video: YouTubeVideo, from positionMs: Int64? = nil, together: WatchTogetherModel? = nil) {
+    func play(
+        _ video: YouTubeVideo, from positionMs: Int64? = nil, together: WatchTogetherModel? = nil, alone: Bool = false
+    ) {
         guard together == nil || !watchesTogether(video.id) else { return }
-        playing = PlayRequest(item: Item(video: video), positionMs: positionMs, together: together)
+        playing = PlayRequest(item: Item(video: video), positionMs: positionMs, together: together, alone: alone)
     }
 }

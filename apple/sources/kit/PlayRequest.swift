@@ -12,10 +12,12 @@ public struct PlayRequest: Identifiable {
     public var together: WatchTogetherModel?
     /// The movies or tv playlist this is a row of; its end plays the next row.
     public var queue: VideoQueue?
+    /// Played from Search: nothing follows it, neither Next episode nor Up Next.
+    public var alone = false
 
     public init(
         id: UUID = UUID(), item: Item, audioTrackId: UID? = nil, editionId: UID? = nil, positionMs: Int64? = nil,
-        together: WatchTogetherModel? = nil, queue: VideoQueue? = nil
+        together: WatchTogetherModel? = nil, queue: VideoQueue? = nil, alone: Bool = false
     ) {
         self.id = id
         self.item = item
@@ -24,6 +26,14 @@ public struct PlayRequest: Identifiable {
         self.positionMs = positionMs
         self.together = together
         self.queue = queue
+        self.alone = alone
+    }
+}
+
+extension PlayRequest {
+    /// What the player's Next episode plays; nil from Search, and in a Shuffle, whose Next is its own.
+    public func nextEpisode(in catalog: Catalog) -> Item? {
+        alone || queue?.isShuffle == true ? nil : catalog.nextEpisode(after: item)
     }
 }
 
@@ -41,17 +51,18 @@ extension VideoBrowser {
     }
 
     /// Plays a movie or episode; a show or season plays its resume target.
-    /// Without `edition` it resumes the edition the position belongs to.
+    /// Without `edition` it resumes the edition the position belongs to; `alone`, from Search, plays it with
+    /// nothing after.
     public func play(
         _ item: Item, in catalog: Catalog, audioTrackId: UID? = nil, edition: UID?? = .none,
-        from positionMs: Int64? = nil, together: WatchTogetherModel? = nil
+        from positionMs: Int64? = nil, together: WatchTogetherModel? = nil, alone: Bool = false
     ) {
         let target = item.kind == .show || item.kind == .season ? catalog.resumeTarget(for: item.id) : item
         guard let target, together == nil || !watchesTogether(target.id) else { return }
         playing = PlayRequest(
             item: target, audioTrackId: audioTrackId,
             editionId: Editions.started(edition, item: target.id, in: catalog, together: together != nil),
-            positionMs: positionMs, together: together)
+            positionMs: positionMs, together: together, alone: alone)
     }
 
     /// Plays a playlist's or collection's row in its queue, resuming it unless `positionMs` says where.

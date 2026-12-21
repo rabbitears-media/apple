@@ -5,6 +5,7 @@ import SwiftUI
 struct SearchView: View {
     @Environment(CatalogModel.self) private var model
     @Environment(MusicPlayer.self) private var player
+    @Environment(Browser.self) private var browser
     let field: FocusState<Bool>.Binding
     @State private var search = ""
     @State private var results: SearchResult?
@@ -48,8 +49,8 @@ struct SearchView: View {
     @ViewBuilder
     private func content(_ section: SearchSection, _ results: SearchResult) -> some View {
         switch section {
-        case .movies: grid { ForEach(results.movies) { Tile(item: model.catalog.item($0.id) ?? $0) } }
-        case .tv: grid { ForEach(results.tv) { Tile(item: model.catalog.item($0.id) ?? $0) } }
+        case .movies: grid { ForEach(results.movies) { tile($0) } }
+        case .tv: grid { ForEach(results.tv) { tile($0) } }
         case .people:
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 48) {
@@ -72,12 +73,18 @@ struct SearchView: View {
                     }
                 }
             }
-        case .channels: grid { ForEach(results.channels, id: \.id) { ChannelTile(channel: $0) } }
+        case .channels: grid { ForEach(results.channels, id: \.id) { ChannelTile(channel: $0, alone: true) } }
         case .videos:
             LazyVGrid(columns: videoColumns, alignment: .leading, spacing: 50) {
-                ForEach(results.videos, id: \.id) { VideoTile(video: $0) }
+                ForEach(results.videos, id: \.id) { VideoTile(video: $0, alone: true) }
             }
         }
+    }
+
+    /// A title plays alone from here, with nothing after it.
+    private func tile(_ found: Item) -> some View {
+        let item = model.catalog.item(found.id) ?? found
+        return Tile(item: item, play: { browser.play(item, in: model.catalog, alone: true) })
     }
 
     private func grid(@ViewBuilder _ tiles: () -> some View) -> some View {

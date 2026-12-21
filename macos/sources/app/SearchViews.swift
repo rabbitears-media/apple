@@ -62,15 +62,16 @@ struct SearchView: View {
                     SongRow(song: song, queue: [song], index: 0, source: "Search", showsAlbum: true)
                 }
             }
-        case .channels: row { ForEach(results.channels, id: \.id) { ChannelTile(channel: $0).frame(width: 130) } }
-        case .videos: row { ForEach(results.videos, id: \.id) { VideoTile(video: $0).frame(width: 224) } }
+        case .channels:
+            row { ForEach(results.channels, id: \.id) { ChannelTile(channel: $0, alone: true).frame(width: 130) } }
+        case .videos: row { ForEach(results.videos, id: \.id) { VideoTile(video: $0, alone: true).frame(width: 224) } }
         }
     }
 
     /// Episodes show as their show's, with the catalog's watch marks.
     private func titles(_ items: [Item]) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 14, alignment: .top)], spacing: 16) {
-            ForEach(items) { Tile(item: model.catalog.item($0.id) ?? $0) }
+            ForEach(items) { Tile(item: model.catalog.item($0.id) ?? $0, alone: true) }
         }
     }
 

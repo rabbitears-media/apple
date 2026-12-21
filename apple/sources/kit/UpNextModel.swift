@@ -27,11 +27,11 @@ public final class UpNextModel {
     }
 
     /// What follows `ended` for the profile, as getUpNext answers: nil for
-    /// nothing, a title it may not see, an unread replica, or a Watch
-    /// together, which only closes.
+    /// nothing, a title it may not see, an unread replica, a play from
+    /// Search, or a Watch together, which only closes.
     public static func load(after ended: PlayRequest, replica: Replica, profile: Account) async -> UpNextModel? {
         let (id, queue, profileId) = (ended.item.id, ended.queue, profile.id)
-        guard ended.together == nil,
+        guard ended.together == nil, !ended.alone,
             let next = try? await replica.read({ try Self.next(after: id, in: queue, profileId, $0) })
         else { return nil }
         let request =
