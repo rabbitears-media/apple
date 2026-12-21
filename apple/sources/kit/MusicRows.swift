@@ -16,6 +16,8 @@ enum MusicRows {
         var query: String?
         var albumSort: MusicAlbumSort?
         var songSort: MusicSongSort?
+        /// Songs album by album, oldest album first and undated last, as an artist's Play plays them.
+        var albumsOldestFirst = false
         var reversed = false
         var limit = 100
         var offset = 0
@@ -109,17 +111,21 @@ enum MusicRows {
     static func songs(_ db: Database, _ profile: UID, _ filter: Filter) throws -> ([MusicSong], Int?) {
         let track = "COALESCE(s.disc_number, 1), s.track_number IS NULL, s.track_number, \(sortKey("s")), s.id"
         let by =
-            switch filter.songSort {
-            case .title?: "\(sortKey("s")), s.id"
-            case .artist?:
-                "COALESCE(pa.sort_title, pa.parsed_title, ar.sort_title, ar.parsed_title) COLLATE NOCASE, "
-                    + "\(sortKey("al")), al.id, \(track)"
-            case .album?: "\(sortKey("al")), al.id, \(track)"
-            case .added?: "s.added_at DESC, s.id DESC"
-            case .popular?:
-                "(SELECT COALESCE(SUM(w.play_count), 0) FROM watch_state w WHERE w.item_id = s.id) DESC, "
-                    + "\(sortKey("s")), s.id"
-            case nil, .unknown?: filter.albumId != nil ? track : "\(sortKey("s")), s.id"
+            if filter.albumsOldestFirst {
+                "al.parsed_year IS NULL, al.parsed_year, \(sortKey("al")), al.id, \(track)"
+            } else {
+                switch filter.songSort {
+                case .title?: "\(sortKey("s")), s.id"
+                case .artist?:
+                    "COALESCE(pa.sort_title, pa.parsed_title, ar.sort_title, ar.parsed_title) COLLATE NOCASE, "
+                        + "\(sortKey("al")), al.id, \(track)"
+                case .album?: "\(sortKey("al")), al.id, \(track)"
+                case .added?: "s.added_at DESC, s.id DESC"
+                case .popular?:
+                    "(SELECT COALESCE(SUM(w.play_count), 0) FROM watch_state w WHERE w.item_id = s.id) DESC, "
+                        + "\(sortKey("s")), s.id"
+                case nil, .unknown?: filter.albumId != nil ? track : "\(sortKey("s")), s.id"
+                }
             }
         let rows = try page(
             db, profile, filter,

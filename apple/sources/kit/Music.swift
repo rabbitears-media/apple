@@ -204,10 +204,10 @@ public final class MusicModel {
         }
     }
 
-    /// Every song an artist plays, album by album, for Play and Shuffle on Artist.
+    /// Every song an artist plays, album by album, oldest first, for Play and Shuffle on Artist.
     public func songs(byArtist id: UID) async throws -> [MusicSong] {
         try await read { db, me in
-            try MusicRows.songs(db, me, .init(artistId: id, songSort: .album, limit: MusicRows.Filter.all)).0
+            try MusicRows.songs(db, me, .init(artistId: id, albumsOldestFirst: true, limit: MusicRows.Filter.all)).0
         }
     }
 

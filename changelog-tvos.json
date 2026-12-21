@@ -11,7 +11,8 @@
       "A kid’s Preferences has Browsing, without Hide kids’ content, Playback, What’s new and Troubleshooting, without its clear and reset actions.",
       "A song chosen in Search plays alone instead of playing on through the other songs found.",
       "A video or station started while music moves to its next song no longer stops at once with “not found”.",
-      "Play on a show or season starts the episode after the one you watched last, even if you’ve seen that one before."
+      "Play on a show or season starts the episode after the one you watched last, even if you’ve seen that one before.",
+      "Play on an artist plays their albums oldest first."
     ]
   },
   {

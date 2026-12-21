@@ -220,7 +220,7 @@ final class MusicModelTests: XCTestCase {
         let rock = try await music.songs(genreId: 6)
         XCTAssertEqual(rock.items.map(\.id), [1, 3, 2], "by their album’s genre")
         let radiohead = try await music.songs(byArtist: 40)
-        XCTAssertEqual(radiohead.map(\.id), [1, 3, 2, 4, 7])
+        XCTAssertEqual(radiohead.map(\.id), [4, 1, 3, 2, 7], "albums oldest to newest, undated last")
         let guest = try await music.songs(byArtist: 42)
         XCTAssertEqual(guest.map(\.id), [2])
     }
