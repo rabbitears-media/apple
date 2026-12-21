@@ -105,6 +105,45 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(videos.wait(for: \.isSelected, toEqual: true, timeout: 5), "choosing YouTube kept Stations")
     }
 
+    /// A video played over the shell and closed leaves each section built as it was: Movies, hidden behind
+    /// Home, is still on Collections.
+    func testPlayingAVideoKeepsTheSectionsBuilt() throws {
+        let app = try home()
+        defer { app.terminate() }
+        let movies = app.buttons["section-movies"]
+        for _ in 0..<6 where !movies.hasFocus {
+            XCUIRemote.shared.press(.right)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let collections = app.buttons["Collections"]
+        select(collections, in: app)
+        XCTAssertTrue(collections.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertEqual(upToTheBar(app).identifier, "section-movies", "Up reached another tab")
+        let home = app.buttons["section-home"]
+        for _ in 0..<6 where !home.hasFocus {
+            XCUIRemote.shared.press(.left)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertTrue(home.wait(for: \.isSelected, toEqual: true, timeout: 5))
+
+        select(app.buttons["Resume"].firstMatch, in: app)
+        assertPlaybackStarted(in: app)
+        // Back steps out of the controls, then closes the player, which covers the bar until then.
+        for _ in 0..<4 where !(home.exists && home.isHittable) {
+            XCUIRemote.shared.press(.menu)
+            Thread.sleep(forTimeInterval: 2)
+        }
+        XCTAssertTrue(home.exists && home.isHittable, "the player did not close")
+
+        XCTAssertEqual(upToTheBar(app).identifier, "section-home", "Up reached another tab")
+        for _ in 0..<6 where !movies.hasFocus {
+            XCUIRemote.shared.press(.right)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertTrue(movies.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertTrue(collections.wait(for: \.isSelected, toEqual: true, timeout: 5), "Movies was made again")
+    }
+
     /// The tab Up reaches, pressed once a second until one has focus.
     private func upToTheBar(_ app: XCUIApplication) -> XCUIElement {
         let tab = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'section-' AND hasFocus == true"))
