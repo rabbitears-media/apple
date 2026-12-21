@@ -73,6 +73,15 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(sampleCatalog().resumeTarget(for: 12)?.id, 201)
     }
 
+    func testPlayIsTheEpisodeAfterTheLastWatchedThoughThatOneWasWatchedBefore() {
+        let catalog = sampleCatalog(watch: [
+            Fixtures.watch(102, watched: true, played: "2026-05-01T00:00:00Z"),
+            Fixtures.watch(101, watched: true, played: "2026-05-02T00:00:00Z"),
+        ])
+        XCTAssertEqual(catalog.resumeTarget(for: 10)?.id, 102)
+        XCTAssertEqual(catalog.resumeTarget(for: 11)?.id, 102)
+    }
+
     func testAShowInProgressResumesItsEpisode() {
         let catalog = sampleCatalog(watch: [
             Fixtures.watch(101, watched: true, played: "2026-05-01T00:00:00Z"),

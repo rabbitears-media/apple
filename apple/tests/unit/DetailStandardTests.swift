@@ -98,8 +98,8 @@ final class DetailStandardTests: XCTestCase {
     }
 
     func testPlayTargetStartsOverWhenEveryEpisodeInScopeIsWatched() {
-        let watch = [101, 102, 201].map {
-            Fixtures.watch(UID.n($0), watched: true, played: "2026-02-0\($0 % 9 + 1)T00:00:00Z")
+        let watch = [101, 102, 201].enumerated().map {
+            Fixtures.watch(UID.n($1), watched: true, played: "2026-02-0\($0 + 1)T00:00:00Z")
         }
         let catalog = show(watch)
         XCTAssertEqual(catalog.playAction(for: 10)?.label, "Play S1E1")

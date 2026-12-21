@@ -143,18 +143,24 @@ public struct Catalog: Sendable {
     }
 
     /// The episode Play or Resume starts for a show or season.
-    public func resumeTarget(for id: Item.ID) -> Item? {
-        let all = episodes(under: id)
+    public func resumeTarget(for id: Item.ID) -> Item? { resumeTarget(among: episodes(under: id)) }
+
+    /// Of `all`, episodes in order, the one Play starts: specials only when there is nothing else, and of
+    /// those `resumePoint`, else the first unwatched, else the first.
+    func resumeTarget(among all: [Item]) -> Item? {
         let regular = all.filter { $0.seasonNumber != 0 }
         let episodes = regular.isEmpty ? all : regular
-        if let current = latestPlayed(episodes.filter { isInProgress($0.id) }) { return current }
-        if let latest = latestPlayed(episodes.filter { isWatched($0.id) }),
-            let index = episodes.firstIndex(where: { $0.id == latest.id }),
-            let next = episodes[(index + 1)...].first(where: { !isWatched($0.id) })
-        {
-            return next
-        }
-        return episodes.first { !isWatched($0.id) } ?? episodes.first
+        return resumePoint(episodes) ?? episodes.first { !isWatched($0.id) } ?? episodes.first
+    }
+
+    /// Of `items`, in play order: the one in progress played last, else the one after the last watched; nil when
+    /// neither is.
+    func resumePoint(_ items: [Item]) -> Item? {
+        if let current = latestPlayed(items.filter { isInProgress($0.id) }) { return current }
+        guard let latest = latestPlayed(items.filter { isWatched($0.id) }),
+            let index = items.firstIndex(where: { $0.id == latest.id }), index + 1 < items.endIndex
+        else { return nil }
+        return items[index + 1]
     }
 
     /// The titles of a kind matching every filter in `filters`. `onDevice`, while

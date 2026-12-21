@@ -71,8 +71,8 @@ extension Catalog {
         public let label: String
     }
 
-    /// The episode in scope that Play starts, by `resumeTarget`'s rule: one in progress, else the next
-    /// unwatched after the last watched, else the first, which also starts over when all are watched.
+    /// The episode in scope that Play starts, by `resumeTarget`'s rule: one in progress, else the one
+    /// after the last watched, else the first unwatched, else the first.
     public func playAction(for id: Item.ID) -> PlayAction? {
         guard let target = resumeTarget(for: id) else { return nil }
         let resumes = isInProgress(target.id)
