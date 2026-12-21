@@ -11,6 +11,8 @@ struct PlayerScreen: View {
     let endpoint: ServerEndpoint
     let profileId: UID
     let capabilities: SystemCapabilities
+    /// Paused before the video's session opens, so a song's session still opening cannot end it.
+    let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
     @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
@@ -30,6 +32,7 @@ struct PlayerScreen: View {
                 collectionId: request.queue?.collectionId)
             self.output = output
             self.model = model
+            await music?.pause()
             await model.start(request)
         }
         .onDisappear { request.together?.detach() }

@@ -11,7 +11,7 @@ public final class MusicPlayer {
     /// Queued songs that fail in a row before playback stops.
     static let failureLimit = 3
 
-    public private(set) var queue = AudioQueue()
+    public internal(set) var queue = AudioQueue()
     public internal(set) var stream: PlaybackStream?
     public internal(set) var playing = false
     /// The music station tuned in to; while set it picks every song and the queue waits.
@@ -33,6 +33,7 @@ public final class MusicPlayer {
     private var interruptedWhilePlaying = false
     /// Rises with every start, so an answer to an older one is dropped.
     private var attempt = 0
+    private let openings = SongOpenings()
     /// Up next's order when shuffled; random but in tests.
     var shuffleOrder: ([AudioQueue.Entry]) -> [AudioQueue.Entry] = { $0.shuffled() }
 
@@ -82,10 +83,11 @@ public final class MusicPlayer {
     public func pause() async {
         interruptedWhilePlaying = false
         if station != nil { return await leaveStation() }
-        guard playing else { return }
+        guard playing else { return await openings.settled() }
         output.pause()
         playing = false
         publish()
+        await openings.settled()
         try? await reportPosition()
     }
 
@@ -137,23 +139,6 @@ public final class MusicPlayer {
         guard queue.jump(to: id) else { return }
         await begin(queue, picked: true)
     }
-
-    public func setShuffle(_ on: Bool) {
-        queue.setShuffle(on, order: shuffleOrder)
-        publish()
-    }
-
-    public func setRepeat(_ mode: RepeatMode) {
-        queue.repeatMode = mode
-        publish()
-    }
-
-    public func moveUpNext(fromOffsets source: IndexSet, toOffset destination: Int) {
-        queue.moveUpNext(fromOffsets: source, toOffset: destination)
-    }
-
-    public func removeFromUpNext(_ id: AudioQueue.Entry.ID) { queue.remove(id) }
-    public func clearUpNext() { queue.clearUpNext() }
 
     /// Ends playback, a station's too, and empties the queue, so the mini player and Now Playing go.
     public func stop() async {
@@ -215,7 +200,12 @@ public final class MusicPlayer {
         await endSession()
         var queue = queue
         guard queue.next(auto: true) else { return await stop() }
-        await begin(queue, picked: false)
+        // Paused meanwhile, as a video opening does: the next song waits for resume to open it.
+        guard playing else {
+            self.queue = queue
+            return
+        }
+        await openings.run { await begin(queue, picked: false) }
     }
 
     /// The player refused the stream: the server marks the entry bad and

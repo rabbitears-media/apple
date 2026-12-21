@@ -149,7 +149,7 @@ struct MainView: View {
                         } player: {
                             PlayerScreen(
                                 request: request, client: client, endpoint: endpoint, profileId: profile.id,
-                                capabilities: capabilities, close: { browser.playing = nil }
+                                capabilities: capabilities, music: music, close: { browser.playing = nil }
                             )
                             .environment(catalog)
                         }

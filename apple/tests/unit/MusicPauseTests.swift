@@ -35,8 +35,9 @@ extension MusicPlayerTests {
         XCTAssertEqual(positionReports(), [true])
     }
 
-    /// A video opening pauses the music while the next song's session is being opened; that song stays paused.
-    func testAPauseWhileTheNextSongStartsKeepsItPaused() async {
+    /// A video opening pauses the music while the next song's session is being opened; that song stays paused, and
+    /// the pause returns only once its session is open, so the video's, opened after it, is the device's one stream.
+    func testAPauseWhileTheNextSongStartsKeepsItPausedAndWaitsForItsSession() async throws {
         await player.play(Fixtures.songs(2), source: "")
         let arrived = expectation(description: "the next song's start is in flight")
         let release = DispatchSemaphore(value: 0)
@@ -50,11 +51,34 @@ extension MusicPlayerTests {
         }
         let next = Task { await player.songEnded() }
         await fulfillment(of: [arrived], timeout: 5)
-        await player.pause()
+        var paused = false
+        let pausing = Task {
+            await player.pause()
+            paused = true
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertFalse(paused, "the pause returned while the next song's session was still opening")
         release.signal()
+        await pausing.value
         await next.value
         XCTAssertEqual(player.current?.id, 2)
         XCTAssertFalse(player.playing)
         XCTAssertTrue(output.isPaused, "the song that opened plays over the video")
+    }
+
+    /// A song that ends once the music is paused, its end already on its way, moves the queue on but opens no
+    /// session: the server keeps one stream a device, and that would end the video's.
+    func testASongEndingAfterAPauseOpensNoSession() async {
+        await player.play(Fixtures.songs(2), source: "")
+        await player.pause()
+        let opened = { self.transport.sent.filter { $0.method == .post && $0.path == "/playback/sessions" }.count }
+        let starts = opened()
+        await player.songEnded()
+        XCTAssertEqual(opened(), starts, "a session opened while paused")
+        XCTAssertEqual(player.current?.id, 2)
+        XCTAssertFalse(player.playing)
+        await player.resume()
+        XCTAssertEqual(opened(), starts + 1, "resume opens the song")
+        XCTAssertTrue(player.playing)
     }
 }

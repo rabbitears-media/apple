@@ -25,10 +25,9 @@ private struct StationCover: ViewModifier {
             {
                 StationPlayerScreen(
                     station: station, client: client, replica: replica, endpoint: endpoint, profileId: profile.id,
-                    capabilities: capabilities, close: { browser.tuning = nil }
+                    capabilities: capabilities, music: music, close: { browser.tuning = nil }
                 )
                 .id(station.id)
-                .onAppear { Task { await music?.pause() } }
             }
         }
     }
@@ -43,6 +42,8 @@ struct StationPlayerScreen: View {
     let endpoint: ServerEndpoint
     let profileId: UID
     let capabilities: SystemCapabilities
+    /// Paused before the station's session opens, so a song's session still opening cannot end it.
+    let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -65,6 +66,7 @@ struct StationPlayerScreen: View {
             self.output = output
             self.model = model
             self.tuner = tuner
+            await music?.pause()
             await model.tune(tuner, on: output)
         }
         .onDisappear { Task { await model?.stop() } }
