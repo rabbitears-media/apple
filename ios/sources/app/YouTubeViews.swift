@@ -215,9 +215,12 @@ private struct VideoTileMenu: ViewModifier {
 
 struct ChannelsGrid: View {
     @Environment(Browser.self) private var browser
+    @Environment(Services.self) private var services
     let channels: [YouTubeChannel]?
     /// Search results, whose Play plays a video with nothing after.
     var alone = false
+    /// The channels whose Play resumes, which their menus read as Resume.
+    @State private var resuming: Set<UID> = []
 
     var body: some View {
         if let channels {
@@ -239,12 +242,20 @@ struct ChannelsGrid: View {
                     .dimmedOffline(channel.id)
                     .contextMenu {
                         SelectMenuItem(id: channel.id)
-                        ChannelMenu(channel: channel, tile: true, alone: alone)
+                        ChannelMenu(
+                            channel: channel, tile: true, resume: resuming.contains(channel.id), alone: alone)
                     }
                     .selectable(channel.id)
                 }
             }
             .selectingAll(.init { channels.map(\.id) }, token: channels.map(\.id))
+            .task(id: "\(channels.map(\.id))/\(browser.revision)") {
+                var read: Set<UID> = []
+                for channel in channels where await services.youtube.playResumes(channel: channel.id) {
+                    read.insert(channel.id)
+                }
+                resuming = read
+            }
         } else {
             ProgressView().padding(40)
         }

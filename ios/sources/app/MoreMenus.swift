@@ -242,6 +242,8 @@ struct ChannelMenu: View {
     var together: WatchTogetherModel?
     var target: Binding<PlaylistTarget?>?
     var changed: (() -> Void)?
+    /// Whether the channel's own Play resumes, which a tile's Play reads as Resume.
+    var resume = false
     /// Replaces Play, as a channel's row in a playlist plays the playlist from it.
     var play: (() -> Void)?
     /// A Search result's, whose Play plays its video with nothing after.
@@ -252,7 +254,9 @@ struct ChannelMenu: View {
             subject: .channel, adult: app.activeProfile?.kind == .adult, downloads: app.downloads != nil,
             audience: channel.audience?.value1,
             tile: tile
-                ? MenuTile(watched: channel.watchStatus == .watched, favorite: app.favorites.contains(channel.id))
+                ? MenuTile(
+                    resume: resume, watched: channel.watchStatus == .watched,
+                    favorite: app.favorites.contains(channel.id))
                 : nil,
             watchTogether: together.map { $0.current == nil && $0.invite == nil } ?? false)
         MenuSections(

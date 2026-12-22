@@ -20,6 +20,8 @@ struct PlaylistEntryRows: View {
     let play: (PlaylistEntry) -> Void
     /// The marks of the videos' channels, which their menus' For checks.
     @State private var marks: [UID: Audience] = [:]
+    /// The channels whose own Play resumes, which their rows' menus read as Resume.
+    @State private var resuming: Set<UID> = []
 
     var body: some View {
         var moving: ((IndexSet, Int) -> Void)?
@@ -58,6 +60,11 @@ struct PlaylistEntryRows: View {
         .onMove(perform: moving)
         .onDelete(perform: removing)
         .task(id: "\(entries.map(\.id))/\(browser.revision)") {
+            var resumes: Set<UID> = []
+            for channel in entries.compactMap(\.channel) where await services.youtube.playResumes(channel: channel.id) {
+                resumes.insert(channel.id)
+            }
+            resuming = resumes
             guard app.activeProfile?.kind == .adult else { return }
             var read: [UID: Audience] = [:]
             for channel in Set(entries.compactMap(\.video?.channelId)) {
@@ -76,7 +83,7 @@ struct PlaylistEntryRows: View {
         } else if let video = entry.video {
             VideoMenu(video: video, tile: true, audience: marks[video.channelId], play: play)
         } else if let channel = entry.channel {
-            ChannelMenu(channel: channel, tile: true, play: play)
+            ChannelMenu(channel: channel, tile: true, resume: resuming.contains(channel.id), play: play)
         } else if let song = entry.song {
             SongMenu(song: song, play: play)
         }

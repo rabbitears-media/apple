@@ -260,6 +260,8 @@ struct ChannelMenu: View {
     let channel: YouTubeChannel
     var tile = false
     var together: WatchTogetherModel?
+    /// Whether the channel's own Play resumes, which a tile's Play reads as Resume.
+    var resume = false
     /// Play: its video in progress, else its newest.
     var play: (() -> Void)?
 
@@ -268,7 +270,9 @@ struct ChannelMenu: View {
             subject: .channel, adult: app.isAdult, downloads: app.downloads != nil,
             audience: channel.shownAudience.value1,
             tile: tile
-                ? MenuTile(watched: channel.watchStatus == .watched, favorite: app.favorites.contains(channel.id))
+                ? MenuTile(
+                    resume: resume, watched: channel.watchStatus == .watched,
+                    favorite: app.favorites.contains(channel.id))
                 : nil,
             watchTogether: together?.canOpen == true)
         MenuSections(

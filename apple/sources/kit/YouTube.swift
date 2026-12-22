@@ -81,6 +81,9 @@ public struct ChannelDetail: Equatable, Sendable {
     /// What Play plays, whatever order `videos` is in: the video in progress, else the newest, newest-first
     /// being a channel's sequence.
     public let play: YouTubeVideo?
+
+    /// Whether Play resumes `play`, which the channel's Play button and its menus' Play read as Resume.
+    public var resumes: Bool { (play?.positionMs ?? 0) > 0 }
 }
 
 /// Video: the video, More from its channel, newest first, and the
@@ -152,6 +155,9 @@ public final class YouTubeModel {
                 channel: channel, videos: shown, play: newest.first { $0.positionMs > 0 } ?? newest.first)
         }
     }
+
+    /// Whether the channel's Play resumes; false where the channel cannot be read.
+    public func playResumes(channel id: UID) async -> Bool { (try? await channel(id))?.resumes ?? false }
 
     public func video(_ id: UID) async throws -> VideoDetail {
         try await read { db, me in
