@@ -81,7 +81,8 @@ extension PlayerModelTests {
                 return "WEBVTT\n\n00:00:01.000 --> 00:00:09.000\n\(url.lastPathComponent)\n"
             })
         let starting = Task { await model.start() }
-        for _ in 0..<500 where model.stream == nil { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<5000 where model.stream == nil { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertNotNil(model.stream, "the stream opens while the forced track's text waits")
         await model.selectSubtitles(.track(5))
         XCTAssertEqual(model.cue(at: 2), "5.vtt")
         gate.open()
