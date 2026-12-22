@@ -3,7 +3,7 @@
 # framework.
 
 .DEFAULT_GOAL := help
-.PHONY: help deps server-deps generate build test test-unit test-integration style lint drift format clean
+.PHONY: help deps server-deps generate icons build test test-unit test-integration style lint drift format clean
 
 # Hand-written Swift outside sources/ and tests/.
 EXTRA_SWIFT = $(shell find api tools -name '*.swift' -not -path '*/Generated/*' -not -path '*/.build/*')
@@ -28,6 +28,10 @@ generate: ## Regenerate api/Sources/RabbitEarsAPI/Generated from ../openapi.yaml
 	@out="$$($(GENERATOR) --output-directory api/Sources/RabbitEarsAPI/Generated 2>&1)" || { echo "$$out" >&2; exit 1; }
 	@$(OPEN_ENUMS) api/Sources/RabbitEarsAPI/Generated
 
+# Needs npm and the network; its output is committed, so builds need neither.
+icons: ## Regenerate resources/Lucide.xcassets and sources/kit/LucideIcon.swift from resources/lucide-icons.json
+	python3 scripts/lucide-icons.py generate
+
 drift: ## Fail if the generated API package is stale against the spec
 	@tmp="$$(mktemp -d)"; trap 'rm -rf "$$tmp"' EXIT; \
 	out="$$($(GENERATOR) --output-directory "$$tmp" 2>&1)" || { echo "$$out" >&2; exit 1; }; \
@@ -41,20 +45,22 @@ build: ## Compile check of the API package
 test: test-unit test-integration ## Every tier
 
 # The kit's tests run in each app's suite.
-test-unit: ## Release, simulator runner, screenshot and open-enums script tests
+test-unit: ## Release, simulator runner, screenshot, open-enums and Lucide icon script tests
 	scripts/test-release-scripts.sh
 	python3 scripts/test-app-store-submit.py
 	scripts/test-simulator-ui-runner.sh
 	scripts/test-screenshots.sh
 	scripts/test-open-enums.sh
+	python3 scripts/test-lucide-icons.py
 
 test-integration: server-deps ## The demo server the UI tests use, against a real server at openapi.yaml's version
 	python3 ../scripts/tests/demo-server-test.py
 
 SWIFT_PATHS = sources tests scripts/export-screenshots.swift scripts/open-enums.swift $(EXTRA_SWIFT)
 
-lint: drift ## SwiftLint and ShellCheck in checking mode, API package drift, and stale API filter entries
+lint: drift ## SwiftLint and ShellCheck in checking mode, API package drift, stale API filter entries and Lucide icons
 	scripts/check-api-filter.sh
+	python3 scripts/lucide-icons.py check
 	$(SWIFTLINT)
 	shellcheck scripts/*.sh ../scripts/*.sh
 

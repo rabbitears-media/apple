@@ -4,7 +4,7 @@
 STACKS := apple macos ios tvos
 
 .DEFAULT_GOAL := help
-.PHONY: help deps generate spec build run test test-unit test-integration test-ui style lint format clean deploy sim sims-up sims-down \
+.PHONY: help deps generate spec icons build run test test-unit test-integration test-ui style lint format clean deploy sim sims-up sims-down \
 	screenshots screenshots-iphone screenshots-ipad screenshots-tv screenshots-macos screenshots-carplay
 
 help: ## Print this target list
@@ -24,6 +24,9 @@ spec: ## Replace openapi.yaml with the one from server release VERSION, and rege
 		"https://raw.githubusercontent.com/rabbitears-media/server/v$(VERSION)/server/api/openapi.yaml"
 	mv openapi.yaml.new openapi.yaml
 	$(MAKE) --no-print-directory -C apple generate
+
+icons: ## Regenerate the apps' Lucide icons from apple/resources/lucide-icons.json
+	$(MAKE) --no-print-directory -C apple icons
 
 build: ## Compile check in every stack
 	@for s in $(STACKS); do $(MAKE) --no-print-directory -C $$s build || exit $$?; done

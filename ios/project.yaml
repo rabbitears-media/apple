@@ -38,6 +38,7 @@ targets:
     platform: iOS
     sources:
       - path: ../apple/sources/kit
+      - path: ../apple/resources/Lucide.xcassets
       - path: sources/kit
     dependencies:
       - package: RabbitEarsAPI
