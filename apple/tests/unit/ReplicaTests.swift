@@ -204,6 +204,30 @@ final class ReplicaTests: XCTestCase {
         XCTAssertEqual(try fixture.strays(), [])
     }
 
+    func testTheWriteAheadLogShrinksBackAfterALargeWrite() async throws {
+        let replica = try fixture.open()
+        try replica.adopt(fixture.snapshot(version: 5))
+        _ = try await replica.write { db -> ((), Replica.Changes) in
+            try db.execute(
+                sql: """
+                    CREATE TABLE bulk (b BLOB);
+                    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+                    INSERT INTO bulk SELECT zeroblob(8192) FROM n
+                    """)
+            return ((), .none)
+        }
+        for _ in 0..<3 {
+            _ = try await replica.write { db -> ((), Replica.Changes) in
+                try db.execute(sql: "DELETE FROM bulk WHERE rowid IN (SELECT rowid FROM bulk LIMIT 1)")
+                return ((), .none)
+            }
+        }
+
+        let wal = fixture.directory.appending(path: try fixture.current() + "-wal")
+        let size = try wal.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        XCTAssertLessThanOrEqual(size, Replica.walSizeLimit)
+    }
+
     func testUnsentActionsOutliveASwap() async throws {
         let replica = try fixture.open()
         try replica.adopt(fixture.snapshot(version: 5))

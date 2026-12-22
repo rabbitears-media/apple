@@ -65,6 +65,9 @@ public final class Replica: Sendable {
         #endif
     }
 
+    /// The size the replica's write-ahead log is cut back to once checkpointed.
+    static let walSizeLimit = 4 << 20
+
     public let directory: URL
     /// What each write committed, as its writer reports it, and every group
     /// whole on each new replica, each replica whose people moved at open,
@@ -334,6 +337,12 @@ public final class Replica: Sendable {
         let queue = queueFile.path(percentEncoded: false)
         configuration.prepareDatabase { [shownTo] db in
             try db.execute(sql: "ATTACH DATABASE ? AS queue", arguments: [queue])
+            // Without a limit each log stays at the largest size a sync ever grew it to.
+            try db.execute(
+                sql: """
+                    PRAGMA main.journal_size_limit = \(Self.walSizeLimit);
+                    PRAGMA queue.journal_size_limit = \(Self.walSizeLimit)
+                    """)
             ReplicaPeople.register(db) { shownTo.id.withLock { $0 } }
         }
         return try DatabasePool(path: file.path(percentEncoded: false), configuration: configuration)
