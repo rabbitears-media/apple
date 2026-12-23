@@ -105,7 +105,7 @@ struct ContainerPlayButtons: View {
         Button {
             if let shared { Task { await shared.playTogether() } } else { play() }
         } label: {
-            Label(together.playLabel(label), systemImage: "play.fill")
+            Label(together.playLabel(label), lucide: .playFilled, size: 13)
         }
         .buttonStyle(PrimaryButtonStyle()).fixedSize().needsServer(.play, playId)
         if let span {
@@ -113,7 +113,7 @@ struct ContainerPlayButtons: View {
                 .frame(maxWidth: 260, alignment: .leading)
         }
         if let shuffle {
-            Button(action: shuffle) { Image(systemName: "shuffle") }
+            Button(action: shuffle) { LucideGlyph(.shuffle, size: 13) }
                 .buttonStyle(SecondaryButtonStyle()).fixedSize()
                 .help("Shuffle").accessibilityLabel("Shuffle")
         }
@@ -131,7 +131,7 @@ struct NumberedRow<Content: View>: View {
         HStack(spacing: 12) {
             Group {
                 if current {
-                    Image(systemName: "play.fill").font(.system(size: 10)).accessibilityLabel("Current")
+                    LucideGlyph(.playFilled, size: 10).accessibilityLabel("Current")
                 } else {
                     Text("\(number)").monospacedDigit()
                 }

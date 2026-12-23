@@ -16,8 +16,8 @@ struct VolumeSlider: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                .font(.system(size: 12)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
+            LucideGlyph(volume == 0 ? .volumeX : .volume2, size: 12).foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
             Slider(value: $volume, in: 0...1).frame(width: 90).controlSize(.small).accessibilityLabel("Volume")
         }
         .onChange(of: volume, initial: true) { player.volume = Float(volume) }
@@ -34,9 +34,8 @@ struct QualityMenu: View {
                     Button {
                         Task { await model.selectQuality(option) }
                     } label: {
-                        Label(
-                            "\(option.name)  \(option.detail)  \(option.trailingLabel)",
-                            systemImage: option.selected ? "checkmark" : "")
+                        let title = "\(option.name)  \(option.detail)  \(option.trailingLabel)"
+                        if option.selected { Label(title, lucide: .check) } else { Text(title) }
                     }
                     .disabled(option.blocked)
                     if option.choice == .auto { Divider() }
@@ -45,7 +44,7 @@ struct QualityMenu: View {
         } label: {
             HStack(spacing: 6) {
                 if model.adjusting { Text("Adjusting…") } else { Text(model.pill) }
-                Image(systemName: "chevron.up")
+                LucideGlyph(.chevronUp, size: 13)
             }
             .font(.system(size: 13, weight: .semibold))
             .padding(.horizontal, 14).frame(height: 36)
@@ -68,7 +67,7 @@ struct SubtitlesMenu: View {
             choice(.forcedOnly, "Only for other languages")
             ForEach(tracks, id: \.id) { track in choice(.track(track.id), track.label) }
         } label: {
-            Image(systemName: "captions.bubble").font(.system(size: 18)).frame(width: 44, height: 44)
+            LucideGlyph(.captions, size: 18).frame(width: 44, height: 44)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel("Subtitles")
@@ -84,7 +83,7 @@ struct SubtitlesMenu: View {
         Button {
             Task { await model.selectSubtitles(value) }
         } label: {
-            Label(label, systemImage: model.subtitleChoice == value ? "checkmark" : "")
+            if model.subtitleChoice == value { Label(label, lucide: .check) } else { Text(label) }
         }
     }
 }

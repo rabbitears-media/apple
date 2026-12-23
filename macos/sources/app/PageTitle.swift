@@ -1,3 +1,4 @@
+import RabbitEarsKit
 import SwiftUI
 
 /// A page's name, for the window title and the back button of the page after it.
@@ -38,7 +39,7 @@ struct BackButton: View {
                     Text(title).lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: 180, alignment: .leading).fixedSize(horizontal: true, vertical: false)
                 } icon: {
-                    Image(systemName: "chevron.left")
+                    LucideGlyph(.chevronLeft, size: 13)
                 }
                 .labelStyle(.titleAndIcon)
             }

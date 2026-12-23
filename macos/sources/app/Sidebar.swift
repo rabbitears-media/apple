@@ -36,15 +36,12 @@ enum SidebarSection: Hashable {
         }
     }
 
-    var icon: String {
+    var icon: LucideIcon {
+        if let library { return library.icon }
         switch self {
-        case .home: "house"
-        case .tv: "tv"
-        case .movies: "film"
-        case .music: "music.note"
-        case .youtube: "play.rectangle"
-        case .playlist: "music.note.list"
-        case .station, .stations: "antenna.radiowaves.left.and.right"
+        case .home: return .house
+        case .playlist: return .listMusic
+        default: return .radio
         }
     }
 }

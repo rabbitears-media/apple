@@ -140,7 +140,7 @@ struct StationEditor: View {
             form.schedule = schedule
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: form.schedule == schedule ? "largecircle.fill.circle" : "circle")
+                LucideGlyph(form.schedule == schedule ? .circleDot : .circle, size: 14)
                     .foregroundStyle(form.schedule == schedule ? Theme.amber : Theme.secondary)
                 Text(title).font(.system(size: 14, weight: .semibold))
                 Spacer()
@@ -178,7 +178,7 @@ struct StationEditor: View {
                     Button {
                         form.times.remove(at: index)
                     } label: {
-                        Image(systemName: "xmark").foregroundStyle(Theme.secondary)
+                        LucideGlyph(.x, size: 13).foregroundStyle(Theme.secondary)
                     }
                     .buttonStyle(.plain).accessibilityLabel("Remove this time range")
                 }

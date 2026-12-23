@@ -106,9 +106,9 @@ struct MenuSections: View {
             if entry == .editRules { button.needsServer(.smartRules) } else { button }
         }
         if entry == .rename {
-            if let setImage = actions.setImage { Button("Set image…", systemImage: "photo", action: setImage) }
+            if let setImage = actions.setImage { Button("Set image…", lucide: .image) { setImage() } }
             if let removeImage = actions.removeImage {
-                Button("Remove image", systemImage: "photo.badge.minus", action: removeImage)
+                Button("Remove image", lucide: .imageMinus) { removeImage() }
             }
         }
     }
@@ -122,7 +122,7 @@ struct MoreButton<Content: View>: View {
         Menu {
             content
         } label: {
-            Image(systemName: "ellipsis")
+            LucideGlyph(.ellipsis, size: 13)
         }
         .menuStyle(.button).menuIndicator(.hidden).buttonStyle(SecondaryButtonStyle()).fixedSize()
         .help("More")

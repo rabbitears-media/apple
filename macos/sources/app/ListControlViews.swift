@@ -47,7 +47,7 @@ struct CheckTag: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        Toggle(isOn: $isOn) { Label(title, systemImage: isOn ? "checkmark.square.fill" : "square") }
+        Toggle(isOn: $isOn) { Label(title, lucide: isOn ? .squareCheckFilled : .square, size: 13) }
             .toggleStyle(.button)
             .fixedSize()
     }
@@ -71,7 +71,7 @@ private struct PickTag: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                Label(pick.label(name), systemImage: name == nil ? "square" : "checkmark.square.fill")
+                Label(pick.label(name), lucide: name == nil ? .square : .squareCheckFilled, size: 13)
             }
             .fixedSize()
         }
@@ -94,7 +94,7 @@ private struct ForTag: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                Label(ListFor.label(audience), systemImage: audience == nil ? "square" : "checkmark.square.fill")
+                Label(ListFor.label(audience), lucide: audience == nil ? .square : .squareCheckFilled, size: 13)
             }
             .fixedSize()
         }
@@ -135,7 +135,7 @@ private struct FilterMenu: View {
                 Button("Clear all") { filters.wrappedValue = .init() }
             }
         } label: {
-            Label(on > 0 ? "Filter (\(on))" : "Filter", systemImage: "line.3.horizontal.decrease")
+            Label(on > 0 ? "Filter (\(on))" : "Filter", lucide: .listFilter, size: 13)
         }
         .fixedSize()
         .accessibilityValue(on > 0 ? "\(on) on" : "None")
@@ -164,7 +164,7 @@ private struct SortMenu: View {
                     Divider()
                     Toggle("Reverse Order", isOn: app.reversedBinding(list))
                 } label: {
-                    Image(systemName: "arrow.up.arrow.down")
+                    LucideGlyph(.arrowUpDown, size: 13)
                 }
                 .menuIndicator(.hidden)
                 .fixedSize()

@@ -165,7 +165,7 @@ struct StationSurface: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            PlayerButton(icon: "chevron.left", label: "Back", action: leave)
+            PlayerButton(icon: .chevronLeft, label: "Back", action: leave)
             VStack(alignment: .leading, spacing: 2) {
                 Text(tuner.station.name).font(.system(size: 18, weight: .bold))
                 if !tuner.offAir, let line = StationText.lines(tuner.station.onAir, kind: tuner.station.kind).first {
@@ -175,7 +175,7 @@ struct StationSurface: View {
             }
             Spacer()
             if pip.controller != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
+                PlayerButton(icon: .pictureInPicture2, label: "Picture in picture") { pip.start() }
             }
             RoutePicker(player: output.player).frame(width: 44, height: 44).accessibilityLabel("AirPlay")
         }
@@ -196,7 +196,7 @@ struct StationSurface: View {
             .font(.system(size: 13))
             ZStack {
                 HStack(spacing: 6) {
-                    PlayerButton(icon: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Mute") {
+                    PlayerButton(icon: muted ? .volumeX : .volume2, label: "Mute") {
                         muted.toggle()
                         output.player.isMuted = muted
                     }
@@ -204,7 +204,7 @@ struct StationSurface: View {
                         .onChange(of: volume, initial: true) { output.player.volume = Float(volume) }
                     Spacer()
                     if !model.live { SubtitlesMenu(model: model, offersTracks: true) }
-                    PlayerButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full screen") {
+                    PlayerButton(icon: .maximize, label: "Full screen") {
                         NSApp.keyWindow?.toggleFullScreen(nil)
                     }
                 }

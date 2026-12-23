@@ -13,7 +13,7 @@ struct ChapterLine: View {
         let line = chapters.line(at: seconds)
         let playing = chapters.index(at: seconds)
         HStack(spacing: 0) {
-            step("chevron.left", "Previous chapter", enabled: chapters.step(from: seconds, forward: false) != nil) {
+            step(.chevronLeft, "Previous chapter", enabled: chapters.step(from: seconds, forward: false) != nil) {
                 move(false)
             }
             Menu {
@@ -21,9 +21,8 @@ struct ChapterLine: View {
                     Button {
                         choose(chapters.start(index))
                     } label: {
-                        Label(
-                            "\(chapters.label(index))  \(Format.clock(seconds: chapters.start(index)))",
-                            systemImage: index == playing ? "checkmark" : "")
+                        let title = "\(chapters.label(index))  \(Format.clock(seconds: chapters.start(index)))"
+                        if index == playing { Label(title, lucide: .check) } else { Text(title) }
                     }
                 }
             } label: {
@@ -33,16 +32,16 @@ struct ChapterLine: View {
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
             .accessibilityLabel("Chapters")
             .accessibilityValue(line)
-            step("chevron.right", "Next chapter", enabled: chapters.step(from: seconds, forward: true) != nil) {
+            step(.chevronRight, "Next chapter", enabled: chapters.step(from: seconds, forward: true) != nil) {
                 move(true)
             }
         }
         .background(.black.opacity(0.5), in: .capsule)
     }
 
-    private func step(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func step(_ icon: LucideIcon, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 12, weight: .bold)).frame(width: 36, height: 30)
+            LucideGlyph(icon, size: 12).frame(width: 36, height: 30)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

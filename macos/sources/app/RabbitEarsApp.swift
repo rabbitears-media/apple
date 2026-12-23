@@ -89,7 +89,7 @@ struct RootView: View {
         case .starting: Theme.ground
         case .unreachable:
             ContentUnavailableView {
-                Label("Can’t reach the server", systemImage: "wifi.exclamationmark")
+                Label("Can’t reach the server", lucide: .wifiOff, size: 40)
             } description: {
                 HStack(spacing: 8) {
                     Text(model.lastServer)

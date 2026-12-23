@@ -126,7 +126,7 @@ struct HeroTile: View {
             }
             HStack(spacing: 10) {
                 Button(action: resume) {
-                    Label("Resume", systemImage: "play.fill")
+                    Label("Resume", lucide: .playFilled, size: 13)
                 }
                 .buttonStyle(PrimaryButtonStyle(height: 30))
                 .needsServer(.play, entry.itemId)

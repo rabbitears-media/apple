@@ -41,7 +41,7 @@ struct DetailHeader: View {
             }
             .font(.system(size: 13)).foregroundStyle(Theme.secondary)
             if !format.isEmpty {
-                FormatLineView(format).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                FormatLineView(format, iconSize: 13).font(.system(size: 13)).foregroundStyle(Theme.secondary)
             }
         }
     }

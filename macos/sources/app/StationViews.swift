@@ -122,7 +122,7 @@ struct StationGrid: View {
                 Button {
                     browser.editingStation = StationEditRequest(kind: kind)
                 } label: {
-                    Label("New station", systemImage: "plus")
+                    Label("New station", lucide: .plus, size: 13)
                 }
                 .buttonStyle(SecondaryButtonStyle())
             }
@@ -204,7 +204,7 @@ struct StationScreen: View {
                 }
                 .pageTitle(station.name)
             } else if failed {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -239,14 +239,14 @@ struct StationScreen: View {
                     Button {
                         browser.tune(station, music: music, app: app)
                     } label: {
-                        Label("Tune in", systemImage: "play.fill")
+                        Label("Tune in", lucide: .playFilled, size: 13)
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     if app.isAdult && stations.isOwner(station) {
                         Button {
                             browser.editingStation = StationEditRequest(station: station)
                         } label: {
-                            Image(systemName: "pencil").accessibilityLabel("Edit station")
+                            LucideGlyph(.pencil, size: 13).accessibilityLabel("Edit station")
                         }
                         .buttonStyle(SecondaryButtonStyle())
                         .help("Edit station")

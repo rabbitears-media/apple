@@ -162,7 +162,7 @@ struct SmartRulesSheet: View {
                 Button {
                     editor.remove(row.wrappedValue.id)
                 } label: {
-                    Image(systemName: "minus")
+                    LucideGlyph(.minus, size: 13)
                 }
                 .buttonStyle(.borderless).disabled(!editor.canRemove).accessibilityLabel("Remove condition")
             }
@@ -184,7 +184,7 @@ struct SmartRulesSheet: View {
                 Menu {
                     ForEach(suggestions, id: \.self) { rating in Button(rating) { row.wrappedValue.value = rating } }
                 } label: {
-                    Image(systemName: "chevron.down")
+                    LucideGlyph(.chevronDown, size: 13)
                 }
                 .menuIndicator(.hidden).fixedSize().accessibilityLabel("Ratings")
             }
@@ -231,7 +231,7 @@ struct SmartToggle: View {
 /// By a smart list's name: rules choose what it holds.
 struct SmartBadge: View {
     var body: some View {
-        Label(StatusMark.smart.label, systemImage: StatusMark.smart.symbol).labelStyle(.iconOnly)
+        Label(StatusMark.smart.label, lucide: StatusMark.smart.icon, size: 12).labelStyle(.iconOnly)
             .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 6).padding(.vertical, 3).help(
                 StatusMark.smart.label
             )

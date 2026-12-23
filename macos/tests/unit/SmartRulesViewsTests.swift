@@ -101,7 +101,7 @@ final class SmartRulesViewsTests: XCTestCase {
         XCTAssertNil(request.smartRules(named: "  ", smart: true), "Return in a blank name goes nowhere")
     }
 
-    /// The sparkle is a symbol, which Vision does not read as text, so it is
+    /// The sparkle is an icon, which Vision does not read as text, so it is
     /// found as marks drawn on the app's ground beside the name.
     func testASmartPlaylistsBadgeIsTheSparkleAlone() async throws {
         let plain = try await playlistPage(smart: false)

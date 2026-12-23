@@ -22,7 +22,7 @@ struct DetailView: View {
             }
             .pageTitle(title(item))
         } else {
-            ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+            ContentUnavailableView("Not available", lucide: .squareDashed)
         }
     }
 
@@ -95,7 +95,7 @@ struct PlayableDetail: View {
                                 together: together)
                         }
                     } label: {
-                        Label(together.playLabel(inProgress ? "Resume" : "Play"), systemImage: "play.fill")
+                        Label(together.playLabel(inProgress ? "Resume" : "Play"), lucide: .playFilled, size: 13)
                     }
                     .buttonStyle(PrimaryButtonStyle()).needsServer(.play, item.id)
                     DetailControls(

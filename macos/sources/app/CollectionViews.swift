@@ -91,7 +91,7 @@ struct CollectionScreen: View {
             if let collection {
                 page(collection)
             } else {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             }
         }
         .task(id: "\(collection?.id.description ?? "")/\(browser.revision)") { await load() }

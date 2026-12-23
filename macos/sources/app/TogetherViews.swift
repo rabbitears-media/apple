@@ -43,7 +43,7 @@ struct TogetherControl: View {
                     Button("Leave") { Task { await together.leave() } }.buttonStyle(SecondaryButtonStyle())
                 } else if let label = together.syncLabel {
                     HStack(spacing: 8) {
-                        Image(systemName: "person.2")
+                        LucideGlyph(.users, size: 13)
                         Text(label)
                         Button("Leave") { Task { await together.leave() } }
                             .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
@@ -57,7 +57,7 @@ struct TogetherControl: View {
                     Button {
                         Task { await together.join() }
                     } label: {
-                        Label(label, systemImage: "person.2")
+                        Label(label, lucide: .users, size: 13)
                     }
                     .buttonStyle(.plain).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.amber)
                     .padding(.horizontal, 14).frame(height: 32)
@@ -76,7 +76,7 @@ struct TogetherLobby: View {
     var body: some View {
         if let together, together.inLobby, let heading = together.lobbyHeading {
             VStack(alignment: .leading, spacing: 10) {
-                Label(heading, systemImage: "person.2").font(.system(size: 14, weight: .bold))
+                Label(heading, lucide: .users, size: 14).font(.system(size: 14, weight: .bold))
                 Flow {
                     ForEach(together.lobbyMembers) { member in
                         HStack(spacing: 6) {
@@ -137,7 +137,7 @@ struct TogetherPlayerChip: View {
     var body: some View {
         if let label = together.syncLabel {
             HStack(spacing: 8) {
-                Image(systemName: "person.2")
+                LucideGlyph(.users, size: 13)
                 Text(label)
                 Button("Leave") { Task { await together.leave() } }
                     .buttonStyle(.plain).foregroundStyle(Theme.primary)
@@ -156,7 +156,7 @@ struct TogetherNotice: View {
 
     var body: some View {
         if let text = together.leftNotice ?? together.pausedNotice {
-            Label(text, systemImage: together.leftNotice == nil ? "pause.fill" : "person.2")
+            Label(text, lucide: together.leftNotice == nil ? .pauseFilled : .users, size: 13)
                 .font(.system(size: 13, weight: .semibold))
                 .padding(.horizontal, 14).frame(height: 32)
                 .background(.black.opacity(0.6), in: .capsule)

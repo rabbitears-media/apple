@@ -69,9 +69,10 @@ private struct Selectable: ViewModifier {
             content
                 .opacity(picked ? 1 : 0.7)
                 .overlay(alignment: .topLeading) {
-                    Image(systemName: picked ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 18)).foregroundStyle(picked ? Theme.amber : .white)
-                        .shadow(radius: 2).padding(6)
+                    LucideGlyph(picked ? .circleCheckFilled : .circle, size: 18).foregroundStyle(
+                        picked ? Theme.amber : .white
+                    )
+                    .shadow(radius: 2).padding(6)
                 }
                 // Over the tile's own button, so a click selects rather than opens.
                 .overlay {
@@ -131,8 +132,8 @@ private struct SelectionBar: View {
                 }
                 Group {
                     if kind.watches {
-                        Button("Mark as Watched", systemImage: "circle") { run { await watched(true, ids) } }
-                        Button("Mark as Unwatched", systemImage: "circle.fill") { run { await watched(false, ids) } }
+                        Button("Mark as Watched", lucide: .circle) { run { await watched(true, ids) } }
+                        Button("Mark as Unwatched", lucide: .circleFilled) { run { await watched(false, ids) } }
                     }
                     if app.isAdult, kind.takesAudience {
                         Menu("For") {

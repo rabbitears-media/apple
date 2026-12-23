@@ -144,7 +144,7 @@ struct PlayerSurface: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            PlayerButton(icon: "chevron.left", label: "Back", action: leave)
+            PlayerButton(icon: .chevronLeft, label: "Back", action: leave)
             VStack(alignment: .leading, spacing: 2) {
                 Text(catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName))
                     .font(.system(size: 18, weight: .bold))
@@ -155,7 +155,7 @@ struct PlayerSurface: View {
             Spacer()
             if let together = request.together { TogetherPlayerChip(together: together) }
             if pip.controller != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
+                PlayerButton(icon: .pictureInPicture2, label: "Picture in picture") { pip.start() }
             }
             RoutePicker(player: output.player).frame(width: 44, height: 44).accessibilityLabel("AirPlay")
         }
@@ -167,8 +167,8 @@ struct PlayerSurface: View {
         HStack(spacing: 40) {
             SkipButton(app.skipBack, forward: false, size: 28) { skip(-app.skipBack.seconds) }
             Button(action: togglePlay) {
-                Image(systemName: output.player.timeControlStatus == .paused ? "play.fill" : "pause.fill")
-                    .font(.system(size: 30)).frame(width: 72, height: 72)
+                LucideGlyph(output.player.timeControlStatus == .paused ? .playFilled : .pauseFilled, size: 30)
+                    .frame(width: 72, height: 72)
                     .background(.white.opacity(0.14), in: .circle)
             }
             .buttonStyle(.plain)
@@ -203,7 +203,7 @@ struct PlayerSurface: View {
             .font(.system(size: 13))
             ZStack {
                 HStack(spacing: 6) {
-                    PlayerButton(icon: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Mute") {
+                    PlayerButton(icon: muted ? .volumeX : .volume2, label: "Mute") {
                         muted.toggle()
                         output.player.isMuted = muted
                     }
@@ -214,7 +214,7 @@ struct PlayerSurface: View {
                         model: model, offersTracks: request.item.kind == .movie || request.item.kind == .episode)
                     // Another title would take this device out of its Watch Together.
                     if request.together?.inSync != true { nextButton }
-                    PlayerButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full screen") {
+                    PlayerButton(icon: .maximize, label: "Full screen") {
                         NSApp.keyWindow?.toggleFullScreen(nil)
                     }
                 }
@@ -228,10 +228,10 @@ struct PlayerSurface: View {
     @ViewBuilder private var nextButton: some View {
         if request.queue?.isShuffle == true {
             if let next = request.shuffleNext(in: catalog.catalog) {
-                PlayerButton(icon: "forward.end.fill", label: "Next") { playNext(next) }
+                PlayerButton(icon: .skipForwardFilled, label: "Next") { playNext(next) }
             }
         } else if let next = request.nextEpisode(in: catalog.catalog) {
-            PlayerButton(icon: "forward.end.fill", label: "Next episode") { playNext(next) }
+            PlayerButton(icon: .skipForwardFilled, label: "Next episode") { playNext(next) }
         }
     }
 
@@ -346,20 +346,5 @@ struct PlayerSurface: View {
         } else {
             leave()
         }
-    }
-}
-
-struct PlayerButton: View {
-    let icon: String
-    let label: String
-    var size: CGFloat = 18
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: size)).frame(width: 44, height: 44).contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }

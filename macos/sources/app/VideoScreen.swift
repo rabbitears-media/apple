@@ -48,7 +48,7 @@ struct VideoScreen: View {
                 }
                 .pageTitle(detail.video.title)
             } else if failed {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -100,7 +100,7 @@ struct VideoScreen: View {
                     browser.play(video, together: together)
                 }
             } label: {
-                Label(playTitle(video, inProgress), systemImage: "play.fill")
+                Label(playTitle(video, inProgress), lucide: .playFilled, size: 13)
             }
             .buttonStyle(PrimaryButtonStyle())
             .needsServer(.play, video.id)

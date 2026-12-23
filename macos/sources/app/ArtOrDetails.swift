@@ -34,7 +34,7 @@ struct ArtOrDetails: View {
         .overlay(alignment: .bottomTrailing) {
             if groups != nil {
                 Button(action: toggle) {
-                    Image(systemName: "info.circle").font(.system(size: 16, weight: .semibold))
+                    LucideGlyph(.info, size: 16)
                         .foregroundStyle(flipped ? Theme.amber : Theme.primary)
                         .frame(width: 28, height: 28).background(.black.opacity(0.6), in: .circle)
                 }

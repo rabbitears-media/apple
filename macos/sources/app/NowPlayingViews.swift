@@ -98,7 +98,7 @@ struct StationMiniPlayer: View {
             Button {
                 Task { await player.stop() }
             } label: {
-                Image(systemName: "stop.fill").font(.system(size: 16)).frame(width: 30, height: 30).contentShape(.rect)
+                LucideGlyph(.squareFilled, size: 16).frame(width: 30, height: 30).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
@@ -124,12 +124,12 @@ struct Transport: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            button("backward.end.fill", "Previous", size: 16) { await player.previous() }
-            button(player.playing ? "pause.fill" : "play.fill", player.playing ? "Pause" : "Play", size: 22) {
+            button(.skipBackFilled, "Previous", size: 16) { await player.previous() }
+            button(player.playing ? .pauseFilled : .playFilled, player.playing ? "Pause" : "Play", size: 22) {
                 await player.toggle()
             }
-            button("forward.end.fill", "Next", size: 16) { await player.next() }
-            button("stop.fill", "Stop", size: 14) { await player.stop() }
+            button(.skipForwardFilled, "Next", size: 16) { await player.next() }
+            button(.squareFilled, "Stop", size: 14) { await player.stop() }
         }
         .alert(
             player.alert ?? "",
@@ -140,12 +140,12 @@ struct Transport: View {
     }
 
     private func button(
-        _ icon: String, _ label: String, size: CGFloat, action: @escaping () async -> Void
+        _ icon: LucideIcon, _ label: String, size: CGFloat, action: @escaping () async -> Void
     ) -> some View {
         Button {
             Task { await action() }
         } label: {
-            Image(systemName: icon).font(.system(size: size)).frame(width: 30, height: 30).contentShape(.rect)
+            LucideGlyph(icon, size: size).frame(width: 30, height: 30).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -173,7 +173,7 @@ struct NowPlayingScreen: View {
             .padding(EdgeInsets(top: 18, leading: 22, bottom: 24, trailing: 22))
             .pageTitle("Now playing")
         } else {
-            ContentUnavailableView("Nothing playing", systemImage: "music.note")
+            ContentUnavailableView("Nothing playing", lucide: .eighthNote)
         }
     }
 
@@ -185,7 +185,7 @@ struct NowPlayingScreen: View {
                 Button {
                     player.setShuffle(!player.queue.shuffled)
                 } label: {
-                    Label("Shuffle", systemImage: "shuffle")
+                    Label("Shuffle", lucide: .shuffle, size: 13)
                         .labelStyle(.iconOnly)
                         .foregroundStyle(player.queue.shuffled ? Theme.amber : .white)
                 }
@@ -193,7 +193,7 @@ struct NowPlayingScreen: View {
                 Button {
                     player.setRepeat(Self.nextRepeat(player.queue.repeatMode))
                 } label: {
-                    Label("Repeat", systemImage: player.queue.repeatMode == .one ? "repeat.1" : "repeat")
+                    Label("Repeat", lucide: player.queue.repeatMode == .one ? .repeat1 : .repeat, size: 13)
                         .labelStyle(.iconOnly)
                         .foregroundStyle(player.queue.repeatMode == .off ? .white : Theme.amber)
                 }
@@ -270,7 +270,7 @@ struct NowPlayingScreen: View {
             Button {
                 player.removeFromUpNext(entry.id)
             } label: {
-                Image(systemName: "xmark").foregroundStyle(Theme.secondary)
+                LucideGlyph(.x, size: 13).foregroundStyle(Theme.secondary)
             }
             .buttonStyle(.plain).accessibilityLabel("Remove \(entry.song.title)")
         }
@@ -293,7 +293,7 @@ struct NowPlayingScreen: View {
                 Button {
                     Task { await player.leaveStation() }
                 } label: {
-                    Label("Stop", systemImage: "stop.fill")
+                    Label("Stop", lucide: .squareFilled, size: 13)
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(SecondaryButtonStyle())

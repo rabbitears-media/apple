@@ -117,7 +117,7 @@ struct More<Items: View>: View {
         Menu {
             items
         } label: {
-            Image(systemName: "ellipsis.circle")
+            LucideGlyph(.ellipsis, size: 13)
         }
         .menuStyle(.button).buttonStyle(.plain).fixedSize()
         .accessibilityLabel("More for \(name)")

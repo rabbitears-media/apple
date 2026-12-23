@@ -65,7 +65,7 @@ struct PlaylistGrid: View {
                 Button {
                     browser.naming = PlaylistNameRequest(kind: kind)
                 } label: {
-                    Label("New playlist", systemImage: "plus")
+                    Label("New playlist", lucide: .plus, size: 13)
                 }
                 .buttonStyle(SecondaryButtonStyle())
             }
@@ -156,7 +156,7 @@ struct PlaylistScreen: View {
                 player.play(playlist, at: order?.play.index ?? 0, from: position, together: session, in: catalog)
             }
         } else {
-            ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+            ContentUnavailableView("Not available", lucide: .squareDashed)
         }
     }
 

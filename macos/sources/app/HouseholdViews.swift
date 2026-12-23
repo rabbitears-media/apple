@@ -36,8 +36,11 @@ struct HouseholdPane: View {
                         .sheet(isPresented: $sharing) { ShareProfileView(model: friends) }
                 }
                 if page.manages, let web = model.householdOnTheWeb {
-                    Text("Manage your household \(Self.link(web)) \(Image(systemName: "arrow.up.right.square"))")
-                        .font(.system(size: 13))
+                    HStack(spacing: 4) {
+                        Text("Manage your household \(Self.link(web))")
+                        LucideGlyph(.externalLink, size: 12)
+                    }
+                    .font(.system(size: 13))
                 }
             }
             .task(id: page.name) { name = page.name }

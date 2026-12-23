@@ -9,11 +9,11 @@ struct FavoriteButton: View {
 
     var body: some View {
         let on = app.favorites.contains(id)
-        let icon = on ? "star.fill" : "star"
+        let icon: LucideIcon = on ? .starFilled : .star
         Button {
             Task { await app.setFavorite(!on, id) }
         } label: {
-            Image(systemName: icon)
+            LucideGlyph(icon, size: 13)
                 .foregroundStyle(on ? Theme.amber : .white)
         }
         .buttonStyle(SecondaryButtonStyle()).fixedSize()
@@ -33,7 +33,7 @@ struct SongStar: View {
         Button {
             Task { await app.setFavorite(!on, id) }
         } label: {
-            Image(systemName: on ? "star.fill" : "star").foregroundStyle(on ? Theme.amber : Theme.secondary)
+            LucideGlyph(on ? .starFilled : .star, size: 13).foregroundStyle(on ? Theme.amber : Theme.secondary)
         }
         .buttonStyle(.plain)
         .help(on ? "Unfavorite" : "Favorite")

@@ -54,7 +54,7 @@ struct AlbumScreen: View {
                 }
                 .pageTitle(detail.album.title)
             } else if failed {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -146,7 +146,7 @@ struct ArtistScreen: View {
                 }
                 .pageTitle(detail.artist.name)
             } else if failed {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }

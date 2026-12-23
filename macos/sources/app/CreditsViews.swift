@@ -51,7 +51,7 @@ struct PlayabilityLine: View {
 
     var body: some View {
         let direct = verdict == .directPlay
-        Label(Format.playability(verdict), systemImage: direct ? "checkmark.circle.fill" : "bolt.fill")
+        Label(Format.playability(verdict), lucide: direct ? .circleCheckFilled : .zapFilled, size: 13)
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(direct ? Theme.green : Theme.amber)
     }
@@ -130,7 +130,7 @@ struct PersonView: View {
                         ForEach(items) { Tile(item: model.catalog.item($0.id) ?? $0) }
                     }
                 } else if loaded {
-                    ContentUnavailableView("Not available", systemImage: "person.crop.circle.badge.questionmark")
+                    ContentUnavailableView("Not available", lucide: .userRoundQuestionMark)
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }

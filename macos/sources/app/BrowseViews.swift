@@ -295,7 +295,7 @@ struct MainView: View {
     private var sidebar: some View {
         List(selection: Binding(get: { section }, set: choose)) {
             ForEach(SidebarSection.libraries.filter(shows), id: \.self) {
-                Label($0.title, systemImage: $0.icon).tag($0)
+                Label($0.title, lucide: $0.icon).tag($0)
             }
             ListsSidebarSections(playlists: playlists, stations: stations, adult: model.isAdult)
                 .environment(catalog).environment(music)
@@ -311,7 +311,7 @@ struct MainView: View {
         Group {
             if let error = catalog.error, catalog.catalog.items.isEmpty {
                 ContentUnavailableView {
-                    Label("Can’t load the library", systemImage: "wifi.exclamationmark")
+                    Label("Can’t load the library", lucide: .wifiOff, size: 40)
                 } description: {
                     Text(error)
                 } actions: {

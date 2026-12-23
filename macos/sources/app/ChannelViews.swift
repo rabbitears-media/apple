@@ -38,7 +38,7 @@ struct ChannelScreen: View {
                 }
                 .pageTitle(detail.channel.title)
             } else if failed {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
