@@ -45,7 +45,7 @@ jobs:
         with:
           path: apple/tools/.build
           key: openapi-generator-${{ runner.os }}-${{ env.SWIFT_IMAGE }}-${{ hashFiles('apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
-      - run: apt-get update && apt-get install --yes --no-install-recommends make curl
+      - run: apt-get update && apt-get install --yes --no-install-recommends make curl python3
       - name: Install SwiftLint and ShellCheck
         run: |
           curl --fail --silent --show-error --location --output /tmp/swiftlint.zip \
