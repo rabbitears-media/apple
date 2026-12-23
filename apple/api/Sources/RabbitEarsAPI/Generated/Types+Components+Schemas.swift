@@ -29,9 +29,18 @@ extension Components {
                 case notImplemented
                 case _internal
                 case offAir
+                case requestsOff
+                case available
+                case requestDeclined
+                case upstreamUnavailable
+                case managed
+                case manifestChanged
+                case badManifest
+                case extensionRefused
+                case extensionUnreachable
                 /// A value this client does not know, as the server sent it.
                 case unknown(String)
-                public static let allCases: [Self] = [.badRequest, .unauthorized, .forbidden, .notFound, .conflict, .pinRequired, .pinLocked, .deviceLocked, .tooManyRequests, .payloadTooLarge, .notImplemented, ._internal, .offAir]
+                public static let allCases: [Self] = [.badRequest, .unauthorized, .forbidden, .notFound, .conflict, .pinRequired, .pinLocked, .deviceLocked, .tooManyRequests, .payloadTooLarge, .notImplemented, ._internal, .offAir, .requestsOff, .available, .requestDeclined, .upstreamUnavailable, .managed, .manifestChanged, .badManifest, .extensionRefused, .extensionUnreachable]
                 public init?(rawValue: String) {
                     switch rawValue {
                     case "bad_request": self = .badRequest
@@ -47,6 +56,15 @@ extension Components {
                     case "not_implemented": self = .notImplemented
                     case "internal": self = ._internal
                     case "off_air": self = .offAir
+                    case "requests_off": self = .requestsOff
+                    case "available": self = .available
+                    case "request_declined": self = .requestDeclined
+                    case "upstream_unavailable": self = .upstreamUnavailable
+                    case "managed": self = .managed
+                    case "manifest_changed": self = .manifestChanged
+                    case "bad_manifest": self = .badManifest
+                    case "extension_refused": self = .extensionRefused
+                    case "extension_unreachable": self = .extensionUnreachable
                     default: return nil
                     }
                 }
@@ -65,6 +83,15 @@ extension Components {
                     case .notImplemented: "not_implemented"
                     case ._internal: "internal"
                     case .offAir: "off_air"
+                    case .requestsOff: "requests_off"
+                    case .available: "available"
+                    case .requestDeclined: "request_declined"
+                    case .upstreamUnavailable: "upstream_unavailable"
+                    case .managed: "managed"
+                    case .manifestChanged: "manifest_changed"
+                    case .badManifest: "bad_manifest"
+                    case .extensionRefused: "extension_refused"
+                    case .extensionUnreachable: "extension_unreachable"
                     case .unknown(let value): value
                     }
                 }
@@ -243,6 +270,136 @@ extension Components {
                 case serverId
             }
         }
+        /// - Remark: Generated from `#/components/schemas/Credits`.
+        public struct Credits: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/Credits/sources`.
+            public var sources: [Components.Schemas.CreditSource]
+            /// - Remark: Generated from `#/components/schemas/Credits/extensions`.
+            public var extensions: [Components.Schemas.ExtensionCredits]
+            /// Creates a new `Credits`.
+            ///
+            /// - Parameters:
+            ///   - sources:
+            ///   - extensions:
+            public init(
+                sources: [Components.Schemas.CreditSource],
+                extensions: [Components.Schemas.ExtensionCredits]
+            ) {
+                self.sources = sources
+                self.extensions = extensions
+            }
+            public enum CodingKeys: String, CodingKey {
+                case sources
+                case extensions
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/CreditSource`.
+        public struct CreditSource: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/CreditSource/name`.
+            public var name: Swift.String
+            /// Where the source lives.
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreditSource/url`.
+            public var url: Swift.String
+            /// The text to show verbatim.
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreditSource/notice`.
+            public var notice: Swift.String
+            /// Creates a new `CreditSource`.
+            ///
+            /// - Parameters:
+            ///   - name:
+            ///   - url: Where the source lives.
+            ///   - notice: The text to show verbatim.
+            public init(
+                name: Swift.String,
+                url: Swift.String,
+                notice: Swift.String
+            ) {
+                self.name = name
+                self.url = url
+                self.notice = notice
+            }
+            public enum CodingKeys: String, CodingKey {
+                case name
+                case url
+                case notice
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/ExtensionCredits`.
+        public struct ExtensionCredits: Codable, Hashable, Sendable {
+            /// The extension's id, as listExtensions gives it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ExtensionCredits/id`.
+            public var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/ExtensionCredits/name`.
+            public var name: Swift.String
+            /// - Remark: Generated from `#/components/schemas/ExtensionCredits/credits`.
+            public var credits: [Components.Schemas.ExtensionCredit]
+            /// Creates a new `ExtensionCredits`.
+            ///
+            /// - Parameters:
+            ///   - id: The extension's id, as listExtensions gives it.
+            ///   - name:
+            ///   - credits:
+            public init(
+                id: Components.Schemas.Id,
+                name: Swift.String,
+                credits: [Components.Schemas.ExtensionCredit]
+            ) {
+                self.id = id
+                self.name = name
+                self.credits = credits
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case name
+                case credits
+            }
+        }
+        /// A third-party work an extension uses, as its manifest credits it.
+        ///
+        /// - Remark: Generated from `#/components/schemas/ExtensionCredit`.
+        public struct ExtensionCredit: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/ExtensionCredit/name`.
+            public var name: Swift.String
+            /// An http or https address.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ExtensionCredit/url`.
+            public var url: Swift.String
+            /// The work's SPDX license identifier, such as MIT.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ExtensionCredit/license`.
+            public var license: Swift.String
+            /// Text to show with the credit; absent when none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ExtensionCredit/notice`.
+            public var notice: Swift.String?
+            /// Creates a new `ExtensionCredit`.
+            ///
+            /// - Parameters:
+            ///   - name:
+            ///   - url: An http or https address.
+            ///   - license: The work's SPDX license identifier, such as MIT.
+            ///   - notice: Text to show with the credit; absent when none.
+            public init(
+                name: Swift.String,
+                url: Swift.String,
+                license: Swift.String,
+                notice: Swift.String? = nil
+            ) {
+                self.name = name
+                self.url = url
+                self.license = license
+                self.notice = notice
+            }
+            public enum CodingKeys: String, CodingKey {
+                case name
+                case url
+                case license
+                case notice
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/Platform`.
         @frozen public enum Platform: OpenEnum {
             case web
@@ -411,7 +568,8 @@ extension Components {
             /// kids, the adults invited to it and everything of theirs, those
             /// another household holds too among them.
             /// refused: the account is the server's only admin and stays until
-            /// another account is made an admin.
+            /// another account is made an admin, or an extension's API key acts
+            /// as one of the accounts it takes (see `extensionNames`).
             ///
             ///
             /// - Remark: Generated from `#/components/schemas/AccountDeletion/outcome`.
@@ -452,11 +610,16 @@ extension Components {
             /// kids, the adults invited to it and everything of theirs, those
             /// another household holds too among them.
             /// refused: the account is the server's only admin and stays until
-            /// another account is made an admin.
+            /// another account is made an admin, or an extension's API key acts
+            /// as one of the accounts it takes (see `extensionNames`).
             ///
             ///
             /// - Remark: Generated from `#/components/schemas/AccountDeletion/outcome`.
             public var outcome: Components.Schemas.AccountDeletion.OutcomePayload
+            /// The extensions whose API keys act as an account the deletion takes; while there are any the deletion is refused, until each is removed.
+            ///
+            /// - Remark: Generated from `#/components/schemas/AccountDeletion/extensionNames`.
+            public var extensionNames: [Swift.String]?
             /// The adult the household passes to, on transfer.
             ///
             /// - Remark: Generated from `#/components/schemas/AccountDeletion/newOwnerName`.
@@ -469,19 +632,23 @@ extension Components {
             ///
             /// - Parameters:
             ///   - outcome: account: the household stays as it is. transfer: the account
+            ///   - extensionNames: The extensions whose API keys act as an account the deletion takes; while there are any the deletion is refused, until each is removed.
             ///   - newOwnerName: The adult the household passes to, on transfer.
             ///   - kidNames: The kids deleted with the household; empty unless the household goes.
             public init(
                 outcome: Components.Schemas.AccountDeletion.OutcomePayload,
+                extensionNames: [Swift.String]? = nil,
                 newOwnerName: Swift.String? = nil,
                 kidNames: [Swift.String]
             ) {
                 self.outcome = outcome
+                self.extensionNames = extensionNames
                 self.newOwnerName = newOwnerName
                 self.kidNames = kidNames
             }
             public enum CodingKeys: String, CodingKey {
                 case outcome
+                case extensionNames
                 case newOwnerName
                 case kidNames
             }
@@ -649,6 +816,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Me/serverKey`.
             public var serverKey: Components.Schemas.ServerKey?
+            /// Requests are on and the active profile is an adult. Clients show Discover only while it is true.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Me/requests`.
+            public var requests: Swift.Bool
+            /// The server's gravatar setting is on. Clients show the "use Gravatar" switch (Account.useGravatar) only while it is true.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Me/gravatar`.
+            public var gravatar: Swift.Bool
             /// Creates a new `Me`.
             ///
             /// - Parameters:
@@ -659,6 +834,8 @@ extension Components {
             ///   - profiles: The household's adults and kids, owner first. Pending adults
             ///   - locked: Whether this device is locked at Who's watching, waiting for a profile to be unlocked.
             ///   - serverKey: On every Me from 0.40.0.
+            ///   - requests: Requests are on and the active profile is an adult. Clients show Discover only while it is true.
+            ///   - gravatar: The server's gravatar setting is on. Clients show the "use Gravatar" switch (Account.useGravatar) only while it is true.
             public init(
                 device: Components.Schemas.Device,
                 account: Components.Schemas.Account,
@@ -666,7 +843,9 @@ extension Components {
                 household: Components.Schemas.Household? = nil,
                 profiles: [Components.Schemas.Account],
                 locked: Swift.Bool? = nil,
-                serverKey: Components.Schemas.ServerKey? = nil
+                serverKey: Components.Schemas.ServerKey? = nil,
+                requests: Swift.Bool,
+                gravatar: Swift.Bool
             ) {
                 self.device = device
                 self.account = account
@@ -675,6 +854,8 @@ extension Components {
                 self.profiles = profiles
                 self.locked = locked
                 self.serverKey = serverKey
+                self.requests = requests
+                self.gravatar = gravatar
             }
             public enum CodingKeys: String, CodingKey {
                 case device
@@ -684,6 +865,8 @@ extension Components {
                 case profiles
                 case locked
                 case serverKey
+                case requests
+                case gravatar
             }
         }
         /// The server's identity and TLS key, the same for the server's lifetime. The server's one port takes TLS with this certificate as well as plain HTTP. A client keeps this at sign in, trusts only this key over TLS, and finds the server again on the local network by serverId: Bonjour's TXT record id, then Health.serverId over a connection with this key.
@@ -940,10 +1123,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/color`.
             public var color: Components.Schemas.ProfileColor?
-            /// Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork; on listAccounts, by getAccountAvatar. Present on getMe, listProfiles, getProfile, listFriends and listAccounts only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
+            /// Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork; on listAccounts, by getAccountAvatar. Present on getMe, listProfiles, getProfile, listFriends and listAccounts only, for an adult whose email has a Gravatar while the gravatar setting is on and useGravatar is true; absent for kids, and when it is absent a client shows the profile's monogram. Clients never contact gravatar.com.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/avatarUrl`.
             public var avatarUrl: Swift.String?
+            /// Adults only, always present on them: whether this adult shows their Gravatar picture while the gravatar setting (Me.gravatar) is on; true for every existing and new adult. Set with setProfilePreferences, or by an admin with replaceAccount.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/useGravatar`.
+            public var useGravatar: Swift.Bool?
             /// Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and channels whose YouTubeChannel.audience is kids with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/hideKidsContent`.
@@ -978,11 +1165,11 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Account/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/createdBy`.
             public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/modifiedBy`.
             public var modifiedBy: Components.Schemas.Id?
@@ -1008,7 +1195,8 @@ extension Components {
             ///   - movieCeiling:
             ///   - tvCeiling:
             ///   - color: Always present. The profile's own color, else the one the server gives it.
-            ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork; on listAccounts, by getAccountAvatar. Present on getMe, listProfiles, getProfile, listFriends and listAccounts only, for an adult whose email has a Gravatar while the gravatar setting is on; absent for kids. Clients never contact gravatar.com.
+            ///   - avatarUrl: Server-relative URL of the adult's Gravatar picture, served by getProfileAvatar with the device token like artwork; on listAccounts, by getAccountAvatar. Present on getMe, listProfiles, getProfile, listFriends and listAccounts only, for an adult whose email has a Gravatar while the gravatar setting is on and useGravatar is true; absent for kids, and when it is absent a client shows the profile's monogram. Clients never contact gravatar.com.
+            ///   - useGravatar: Adults only, always present on them: whether this adult shows their Gravatar picture while the gravatar setting (Me.gravatar) is on; true for every existing and new adult. Set with setProfilePreferences, or by an admin with replaceAccount.
             ///   - hideKidsContent: Adults only: whether this adult's browsing leaves out kids' content (Item.kidsContent movies and shows with their seasons and episodes, and channels whose YouTubeChannel.audience is kids with their videos), in every list that browses titles: items, search, collections, genres, people, playlists, stations and YouTube. Opening one item, playing it and listItems with kidsContent=true are not affected. Set with setProfilePreferences.
             ///   - autoplay: Always present. Whether Up next plays the next item when a movie, episode or video ends, after a 10-second countdown; on for a new profile. Set with setProfilePreferences.
             ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
@@ -1019,8 +1207,8 @@ extension Components {
             ///   - revokedAt:
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 kind: Components.Schemas.AccountKind,
@@ -1042,6 +1230,7 @@ extension Components {
                 tvCeiling: Components.Schemas.TvRating? = nil,
                 color: Components.Schemas.ProfileColor? = nil,
                 avatarUrl: Swift.String? = nil,
+                useGravatar: Swift.Bool? = nil,
                 hideKidsContent: Swift.Bool? = nil,
                 autoplay: Swift.Bool? = nil,
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
@@ -1075,6 +1264,7 @@ extension Components {
                 self.tvCeiling = tvCeiling
                 self.color = color
                 self.avatarUrl = avatarUrl
+                self.useGravatar = useGravatar
                 self.hideKidsContent = hideKidsContent
                 self.autoplay = autoplay
                 self.skipForwardSeconds = skipForwardSeconds
@@ -1109,6 +1299,7 @@ extension Components {
                 case tvCeiling
                 case color
                 case avatarUrl
+                case useGravatar
                 case hideKidsContent
                 case autoplay
                 case skipForwardSeconds
@@ -1137,6 +1328,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ProfilePreferences/hideKidsContent`.
             public var hideKidsContent: Swift.Bool?
+            /// Sets Account.useGravatar. The active adult's own only; on any other profile it answers 403.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/useGravatar`.
+            public var useGravatar: Swift.Bool?
             /// The active profile's own, or an adult's for a kid of the household.
             ///
             /// - Remark: Generated from `#/components/schemas/ProfilePreferences/autoplay`.
@@ -1166,6 +1361,7 @@ extension Components {
             /// - Parameters:
             ///   - color:
             ///   - hideKidsContent: The active adult's own only; on any other profile it answers 403.
+            ///   - useGravatar: Sets Account.useGravatar. The active adult's own only; on any other profile it answers 403.
             ///   - autoplay: The active profile's own, or an adult's for a kid of the household.
             ///   - skipForwardSeconds: The active profile's own, or an adult's for a kid of the household.
             ///   - skipBackSeconds: The active profile's own, or an adult's for a kid of the household.
@@ -1175,6 +1371,7 @@ extension Components {
             public init(
                 color: Components.Schemas.ProfileColor? = nil,
                 hideKidsContent: Swift.Bool? = nil,
+                useGravatar: Swift.Bool? = nil,
                 autoplay: Swift.Bool? = nil,
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
                 skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
@@ -1184,6 +1381,7 @@ extension Components {
             ) {
                 self.color = color
                 self.hideKidsContent = hideKidsContent
+                self.useGravatar = useGravatar
                 self.autoplay = autoplay
                 self.skipForwardSeconds = skipForwardSeconds
                 self.skipBackSeconds = skipBackSeconds
@@ -1194,6 +1392,7 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case color
                 case hideKidsContent
+                case useGravatar
                 case autoplay
                 case skipForwardSeconds
                 case skipBackSeconds
@@ -1509,11 +1708,11 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Household/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Household/createdBy`.
             public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Household/modifiedBy`.
             public var modifiedBy: Components.Schemas.Id?
@@ -1525,8 +1724,8 @@ extension Components {
             ///   - adultId: The owner.
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 name: Swift.String,
@@ -2439,11 +2638,11 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Library/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Library/createdBy`.
             public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Library/modifiedBy`.
             public var modifiedBy: Components.Schemas.Id?
@@ -2460,8 +2659,8 @@ extension Components {
             ///   - lastScannedAt:
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 name: Swift.String,
@@ -2630,11 +2829,11 @@ extension Components {
             public var createdAt: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/Folder/modifiedAt`.
             public var modifiedAt: Foundation.Date
-            /// The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Folder/createdBy`.
             public var createdBy: Components.Schemas.Id?
-            /// The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            /// The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             ///
             /// - Remark: Generated from `#/components/schemas/Folder/modifiedBy`.
             public var modifiedBy: Components.Schemas.Id?
@@ -2646,8 +2845,8 @@ extension Components {
             ///   - path:
             ///   - createdAt:
             ///   - modifiedAt:
-            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, or when that profile is gone.
-            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, or when that profile is gone.
+            ///   - createdBy: The profile that created it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
+            ///   - modifiedBy: The profile that last changed it; absent when none did, as for what the server made, when that profile is gone, or, outside an admin operation, when the active profile does not see it.
             public init(
                 id: Components.Schemas.Id,
                 libraryId: Components.Schemas.Id,
@@ -3225,7 +3424,7 @@ extension Components {
         /// What an item shows under the metadata settings, each field from the
         /// local or remote data they pick. provider, providerId and a matched
         /// status are present only while remote data is in use; releaseDate is
-        /// absent when the files give only a year.
+        /// absent when the data gives only a year or a month.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/ItemMetadata`.
@@ -4165,7 +4364,12 @@ extension Components {
             public var title: Swift.String?
             /// - Remark: Generated from `#/components/schemas/Track/isDefault`.
             public var isDefault: Swift.Bool
+            /// - Remark: Generated from `#/components/schemas/Track/forced`.
+            public var forced: Swift.Bool
+            /// forced.
+            ///
             /// - Remark: Generated from `#/components/schemas/Track/isForced`.
+            @available(*, deprecated)
             public var isForced: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/Track/bitrate`.
             public var bitrate: Swift.Int64?
@@ -4205,7 +4409,8 @@ extension Components {
             ///   - language: ISO 639-2 code as probed.
             ///   - title:
             ///   - isDefault:
-            ///   - isForced:
+            ///   - forced:
+            ///   - isForced: forced.
             ///   - bitrate:
             ///   - width:
             ///   - height:
@@ -4229,6 +4434,7 @@ extension Components {
                 language: Swift.String? = nil,
                 title: Swift.String? = nil,
                 isDefault: Swift.Bool,
+                forced: Swift.Bool,
                 isForced: Swift.Bool,
                 bitrate: Swift.Int64? = nil,
                 width: Swift.Int? = nil,
@@ -4253,6 +4459,7 @@ extension Components {
                 self.language = language
                 self.title = title
                 self.isDefault = isDefault
+                self.forced = forced
                 self.isForced = isForced
                 self.bitrate = bitrate
                 self.width = width
@@ -4278,6 +4485,7 @@ extension Components {
                 case language
                 case title
                 case isDefault
+                case forced
                 case isForced
                 case bitrate
                 case width
@@ -4509,7 +4717,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ShowProgress/lastPlayedAt`.
             public var lastPlayedAt: Foundation.Date?
-            /// The episode in progress, the latest played of several. Else the first unwatched episode after the latest played watched one, or none and this is absent. With no episode watched or in progress, the first episode. putWatchState and putWatchStates count as playing: marking an episode watched moves this to the first unwatched one after it, unless another is in progress, and marking one unwatched makes it this when it is the first unwatched one after the latest played watched one and none is in progress.
+            /// Of the show's episodes in play order, its specials (season 0) only when it has no others: the episode in progress, the latest played of several. Else the episode right after the latest played watched one, watched or not. Else, with none watched or the latest played watched one the last, the first unwatched episode, or none and this is absent. putWatchState and putWatchStates count as playing: marking an episode watched moves this to the one after it, unless another is in progress, and marking one unwatched makes it this when it is right after the latest played watched one and none is in progress.
             ///
             /// - Remark: Generated from `#/components/schemas/ShowProgress/nextEpisodeId`.
             public var nextEpisodeId: Components.Schemas.Id?
@@ -4522,7 +4730,7 @@ extension Components {
             ///   - unwatched: Episodes not marked watched.
             ///   - inProgress: An episode has a resume position, watched or not.
             ///   - lastPlayedAt: Latest across the show's episodes; absent when none was played.
-            ///   - nextEpisodeId: The episode in progress, the latest played of several. Else the first unwatched episode after the latest played watched one, or none and this is absent. With no episode watched or in progress, the first episode. putWatchState and putWatchStates count as playing: marking an episode watched moves this to the first unwatched one after it, unless another is in progress, and marking one unwatched makes it this when it is the first unwatched one after the latest played watched one and none is in progress.
+            ///   - nextEpisodeId: Of the show's episodes in play order, its specials (season 0) only when it has no others: the episode in progress, the latest played of several. Else the episode right after the latest played watched one, watched or not. Else, with none watched or the latest played watched one the last, the first unwatched episode, or none and this is absent. putWatchState and putWatchStates count as playing: marking an episode watched moves this to the one after it, unless another is in progress, and marking one unwatched makes it this when it is right after the latest played watched one and none is in progress.
             public init(
                 showId: Components.Schemas.Id,
                 seasons: Swift.Int,
@@ -4557,35 +4765,7 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/UpNext/itemId`.
             public var itemId: Components.Schemas.Id
             /// - Remark: Generated from `#/components/schemas/UpNext/kind`.
-            @frozen public enum KindPayload: OpenEnum {
-                case movie
-                case episode
-                case video
-                /// A value this client does not know, as the server sent it.
-                case unknown(String)
-                public static let allCases: [Self] = [.movie, .episode, .video]
-                public init?(rawValue: String) {
-                    switch rawValue {
-                    case "movie": self = .movie
-                    case "episode": self = .episode
-                    case "video": self = .video
-                    default: return nil
-                    }
-                }
-                public var rawValue: String {
-                    switch self {
-                    case .movie: "movie"
-                    case .episode: "episode"
-                    case .video: "video"
-                    case .unknown(let value): value
-                    }
-                }
-                public var isKnown: Bool { if case .unknown = self { false } else { true } }
-                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
-                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
-            }
-            /// - Remark: Generated from `#/components/schemas/UpNext/kind`.
-            public var kind: Components.Schemas.UpNext.KindPayload
+            public var kind: Components.Schemas.VideoTitleKind
             /// What the card names: a movie's or video's title, an episode's as `Show · S1 E2 · Title`, and from a playlist ` · Edition` while the title has more than one edition.
             ///
             /// - Remark: Generated from `#/components/schemas/UpNext/title`.
@@ -4619,7 +4799,7 @@ extension Components {
             ///   - video:
             public init(
                 itemId: Components.Schemas.Id,
-                kind: Components.Schemas.UpNext.KindPayload,
+                kind: Components.Schemas.VideoTitleKind,
                 title: Swift.String,
                 editionId: Components.Schemas.Id? = nil,
                 index: Swift.Int? = nil,
@@ -4927,7 +5107,7 @@ extension Components {
             public var at: Foundation.Date
             /// - Remark: Generated from `#/components/schemas/LogEntry/level`.
             public var level: Components.Schemas.LogLevel
-            /// Subsystem: scan, tmdb, playback, transcode, task, auth, http or server; client for an entry a client app reported.
+            /// Subsystem: scan, tmdb, musicbrainz, youtube, playback, transcode, task, auth, discovery, gravatar, mail, http or server; client for an entry a client app reported. Not a closed set: a later server may add one.
             ///
             /// - Remark: Generated from `#/components/schemas/LogEntry/source`.
             public var source: Swift.String
@@ -4959,7 +5139,7 @@ extension Components {
             ///   - id:
             ///   - at:
             ///   - level:
-            ///   - source: Subsystem: scan, tmdb, playback, transcode, task, auth, http or server; client for an entry a client app reported.
+            ///   - source: Subsystem: scan, tmdb, musicbrainz, youtube, playback, transcode, task, auth, discovery, gravatar, mail, http or server; client for an entry a client app reported. Not a closed set: a later server may add one.
             ///   - message: The message as plain text, with the objects it names by name, or by id when they have none.
             ///   - parts: The message as text and references to the objects it names, in order, when the server logged it so. References come only from the server; names and text are never parsed for them.
             ///   - sessionId:
@@ -5395,7 +5575,12 @@ extension Components {
             public var pauseChangedAt: Foundation.Date?
             /// Telemetry: the throughput the player measured, bits per second.
             ///
+            /// - Remark: Generated from `#/components/schemas/Session/measuredBitrate`.
+            public var measuredBitrate: Swift.Int64?
+            /// measuredBitrate.
+            ///
             /// - Remark: Generated from `#/components/schemas/Session/measuredBitrateBps`.
+            @available(*, deprecated)
             public var measuredBitrateBps: Swift.Int64?
             /// Telemetry: how far ahead the player holds.
             ///
@@ -5411,7 +5596,12 @@ extension Components {
             public var rungHeight: Swift.Int?
             /// Telemetry: that variant's bits per second.
             ///
+            /// - Remark: Generated from `#/components/schemas/Session/rungBitrate`.
+            public var rungBitrate: Swift.Int64?
+            /// rungBitrate.
+            ///
             /// - Remark: Generated from `#/components/schemas/Session/rungBitrateBps`.
+            @available(*, deprecated)
             public var rungBitrateBps: Swift.Int64?
             /// When the latest telemetry arrived.
             ///
@@ -5435,7 +5625,12 @@ extension Components {
             public var audioCodec: Swift.String?
             /// The best rung's bits per second, as planned; absent when unknown.
             ///
+            /// - Remark: Generated from `#/components/schemas/Session/bitrate`.
+            public var bitrate: Swift.Int64?
+            /// bitrate.
+            ///
             /// - Remark: Generated from `#/components/schemas/Session/bitrateBps`.
+            @available(*, deprecated)
             public var bitrateBps: Swift.Int64?
             /// Position of the plan entry in use.
             ///
@@ -5443,7 +5638,9 @@ extension Components {
             public var currentEntry: Swift.Int
             /// - Remark: Generated from `#/components/schemas/Session/plan`.
             public var plan: [Components.Schemas.PlanEntry]
-            /// Video encoder of the entry in use; none for direct play and copied video.
+            /// - Remark: Generated from `#/components/schemas/Session/videoEncoder`.
+            public var videoEncoder: Components.Schemas.VideoEncoder
+            /// videoEncoder, with hardware named videotoolbox.
             ///
             /// - Remark: Generated from `#/components/schemas/Session/encoder`.
             @frozen public enum EncoderPayload: OpenEnum {
@@ -5473,9 +5670,10 @@ extension Components {
                 public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
                 public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
-            /// Video encoder of the entry in use; none for direct play and copied video.
+            /// videoEncoder, with hardware named videotoolbox.
             ///
             /// - Remark: Generated from `#/components/schemas/Session/encoder`.
+            @available(*, deprecated)
             public var encoder: Components.Schemas.Session.EncoderPayload
             /// Why the entry in use is not direct play. Known only for sessions this server process started.
             ///
@@ -5515,20 +5713,24 @@ extension Components {
             ///   - local: The server treats the device as on its own network, as decided when the session started or its network path last changed. Absent for a session started before the server recorded it.
             ///   - paused: As the device's last position report said; false until one says paused.
             ///   - pauseChangedAt: When a position report last changed paused; absent while it never has.
-            ///   - measuredBitrateBps: Telemetry: the throughput the player measured, bits per second.
+            ///   - measuredBitrate: Telemetry: the throughput the player measured, bits per second.
+            ///   - measuredBitrateBps: measuredBitrate.
             ///   - bufferMs: Telemetry: how far ahead the player holds.
             ///   - stallCount: Telemetry: the stalls the player counted in this session.
             ///   - rungHeight: Telemetry: the height of the variant the player is on.
-            ///   - rungBitrateBps: Telemetry: that variant's bits per second.
+            ///   - rungBitrate: Telemetry: that variant's bits per second.
+            ///   - rungBitrateBps: rungBitrate.
             ///   - telemetryAt: When the latest telemetry arrived.
             ///   - videoWidth: The best rung of the entry in use; absent for audio.
             ///   - videoHeight: The best rung of the entry in use; absent for audio.
             ///   - videoCodec: ffprobe name of the video codec delivered, such as h264 or hevc; absent for audio.
             ///   - audioCodec: ffprobe name of the audio codec delivered, such as aac or eac3; absent without audio.
-            ///   - bitrateBps: The best rung's bits per second, as planned; absent when unknown.
+            ///   - bitrate: The best rung's bits per second, as planned; absent when unknown.
+            ///   - bitrateBps: bitrate.
             ///   - currentEntry: Position of the plan entry in use.
             ///   - plan:
-            ///   - encoder: Video encoder of the entry in use; none for direct play and copied video.
+            ///   - videoEncoder:
+            ///   - encoder: videoEncoder, with hardware named videotoolbox.
             ///   - transcodeReason: Why the entry in use is not direct play. Known only for sessions this server process started.
             ///   - startedAt:
             ///   - createdAt:
@@ -5554,19 +5756,23 @@ extension Components {
                 local: Swift.Bool? = nil,
                 paused: Swift.Bool,
                 pauseChangedAt: Foundation.Date? = nil,
+                measuredBitrate: Swift.Int64? = nil,
                 measuredBitrateBps: Swift.Int64? = nil,
                 bufferMs: Swift.Int64? = nil,
                 stallCount: Swift.Int? = nil,
                 rungHeight: Swift.Int? = nil,
+                rungBitrate: Swift.Int64? = nil,
                 rungBitrateBps: Swift.Int64? = nil,
                 telemetryAt: Foundation.Date? = nil,
                 videoWidth: Swift.Int? = nil,
                 videoHeight: Swift.Int? = nil,
                 videoCodec: Swift.String? = nil,
                 audioCodec: Swift.String? = nil,
+                bitrate: Swift.Int64? = nil,
                 bitrateBps: Swift.Int64? = nil,
                 currentEntry: Swift.Int,
                 plan: [Components.Schemas.PlanEntry],
+                videoEncoder: Components.Schemas.VideoEncoder,
                 encoder: Components.Schemas.Session.EncoderPayload,
                 transcodeReason: Swift.String? = nil,
                 startedAt: Foundation.Date,
@@ -5593,19 +5799,23 @@ extension Components {
                 self.local = local
                 self.paused = paused
                 self.pauseChangedAt = pauseChangedAt
+                self.measuredBitrate = measuredBitrate
                 self.measuredBitrateBps = measuredBitrateBps
                 self.bufferMs = bufferMs
                 self.stallCount = stallCount
                 self.rungHeight = rungHeight
+                self.rungBitrate = rungBitrate
                 self.rungBitrateBps = rungBitrateBps
                 self.telemetryAt = telemetryAt
                 self.videoWidth = videoWidth
                 self.videoHeight = videoHeight
                 self.videoCodec = videoCodec
                 self.audioCodec = audioCodec
+                self.bitrate = bitrate
                 self.bitrateBps = bitrateBps
                 self.currentEntry = currentEntry
                 self.plan = plan
+                self.videoEncoder = videoEncoder
                 self.encoder = encoder
                 self.transcodeReason = transcodeReason
                 self.startedAt = startedAt
@@ -5633,19 +5843,23 @@ extension Components {
                 case local
                 case paused
                 case pauseChangedAt
+                case measuredBitrate
                 case measuredBitrateBps
                 case bufferMs
                 case stallCount
                 case rungHeight
+                case rungBitrate
                 case rungBitrateBps
                 case telemetryAt
                 case videoWidth
                 case videoHeight
                 case videoCodec
                 case audioCodec
+                case bitrate
                 case bitrateBps
                 case currentEntry
                 case plan
+                case videoEncoder
                 case encoder
                 case transcodeReason
                 case startedAt
@@ -5655,6 +5869,36 @@ extension Components {
                 case endReason
                 case endMessage
             }
+        }
+        /// Video encoder of the entry in use; none for direct play and copied video.
+        ///
+        /// - Remark: Generated from `#/components/schemas/VideoEncoder`.
+        @frozen public enum VideoEncoder: OpenEnum {
+            case hardware
+            case software
+            case none
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.hardware, .software, .none]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "hardware": self = .hardware
+                case "software": self = .software
+                case "none": self = .none
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .hardware: "hardware"
+                case .software: "software"
+                case .none: "none"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// Why a session ended, when the server records it: admin, an admin stopped it. Absent for every other end.
         ///
@@ -6538,6 +6782,33 @@ extension Components {
             public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
             public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
+        /// What a plan entry does with a stream.
+        ///
+        /// - Remark: Generated from `#/components/schemas/StreamAction`.
+        @frozen public enum StreamAction: OpenEnum {
+            case copy
+            case convert
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.copy, .convert]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "copy": self = .copy
+                case "convert": self = .convert
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .copy: "copy"
+                case .convert: "convert"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+        }
         /// - Remark: Generated from `#/components/schemas/PlanEntry`.
         public struct PlanEntry: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/PlanEntry/position`.
@@ -6545,59 +6816,11 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/PlanEntry/verdict`.
             public var verdict: Components.Schemas.Verdict
             /// - Remark: Generated from `#/components/schemas/PlanEntry/videoAction`.
-            @frozen public enum VideoActionPayload: OpenEnum {
-                case copy
-                case convert
-                /// A value this client does not know, as the server sent it.
-                case unknown(String)
-                public static let allCases: [Self] = [.copy, .convert]
-                public init?(rawValue: String) {
-                    switch rawValue {
-                    case "copy": self = .copy
-                    case "convert": self = .convert
-                    default: return nil
-                    }
-                }
-                public var rawValue: String {
-                    switch self {
-                    case .copy: "copy"
-                    case .convert: "convert"
-                    case .unknown(let value): value
-                    }
-                }
-                public var isKnown: Bool { if case .unknown = self { false } else { true } }
-                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
-                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
-            }
-            /// - Remark: Generated from `#/components/schemas/PlanEntry/videoAction`.
-            public var videoAction: Components.Schemas.PlanEntry.VideoActionPayload
+            public var videoAction: Components.Schemas.StreamAction
             /// - Remark: Generated from `#/components/schemas/PlanEntry/audioAction`.
-            @frozen public enum AudioActionPayload: OpenEnum {
-                case copy
-                case convert
-                /// A value this client does not know, as the server sent it.
-                case unknown(String)
-                public static let allCases: [Self] = [.copy, .convert]
-                public init?(rawValue: String) {
-                    switch rawValue {
-                    case "copy": self = .copy
-                    case "convert": self = .convert
-                    default: return nil
-                    }
-                }
-                public var rawValue: String {
-                    switch self {
-                    case .copy: "copy"
-                    case .convert: "convert"
-                    case .unknown(let value): value
-                    }
-                }
-                public var isKnown: Bool { if case .unknown = self { false } else { true } }
-                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
-                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
-            }
-            /// - Remark: Generated from `#/components/schemas/PlanEntry/audioAction`.
-            public var audioAction: Components.Schemas.PlanEntry.AudioActionPayload
+            public var audioAction: Components.Schemas.StreamAction
+            /// The server never sends convert.
+            ///
             /// - Remark: Generated from `#/components/schemas/PlanEntry/subtitleAction`.
             @frozen public enum SubtitleActionPayload: OpenEnum {
                 case none
@@ -6629,6 +6852,8 @@ extension Components {
                 public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
                 public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
             }
+            /// The server never sends convert.
+            ///
             /// - Remark: Generated from `#/components/schemas/PlanEntry/subtitleAction`.
             public var subtitleAction: Components.Schemas.PlanEntry.SubtitleActionPayload
             /// - Remark: Generated from `#/components/schemas/PlanEntry/bad`.
@@ -6642,14 +6867,14 @@ extension Components {
             ///   - verdict:
             ///   - videoAction:
             ///   - audioAction:
-            ///   - subtitleAction:
+            ///   - subtitleAction: The server never sends convert.
             ///   - bad:
             ///   - badReason:
             public init(
                 position: Swift.Int,
                 verdict: Components.Schemas.Verdict,
-                videoAction: Components.Schemas.PlanEntry.VideoActionPayload,
-                audioAction: Components.Schemas.PlanEntry.AudioActionPayload,
+                videoAction: Components.Schemas.StreamAction,
+                audioAction: Components.Schemas.StreamAction,
                 subtitleAction: Components.Schemas.PlanEntry.SubtitleActionPayload,
                 bad: Swift.Bool,
                 badReason: Swift.String? = nil
@@ -7756,8 +7981,9 @@ extension Components {
             }
         }
         /// title is A to Z; artist and album group by artist or album and keep
-        /// disc and track order within an album; added is newest first;
-        /// popular is most played across the server's profiles first.
+        /// disc and track order within an album; released groups by album too,
+        /// oldest album year first and undated albums last; added is newest
+        /// first; popular is most played across the server's profiles first.
         /// Without albumId the default is title.
         ///
         ///
@@ -7766,16 +7992,18 @@ extension Components {
             case title
             case artist
             case album
+            case released
             case added
             case popular
             /// A value this client does not know, as the server sent it.
             case unknown(String)
-            public static let allCases: [Self] = [.title, .artist, .album, .added, .popular]
+            public static let allCases: [Self] = [.title, .artist, .album, .released, .added, .popular]
             public init?(rawValue: String) {
                 switch rawValue {
                 case "title": self = .title
                 case "artist": self = .artist
                 case "album": self = .album
+                case "released": self = .released
                 case "added": self = .added
                 case "popular": self = .popular
                 default: return nil
@@ -7786,6 +8014,7 @@ extension Components {
                 case .title: "title"
                 case .artist: "artist"
                 case .album: "album"
+                case .released: "released"
                 case .added: "added"
                 case .popular: "popular"
                 case .unknown(let value): value
@@ -8364,36 +8593,7 @@ extension Components {
         /// The library kind a playlist holds. movies takes movies and collections; tv takes shows, seasons and episodes; music takes artists, albums and songs; youtube takes YouTube videos and channels, a channel standing for its videos by publish date, oldest first.
         ///
         /// - Remark: Generated from `#/components/schemas/PlaylistKind`.
-        @frozen public enum PlaylistKind: OpenEnum {
-            case movies
-            case tv
-            case music
-            case youtube
-            /// A value this client does not know, as the server sent it.
-            case unknown(String)
-            public static let allCases: [Self] = [.movies, .tv, .music, .youtube]
-            public init?(rawValue: String) {
-                switch rawValue {
-                case "movies": self = .movies
-                case "tv": self = .tv
-                case "music": self = .music
-                case "youtube": self = .youtube
-                default: return nil
-                }
-            }
-            public var rawValue: String {
-                switch self {
-                case .movies: "movies"
-                case .tv: "tv"
-                case .music: "music"
-                case .youtube: "youtube"
-                case .unknown(let value): value
-                }
-            }
-            public var isKnown: Bool { if case .unknown = self { false } else { true } }
-            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
-            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
-        }
+        public typealias PlaylistKind = Components.Schemas.LibraryKind
         /// - Remark: Generated from `#/components/schemas/Playlist`.
         public struct Playlist: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Playlist/id`.
@@ -9988,10 +10188,10 @@ extension Components {
             public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
             public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
-        /// What the title is, for opening its details.
+        /// What a video title is, for opening its details.
         ///
-        /// - Remark: Generated from `#/components/schemas/WatchTogetherKind`.
-        @frozen public enum WatchTogetherKind: OpenEnum {
+        /// - Remark: Generated from `#/components/schemas/VideoTitleKind`.
+        @frozen public enum VideoTitleKind: OpenEnum {
             case movie
             case episode
             case video
@@ -10018,6 +10218,8 @@ extension Components {
             public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
             public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
+        /// - Remark: Generated from `#/components/schemas/WatchTogetherKind`.
+        public typealias WatchTogetherKind = Components.Schemas.VideoTitleKind
         /// - Remark: Generated from `#/components/schemas/WatchTogetherMember`.
         public struct WatchTogetherMember: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/WatchTogetherMember/accountId`.
@@ -10139,7 +10341,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/positionMs`.
             public var positionMs: Swift.Int64
-            /// Who paused last, while paused, as Helga paused.
+            /// Who paused last, while paused, as Helga paused; absent, with pausedByName, outside an admin operation when the active profile does not see them.
             ///
             /// - Remark: Generated from `#/components/schemas/WatchTogether/pausedById`.
             public var pausedById: Components.Schemas.Id?
@@ -10199,7 +10401,7 @@ extension Components {
             ///   - joinMsLeft: Milliseconds to joinBy at serverTime while waiting, else 0.
             ///   - playing:
             ///   - positionMs: The shared position at serverTime.
-            ///   - pausedById: Who paused last, while paused, as Helga paused.
+            ///   - pausedById: Who paused last, while paused, as Helga paused; absent, with pausedByName, outside an admin operation when the active profile does not see them.
             ///   - pausedByName:
             ///   - version: Rises on every join, leave, play, pause, seek and end, and on every hold's start, end and status change.
             ///   - serverTime: When the server answered.
@@ -10753,6 +10955,14 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/Station/householdId`.
             @available(*, deprecated)
             public var householdId: Components.Schemas.Id
+            /// On the admin operations only: the adult profile that owns it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Station/ownerAccountId`.
+            public var ownerAccountId: Components.Schemas.Id?
+            /// On the admin operations only: the owner's household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Station/ownerHouseholdId`.
+            public var ownerHouseholdId: Components.Schemas.Id?
             /// The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
             ///
             /// - Remark: Generated from `#/components/schemas/Station/playlistId`.
@@ -10799,6 +11009,8 @@ extension Components {
             ///   - mine: Whether the active profile owns it. Always sent; optional so a copy a client stored before the field existed still reads.
             ///   - ownerId: The adult profile that owns it; outside an admin operation, 00000000-0000-7000-8000-000000000000, which names no row, when the active profile does not see the owner.
             ///   - householdId: The owner's household; 00000000-0000-7000-8000-000000000000 whenever ownerId is.
+            ///   - ownerAccountId: On the admin operations only: the adult profile that owns it.
+            ///   - ownerHouseholdId: On the admin operations only: the owner's household.
             ///   - playlistId: The owner's playlist it plays. A station made without a playlistId owns its own playlist, which no playlist listing shows; the owner edits what the station plays through that playlist's entries (addPlaylistEntry, replacePlaylistEntry, removePlaylistEntry), and deleting the station deletes it.
             ///   - order:
             ///   - visibility:
@@ -10820,6 +11032,8 @@ extension Components {
                 mine: Swift.Bool? = nil,
                 ownerId: Components.Schemas.Id,
                 householdId: Components.Schemas.Id,
+                ownerAccountId: Components.Schemas.Id? = nil,
+                ownerHouseholdId: Components.Schemas.Id? = nil,
                 playlistId: Components.Schemas.Id,
                 order: Components.Schemas.StationOrder,
                 visibility: Components.Schemas.StationVisibility,
@@ -10841,6 +11055,8 @@ extension Components {
                 self.mine = mine
                 self.ownerId = ownerId
                 self.householdId = householdId
+                self.ownerAccountId = ownerAccountId
+                self.ownerHouseholdId = ownerHouseholdId
                 self.playlistId = playlistId
                 self.order = order
                 self.visibility = visibility
@@ -10863,6 +11079,8 @@ extension Components {
                 case mine
                 case ownerId
                 case householdId
+                case ownerAccountId
+                case ownerHouseholdId
                 case playlistId
                 case order
                 case visibility
@@ -11290,7 +11508,8 @@ extension Components {
         /// device household's profiles, a profile's preferences or profile
         /// offers changed, or the offers made to the profile. progress: the
         /// profile's progress through `playlistId` or `collectionId` moved or
-        /// was cleared.
+        /// was cleared. request: the status of `requestId` changed, heard
+        /// only by an admin who names the kind.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/EventKind`.
@@ -11303,9 +11522,10 @@ extension Components {
             case library
             case household
             case progress
+            case request
             /// A value this client does not know, as the server sent it.
             case unknown(String)
-            public static let allCases: [Self] = [.watchState, .playback, .station, .watchTogether, .playlist, .library, .household, .progress]
+            public static let allCases: [Self] = [.watchState, .playback, .station, .watchTogether, .playlist, .library, .household, .progress, .request]
             public init?(rawValue: String) {
                 switch rawValue {
                 case "watch_state": self = .watchState
@@ -11316,6 +11536,7 @@ extension Components {
                 case "library": self = .library
                 case "household": self = .household
                 case "progress": self = .progress
+                case "request": self = .request
                 default: return nil
                 }
             }
@@ -11329,6 +11550,7 @@ extension Components {
                 case .library: "library"
                 case .household: "household"
                 case .progress: "progress"
+                case .request: "request"
                 case .unknown(let value): value
                 }
             }
@@ -11340,7 +11562,7 @@ extension Components {
         public struct Event: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Event/kind`.
             public var kind: Components.Schemas.EventKind
-            /// What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended.
+            /// What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended. Not a closed set: a client ignores a change it does not know.
             ///
             /// - Remark: Generated from `#/components/schemas/Event/change`.
             public var change: Swift.String?
@@ -11364,11 +11586,15 @@ extension Components {
             public var watchTogetherId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/Event/libraryId`.
             public var libraryId: Components.Schemas.Id?
+            /// The request of a request event; `change` is its new status.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Event/requestId`.
+            public var requestId: Components.Schemas.Id?
             /// Creates a new `Event`.
             ///
             /// - Parameters:
             ///   - kind:
-            ///   - change: What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended.
+            ///   - change: What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended. Not a closed set: a client ignores a change it does not know.
             ///   - itemId:
             ///   - sessionId: The playback session of a playback event. On a watch_together `opened`, the session it was opened from: the device playing that session joins at once and plays, as Watch together in "Playing on" asks.
             ///   - deviceId: The device of a playback event's session.
@@ -11377,6 +11603,7 @@ extension Components {
             ///   - collectionId:
             ///   - watchTogetherId:
             ///   - libraryId:
+            ///   - requestId: The request of a request event; `change` is its new status.
             public init(
                 kind: Components.Schemas.EventKind,
                 change: Swift.String? = nil,
@@ -11387,7 +11614,8 @@ extension Components {
                 playlistId: Components.Schemas.Id? = nil,
                 collectionId: Components.Schemas.Id? = nil,
                 watchTogetherId: Components.Schemas.Id? = nil,
-                libraryId: Components.Schemas.Id? = nil
+                libraryId: Components.Schemas.Id? = nil,
+                requestId: Components.Schemas.Id? = nil
             ) {
                 self.kind = kind
                 self.change = change
@@ -11399,6 +11627,7 @@ extension Components {
                 self.collectionId = collectionId
                 self.watchTogetherId = watchTogetherId
                 self.libraryId = libraryId
+                self.requestId = requestId
             }
             public enum CodingKeys: String, CodingKey {
                 case kind
@@ -11411,6 +11640,7 @@ extension Components {
                 case collectionId
                 case watchTogetherId
                 case libraryId
+                case requestId
             }
         }
         /// - Remark: Generated from `#/components/schemas/EventPage`.
@@ -11638,7 +11868,7 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/SyncBell`.
         public struct SyncBell: Codable, Hashable, Sendable {
-            /// True when getSyncChanges since `after` has something to answer.
+            /// True when getSyncChanges after `afterVersion` has something to answer.
             ///
             /// - Remark: Generated from `#/components/schemas/SyncBell/changed`.
             public var changed: Swift.Bool
@@ -11647,7 +11877,7 @@ extension Components {
             /// Creates a new `SyncBell`.
             ///
             /// - Parameters:
-            ///   - changed: True when getSyncChanges since `after` has something to answer.
+            ///   - changed: True when getSyncChanges after `afterVersion` has something to answer.
             ///   - ranges:
             public init(
                 changed: Swift.Bool,
@@ -11667,22 +11897,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/SyncActionBatch/apiVersion`.
             public var apiVersion: Swift.String
+            /// The device's clock as it sends the batch. With it, the server moves each instant an action's request carries, the `at` of its body or query, by how far this is from the server's clock, so a device whose clock is off records its writes at the server's time of them; without it, they are taken as sent. Either way none is recorded after the server's now.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SyncActionBatch/sentAt`.
+            public var sentAt: Foundation.Date?
             /// - Remark: Generated from `#/components/schemas/SyncActionBatch/actions`.
             public var actions: [Components.Schemas.SyncAction]
             /// Creates a new `SyncActionBatch`.
             ///
             /// - Parameters:
             ///   - apiVersion: The API version, as info.version, of the spec the client was built from.
+            ///   - sentAt: The device's clock as it sends the batch. With it, the server moves each instant an action's request carries, the `at` of its body or query, by how far this is from the server's clock, so a device whose clock is off records its writes at the server's time of them; without it, they are taken as sent. Either way none is recorded after the server's now.
             ///   - actions:
             public init(
                 apiVersion: Swift.String,
+                sentAt: Foundation.Date? = nil,
                 actions: [Components.Schemas.SyncAction]
             ) {
                 self.apiVersion = apiVersion
+                self.sentAt = sentAt
                 self.actions = actions
             }
             public enum CodingKeys: String, CodingKey {
                 case apiVersion
+                case sentAt
                 case actions
             }
         }
@@ -12534,6 +12772,39 @@ extension Components {
                 case url
             }
         }
+        /// Where a download's conversion stands.
+        ///
+        /// - Remark: Generated from `#/components/schemas/ConversionStatus`.
+        @frozen public enum ConversionStatus: OpenEnum {
+            case queued
+            case converting
+            case ready
+            case failed
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.queued, .converting, .ready, .failed]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "queued": self = .queued
+                case "converting": self = .converting
+                case "ready": self = .ready
+                case "failed": self = .failed
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .queued: "queued"
+                case .converting: "converting"
+                case .ready: "ready"
+                case .failed: "failed"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+        }
         /// A device's claim on one title's file for a profile. Once status is
         /// ready, url is the file: a GET with the device's token as
         /// `Authorization: Bearer`, in ranges as the client likes, resumed
@@ -12569,38 +12840,7 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/Download/quality`.
             public var quality: Components.Schemas.DownloadQuality
             /// - Remark: Generated from `#/components/schemas/Download/status`.
-            @frozen public enum StatusPayload: OpenEnum {
-                case queued
-                case converting
-                case ready
-                case failed
-                /// A value this client does not know, as the server sent it.
-                case unknown(String)
-                public static let allCases: [Self] = [.queued, .converting, .ready, .failed]
-                public init?(rawValue: String) {
-                    switch rawValue {
-                    case "queued": self = .queued
-                    case "converting": self = .converting
-                    case "ready": self = .ready
-                    case "failed": self = .failed
-                    default: return nil
-                    }
-                }
-                public var rawValue: String {
-                    switch self {
-                    case .queued: "queued"
-                    case .converting: "converting"
-                    case .ready: "ready"
-                    case .failed: "failed"
-                    case .unknown(let value): value
-                    }
-                }
-                public var isKnown: Bool { if case .unknown = self { false } else { true } }
-                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
-                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
-            }
-            /// - Remark: Generated from `#/components/schemas/Download/status`.
-            public var status: Components.Schemas.Download.StatusPayload
+            public var status: Components.Schemas.ConversionStatus
             /// - Remark: Generated from `#/components/schemas/Download/verdict`.
             public var verdict: Components.Schemas.Verdict
             /// - Remark: Generated from `#/components/schemas/Download/container`.
@@ -12667,7 +12907,7 @@ extension Components {
                 editionId: Components.Schemas.Id? = nil,
                 mediaFileId: Components.Schemas.Id,
                 quality: Components.Schemas.DownloadQuality,
-                status: Components.Schemas.Download.StatusPayload,
+                status: Components.Schemas.ConversionStatus,
                 verdict: Components.Schemas.Verdict,
                 container: Swift.String,
                 sizeBytes: Swift.Int64,

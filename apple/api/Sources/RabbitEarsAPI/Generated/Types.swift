@@ -12,12 +12,21 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /health`.
     /// - Remark: Generated from `#/paths//health/get(getHealth)`.
     func getHealth(_ input: Operations.GetHealth.Input) async throws -> Operations.GetHealth.Output
+    /// The third-party data sources and tools the server uses, and what its extensions credit.
+    ///
+    /// For a credits screen. `sources` are the services and programs the server itself calls or runs, ordered by name ignoring case, each with the notice to show verbatim; Gravatar is listed only while the gravatar setting is on. `extensions` lists each registered extension that credits anything, ordered by name, with its credits in the order its manifest gives them.
+    ///
+    /// - Remark: HTTP `GET /credits`.
+    /// - Remark: Generated from `#/paths//credits/get(getCredits)`.
+    func getCredits(_ input: Operations.GetCredits.Input) async throws -> Operations.GetCredits.Output
     /// Ten failed sign-ins from one source address (an IPv6 source counts by its /64), or for one email from any sources, within ten minutes answer 429 to that source or for that email, even with the right password, until the oldest failure is ten minutes old. An email no account has counts the same. Devices signed in already are unaffected.
     ///
     /// - Remark: HTTP `POST /auth/sign-in`.
     /// - Remark: Generated from `#/paths//auth/sign-in/post(signIn)`.
     func signIn(_ input: Operations.SignIn.Input) async throws -> Operations.SignIn.Output
     /// Revokes the calling device's token.
+    ///
+    /// Its media cookies stop working with it, and the answer clears them in this browser.
     ///
     /// - Remark: HTTP `POST /auth/sign-out`.
     /// - Remark: Generated from `#/paths//auth/sign-out/post(signOut)`.
@@ -81,7 +90,9 @@ public protocol APIProtocol: Sendable {
     /// Needs the account's password again; a wrong one answers 403 and
     /// counts toward the limit of `signIn`, so ten failures from one source
     /// within ten minutes answer 429. A kid is refused. The server's only
-    /// admin is refused with 409 until another account is an admin. Every
+    /// admin is refused with 409 until another account is an admin, and an
+    /// account an extension's API key acts as until the extension is
+    /// removed. Every
     /// device of the account, and every device acting as it, is signed out
     /// at once: its open playback sessions end and its next call, a held
     /// `listEvents` poll included, answers 401.
@@ -238,7 +249,7 @@ public protocol APIProtocol: Sendable {
     func replaceProfile(_ input: Operations.ReplaceProfile.Input) async throws -> Operations.ReplaceProfile.Output
     /// Deletes a kid and their watch history. Only the owner deletes another adult, which signs their devices out; the owner cannot be deleted here.
     ///
-    /// A profile another household holds too only leaves the device household, as deleteHouseholdMember does, and keeps all its data: devices here acting as it go back to Who's watching, and an adult's own devices here sign out. Any adult of the household removes an adult `present` in it, and a present adult may remove themself. A profile deleted from its last household is deleted.
+    /// A profile another household holds too only leaves the device household, as deleteHouseholdMember does, and keeps all its data: devices here acting as it go back to Who's watching, and an adult's own devices here sign out. Any adult of the household removes an adult `present` in it, and a present adult may remove themself. A profile deleted from its last household is deleted. An account an extension's API key acts as answers 409 until the extension is removed.
     ///
     /// - Remark: HTTP `DELETE /profiles/{profileId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/delete(deleteProfile)`.
@@ -264,9 +275,9 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /profiles/{profileId}/unlock`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/unlock/post(unlockProfile)`.
     func unlockProfile(_ input: Operations.UnlockProfile.Input) async throws -> Operations.UnlockProfile.Output
-    /// Sets a profile's color, autoplay, skip amounts, Home rows and languages, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay, skip amounts, Home rows and languages, and the active adult's own hideKidsContent and useGravatar.
     ///
-    /// The active adult sets their own color, autoplay, skip amounts, Home rows, languages and hideKidsContent, and the color, autoplay, skip amounts, Home rows and languages of any kid of the household. An active kid sets their own autoplay, skip amounts, Home rows and languages only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts, Home rows, languages, hideKidsContent and useGravatar, and the color, autoplay, skip amounts, Home rows and languages of any kid of the household. An active kid sets their own color, autoplay, skip amounts, Home rows and languages only. Another adult's profile, a kid's hideKidsContent or useGravatar, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -481,18 +492,20 @@ public protocol APIProtocol: Sendable {
     ///   collection whose progress is resuming carries it, the latest
     ///   active of several (listPlaylistProgress).
     /// - next_up: of the shows the profile has played (ShowProgress
-    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names, and
+    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
+    ///   watched or not, and
     ///   of the playlists and collections with progress at status next,
     ///   the current item, a video of a YouTube playlist as video, with its
     ///   container; most recent activity first
     ///   (a show's lastPlayedAt, a container's as listPlaylistProgress
     ///   has it), then shows by Item.sortTitle. A show's episode every
-    ///   file of which is missing gives way to the first unwatched
-    ///   episode after it in play order that has a file on disk, as
-    ///   getUpNext skips; a show with none is left out. A show whose next
-    ///   episode is in progress is left out, since continue_watching
-    ///   holds it. Specials (season 0) are in play order, last. An item
-    ///   in continue_watching or earlier in next_up is left out; where a
+    ///   file of which is missing gives way to the next episode after it
+    ///   in play order that has a file on disk, as getUpNext skips, but
+    ///   not to a special after the show's other episodes; a show with
+    ///   none is left out. A show whose next episode is in progress is
+    ///   left out, since continue_watching holds it. Specials (season 0)
+    ///   are in play order, last, and count only in a show with no
+    ///   others. An item in continue_watching or earlier in next_up is left out; where a
     ///   show and a container would show the same item, the container's
     ///   entry takes the show's place. At most 12.
     /// - on_now: the stations listStations lists with something on air,
@@ -635,6 +648,8 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `PUT /playback/sessions/{sessionId}/position`.
     /// - Remark: Generated from `#/paths//playback/sessions/{sessionId}/position/put(reportPlaybackPosition)`.
     func reportPlaybackPosition(_ input: Operations.ReportPlaybackPosition.Input) async throws -> Operations.ReportPlaybackPosition.Output
+    /// The server's only admin answers 409, as does an account an extension's API key acts as, until the extension is removed.
+    ///
     /// - Remark: HTTP `DELETE /accounts/{accountId}`.
     /// - Remark: Generated from `#/paths//accounts/{accountId}/delete(deleteAccount)`.
     func deleteAccount(_ input: Operations.DeleteAccount.Input) async throws -> Operations.DeleteAccount.Output
@@ -1010,10 +1025,10 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /watch-together`.
     /// - Remark: Generated from `#/paths//watch-together/post(openWatchTogether)`.
     func openWatchTogether(_ input: Operations.OpenWatchTogether.Input) async throws -> Operations.OpenWatchTogether.Output
-    /// The shared state. Members ask again, with `after`, as soon as each answer arrives, while waiting, on details and in the player.
+    /// The shared state. Members ask again, with `afterVersion`, as soon as each answer arrives, while waiting, on details and in the player.
     ///
     /// Plain HTTP long polling, so every client can follow along, Roku
-    /// included. With `after`, the answer waits until `version` passes it
+    /// included. With `afterVersion`, the answer waits until `version` passes it
     /// or the Watch together ends, at most 25 seconds, then answers the
     /// state as it stands; without, it answers at once. Each poll by a
     /// member marks that member present; a member unseen for 30 seconds is
@@ -1030,7 +1045,7 @@ public protocol APIProtocol: Sendable {
     /// action, and one that sends neither, as a client written before them
     /// does, needs the full second. A client
     /// estimates its offset from the server's clock from the
-    /// `serverTimeMs` of a few answers without `after`, taking the one
+    /// `serverTimeMs` of a few answers without `afterVersion`, taking the one
     /// with the shortest round trip as answered at its midpoint. A change
     /// whose instant is still ahead is applied at that instant on the
     /// client's estimate of the server's clock, the sender's own player
@@ -1407,10 +1422,11 @@ public protocol APIProtocol: Sendable {
     /// waitSyncVersion.
     ///
     /// Every change the server makes moves a version, one global counter.
-    /// A pass asks with `since`, the version the replica holds, and without
-    /// `cursor`. An answer with mode `diff` and a `cursor` has more to read:
-    /// the client asks again with the same `since` and `schema` and that
-    /// cursor, until an answer comes without one. Each row appears at most
+    /// A pass asks with `afterVersion`, the version the replica holds, and
+    /// without `after`. An answer with mode `diff` and a `cursor` has more
+    /// to read: the client asks again with the same `afterVersion` and
+    /// `schema` and that cursor as `after`, until an answer comes without
+    /// one. Each row appears at most
     /// once per pass, in its state at the time it was read; it replaces the
     /// replica's row of the same key in that table. Each tombstone deletes
     /// the replica's row of that key, if it holds one. The replica has no
@@ -1419,18 +1435,21 @@ public protocol APIProtocol: Sendable {
     ///
     /// `version` is the watermark: a client that applied every page of a
     /// pass holds everything up to `version`, and asks from it next time.
-    /// A page with a `cursor` reports `since` as its `version`, so a client
-    /// that stops mid-pass keeps its `since` and loses nothing by starting
-    /// the pass again.
+    /// A page with a `cursor` reports `afterVersion` as its `version`, so a
+    /// client that stops mid-pass keeps its `afterVersion` and loses nothing
+    /// by starting the pass again.
     ///
     /// Mode `snapshot` carries no rows: the client replaces its replica with
     /// getSyncSnapshot, then catches up from that snapshot's version. It is
-    /// the answer, on any page, when `since` is absent; when `since` is older
-    /// than the deletions the server keeps (90 days) or newer than the
-    /// server's version, as after a restore; when, after `since`, a device
+    /// the answer, on any page, when `afterVersion` is absent; when
+    /// `afterVersion` is older than the deletions the server keeps (90 days)
+    /// or newer than the server's version, as after a restore; when `after`
+    /// is not a cursor of this pass, as one kept from before a restore;
+    /// when, after `afterVersion`, a device
     /// moved into the household, an occasion's dates changed or one was made
     /// active or inactive, or the server was upgraded; and, on a first page,
-    /// when more rows changed since `since` than half the replica holds.
+    /// when more rows changed since `afterVersion` than half the replica
+    /// holds.
     /// Every other change to which rows the household's replica holds, such
     /// as a profile joining or leaving a household, a share made or ended, an
     /// account's email changing, or a station made, deleted or changing
@@ -1458,7 +1477,7 @@ public protocol APIProtocol: Sendable {
     /// Its one-row table replica_meta holds `schema`, `version`, the
     /// version the snapshot was taken at, and `household_id`. The client replaces
     /// its replica with the file whole, then asks getSyncChanges with
-    /// `since` set to replica_meta's `version`. A `schema` outside
+    /// `afterVersion` set to replica_meta's `version`. A `schema` outside
     /// SyncRanges' schemaMin to schemaMax answers 400.
     ///
     /// Its table account_visible, (`profile_id`, `account_id`) both id BLOBs
@@ -1467,15 +1486,18 @@ public protocol APIProtocol: Sendable {
     /// shared profiles among them, and its friends, as long as they are not
     /// revoked and have joined (a kid, or an adult who set a password); plus
     /// the sender of a friend request to it, and the sender and the profile
-    /// of a profile offer to it, for that profile alone. A profile is never
+    /// of a profile offer to it, for that profile alone until it declines
+    /// the request or offer. A profile is never
     /// paired with itself. Every read of a person other than the active
     /// profile, account_card, friend_card, friendship, friend_request_in,
     /// profile_offer_in, and the households of those people, goes through
     /// account_visible for the active profile: the client shows a person only
     /// when the pair (active profile, person) is there, a household only when
-    /// such a person is in it. account_card, friend_card, friendship and the
-    /// other households' household rows hold only the household's own
-    /// profiles and accounts some pair names, so a client that never reads
+    /// such a person is in it. account_card, friend_card and friendship
+    /// hold only the household's own profiles and accounts some pair names,
+    /// and the other household rows only its profiles' households, its
+    /// profiles' friends' own and those offering its profiles a profile, so
+    /// a client that never reads
     /// account_visible holds no one a profile of its household may not see,
     /// though it may show one profile another's friend. getSyncChanges
     /// carries account_visible's rows and tombstones as any other table's:
@@ -1500,7 +1522,7 @@ public protocol APIProtocol: Sendable {
     func getSyncSnapshot(_ input: Operations.GetSyncSnapshot.Input) async throws -> Operations.GetSyncSnapshot.Output
     /// Wait until this device's replica has changes to read.
     ///
-    /// A long poll, held as listEvents is, at most 25 seconds. It answers `changed` true as soon as getSyncChanges since `after` would answer a row, a tombstone or mode `snapshot`, else false when the time is up; it carries no data. A client asks with the version its replica holds while it is in the foreground, runs getSyncChanges on true, and asks again at once on false. A write elsewhere that the household cannot see does not ring, except a deletion from a table keyed by a single id, which reaches every household as a tombstone.
+    /// A long poll, held as listEvents is, at most 25 seconds. It answers `changed` true as soon as getSyncChanges after `afterVersion` would answer a row, a tombstone or mode `snapshot`, else false when the time is up; it carries no data. A client asks with the version its replica holds while it is in the foreground, runs getSyncChanges on true, and asks again at once on false. A write elsewhere that the household cannot see does not ring, except a deletion from a table keyed by a single id, which reaches every household as a tombstone.
     ///
     /// - Remark: HTTP `GET /sync/version`.
     /// - Remark: Generated from `#/paths//sync/version/get(waitSyncVersion)`.
@@ -1527,8 +1549,11 @@ public protocol APIProtocol: Sendable {
     /// revoked, with `not_found`; one refused for its PIN with
     /// `pin_required`. When an operation fails on the server, a 5xx, the
     /// batch stops there: that action and every later one are absent from
-    /// `results`, and the client sends them again later. The client
-    /// removes from its queue only the actions answered.
+    /// `results`, and the client sends them again later. An action that
+    /// has failed so at least five times, over at least a day since its
+    /// first failure, is rejected with `internal` instead, remembered, and
+    /// the batch goes on. The client removes from its queue only the
+    /// actions answered.
     ///
     /// The server remembers each answered action's `id` for 90 days per
     /// device: an action sent again answers its stored result without
@@ -1562,6 +1587,15 @@ extension APIProtocol {
     public func getHealth(headers: Operations.GetHealth.Input.Headers = .init()) async throws -> Operations.GetHealth.Output {
         try await getHealth(Operations.GetHealth.Input(headers: headers))
     }
+    /// The third-party data sources and tools the server uses, and what its extensions credit.
+    ///
+    /// For a credits screen. `sources` are the services and programs the server itself calls or runs, ordered by name ignoring case, each with the notice to show verbatim; Gravatar is listed only while the gravatar setting is on. `extensions` lists each registered extension that credits anything, ordered by name, with its credits in the order its manifest gives them.
+    ///
+    /// - Remark: HTTP `GET /credits`.
+    /// - Remark: Generated from `#/paths//credits/get(getCredits)`.
+    public func getCredits(headers: Operations.GetCredits.Input.Headers = .init()) async throws -> Operations.GetCredits.Output {
+        try await getCredits(Operations.GetCredits.Input(headers: headers))
+    }
     /// Ten failed sign-ins from one source address (an IPv6 source counts by its /64), or for one email from any sources, within ten minutes answer 429 to that source or for that email, even with the right password, until the oldest failure is ten minutes old. An email no account has counts the same. Devices signed in already are unaffected.
     ///
     /// - Remark: HTTP `POST /auth/sign-in`.
@@ -1576,6 +1610,8 @@ extension APIProtocol {
         ))
     }
     /// Revokes the calling device's token.
+    ///
+    /// Its media cookies stop working with it, and the answer clears them in this browser.
     ///
     /// - Remark: HTTP `POST /auth/sign-out`.
     /// - Remark: Generated from `#/paths//auth/sign-out/post(signOut)`.
@@ -1681,7 +1717,9 @@ extension APIProtocol {
     /// Needs the account's password again; a wrong one answers 403 and
     /// counts toward the limit of `signIn`, so ten failures from one source
     /// within ten minutes answer 429. A kid is refused. The server's only
-    /// admin is refused with 409 until another account is an admin. Every
+    /// admin is refused with 409 until another account is an admin, and an
+    /// account an extension's API key acts as until the extension is
+    /// removed. Every
     /// device of the account, and every device acting as it, is signed out
     /// at once: its open playback sessions end and its next call, a held
     /// `listEvents` poll included, answers 401.
@@ -1994,7 +2032,7 @@ extension APIProtocol {
     }
     /// Deletes a kid and their watch history. Only the owner deletes another adult, which signs their devices out; the owner cannot be deleted here.
     ///
-    /// A profile another household holds too only leaves the device household, as deleteHouseholdMember does, and keeps all its data: devices here acting as it go back to Who's watching, and an adult's own devices here sign out. Any adult of the household removes an adult `present` in it, and a present adult may remove themself. A profile deleted from its last household is deleted.
+    /// A profile another household holds too only leaves the device household, as deleteHouseholdMember does, and keeps all its data: devices here acting as it go back to Who's watching, and an adult's own devices here sign out. Any adult of the household removes an adult `present` in it, and a present adult may remove themself. A profile deleted from its last household is deleted. An account an extension's API key acts as answers 409 until the extension is removed.
     ///
     /// - Remark: HTTP `DELETE /profiles/{profileId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/delete(deleteProfile)`.
@@ -2056,9 +2094,9 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// Sets a profile's color, autoplay, skip amounts, Home rows and languages, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay, skip amounts, Home rows and languages, and the active adult's own hideKidsContent and useGravatar.
     ///
-    /// The active adult sets their own color, autoplay, skip amounts, Home rows, languages and hideKidsContent, and the color, autoplay, skip amounts, Home rows and languages of any kid of the household. An active kid sets their own autoplay, skip amounts, Home rows and languages only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts, Home rows, languages, hideKidsContent and useGravatar, and the color, autoplay, skip amounts, Home rows and languages of any kid of the household. An active kid sets their own color, autoplay, skip amounts, Home rows and languages only. Another adult's profile, a kid's hideKidsContent or useGravatar, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -2551,18 +2589,20 @@ extension APIProtocol {
     ///   collection whose progress is resuming carries it, the latest
     ///   active of several (listPlaylistProgress).
     /// - next_up: of the shows the profile has played (ShowProgress
-    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names, and
+    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
+    ///   watched or not, and
     ///   of the playlists and collections with progress at status next,
     ///   the current item, a video of a YouTube playlist as video, with its
     ///   container; most recent activity first
     ///   (a show's lastPlayedAt, a container's as listPlaylistProgress
     ///   has it), then shows by Item.sortTitle. A show's episode every
-    ///   file of which is missing gives way to the first unwatched
-    ///   episode after it in play order that has a file on disk, as
-    ///   getUpNext skips; a show with none is left out. A show whose next
-    ///   episode is in progress is left out, since continue_watching
-    ///   holds it. Specials (season 0) are in play order, last. An item
-    ///   in continue_watching or earlier in next_up is left out; where a
+    ///   file of which is missing gives way to the next episode after it
+    ///   in play order that has a file on disk, as getUpNext skips, but
+    ///   not to a special after the show's other episodes; a show with
+    ///   none is left out. A show whose next episode is in progress is
+    ///   left out, since continue_watching holds it. Specials (season 0)
+    ///   are in play order, last, and count only in a show with no
+    ///   others. An item in continue_watching or earlier in next_up is left out; where a
     ///   show and a container would show the same item, the container's
     ///   entry takes the show's place. At most 12.
     /// - on_now: the stations listStations lists with something on air,
@@ -2835,6 +2875,8 @@ extension APIProtocol {
             body: body
         ))
     }
+    /// The server's only admin answers 409, as does an account an extension's API key acts as, until the extension is removed.
+    ///
     /// - Remark: HTTP `DELETE /accounts/{accountId}`.
     /// - Remark: Generated from `#/paths//accounts/{accountId}/delete(deleteAccount)`.
     public func deleteAccount(
@@ -3560,10 +3602,10 @@ extension APIProtocol {
             body: body
         ))
     }
-    /// The shared state. Members ask again, with `after`, as soon as each answer arrives, while waiting, on details and in the player.
+    /// The shared state. Members ask again, with `afterVersion`, as soon as each answer arrives, while waiting, on details and in the player.
     ///
     /// Plain HTTP long polling, so every client can follow along, Roku
-    /// included. With `after`, the answer waits until `version` passes it
+    /// included. With `afterVersion`, the answer waits until `version` passes it
     /// or the Watch together ends, at most 25 seconds, then answers the
     /// state as it stands; without, it answers at once. Each poll by a
     /// member marks that member present; a member unseen for 30 seconds is
@@ -3580,7 +3622,7 @@ extension APIProtocol {
     /// action, and one that sends neither, as a client written before them
     /// does, needs the full second. A client
     /// estimates its offset from the server's clock from the
-    /// `serverTimeMs` of a few answers without `after`, taking the one
+    /// `serverTimeMs` of a few answers without `afterVersion`, taking the one
     /// with the shortest round trip as answered at its midpoint. A change
     /// whose instant is still ahead is applied at that instant on the
     /// client's estimate of the server's clock, the sender's own player
@@ -4133,10 +4175,11 @@ extension APIProtocol {
     /// waitSyncVersion.
     ///
     /// Every change the server makes moves a version, one global counter.
-    /// A pass asks with `since`, the version the replica holds, and without
-    /// `cursor`. An answer with mode `diff` and a `cursor` has more to read:
-    /// the client asks again with the same `since` and `schema` and that
-    /// cursor, until an answer comes without one. Each row appears at most
+    /// A pass asks with `afterVersion`, the version the replica holds, and
+    /// without `after`. An answer with mode `diff` and a `cursor` has more
+    /// to read: the client asks again with the same `afterVersion` and
+    /// `schema` and that cursor as `after`, until an answer comes without
+    /// one. Each row appears at most
     /// once per pass, in its state at the time it was read; it replaces the
     /// replica's row of the same key in that table. Each tombstone deletes
     /// the replica's row of that key, if it holds one. The replica has no
@@ -4145,18 +4188,21 @@ extension APIProtocol {
     ///
     /// `version` is the watermark: a client that applied every page of a
     /// pass holds everything up to `version`, and asks from it next time.
-    /// A page with a `cursor` reports `since` as its `version`, so a client
-    /// that stops mid-pass keeps its `since` and loses nothing by starting
-    /// the pass again.
+    /// A page with a `cursor` reports `afterVersion` as its `version`, so a
+    /// client that stops mid-pass keeps its `afterVersion` and loses nothing
+    /// by starting the pass again.
     ///
     /// Mode `snapshot` carries no rows: the client replaces its replica with
     /// getSyncSnapshot, then catches up from that snapshot's version. It is
-    /// the answer, on any page, when `since` is absent; when `since` is older
-    /// than the deletions the server keeps (90 days) or newer than the
-    /// server's version, as after a restore; when, after `since`, a device
+    /// the answer, on any page, when `afterVersion` is absent; when
+    /// `afterVersion` is older than the deletions the server keeps (90 days)
+    /// or newer than the server's version, as after a restore; when `after`
+    /// is not a cursor of this pass, as one kept from before a restore;
+    /// when, after `afterVersion`, a device
     /// moved into the household, an occasion's dates changed or one was made
     /// active or inactive, or the server was upgraded; and, on a first page,
-    /// when more rows changed since `since` than half the replica holds.
+    /// when more rows changed since `afterVersion` than half the replica
+    /// holds.
     /// Every other change to which rows the household's replica holds, such
     /// as a profile joining or leaving a household, a share made or ended, an
     /// account's email changing, or a station made, deleted or changing
@@ -4192,7 +4238,7 @@ extension APIProtocol {
     /// Its one-row table replica_meta holds `schema`, `version`, the
     /// version the snapshot was taken at, and `household_id`. The client replaces
     /// its replica with the file whole, then asks getSyncChanges with
-    /// `since` set to replica_meta's `version`. A `schema` outside
+    /// `afterVersion` set to replica_meta's `version`. A `schema` outside
     /// SyncRanges' schemaMin to schemaMax answers 400.
     ///
     /// Its table account_visible, (`profile_id`, `account_id`) both id BLOBs
@@ -4201,15 +4247,18 @@ extension APIProtocol {
     /// shared profiles among them, and its friends, as long as they are not
     /// revoked and have joined (a kid, or an adult who set a password); plus
     /// the sender of a friend request to it, and the sender and the profile
-    /// of a profile offer to it, for that profile alone. A profile is never
+    /// of a profile offer to it, for that profile alone until it declines
+    /// the request or offer. A profile is never
     /// paired with itself. Every read of a person other than the active
     /// profile, account_card, friend_card, friendship, friend_request_in,
     /// profile_offer_in, and the households of those people, goes through
     /// account_visible for the active profile: the client shows a person only
     /// when the pair (active profile, person) is there, a household only when
-    /// such a person is in it. account_card, friend_card, friendship and the
-    /// other households' household rows hold only the household's own
-    /// profiles and accounts some pair names, so a client that never reads
+    /// such a person is in it. account_card, friend_card and friendship
+    /// hold only the household's own profiles and accounts some pair names,
+    /// and the other household rows only its profiles' households, its
+    /// profiles' friends' own and those offering its profiles a profile, so
+    /// a client that never reads
     /// account_visible holds no one a profile of its household may not see,
     /// though it may show one profile another's friend. getSyncChanges
     /// carries account_visible's rows and tombstones as any other table's:
@@ -4242,12 +4291,12 @@ extension APIProtocol {
     }
     /// Wait until this device's replica has changes to read.
     ///
-    /// A long poll, held as listEvents is, at most 25 seconds. It answers `changed` true as soon as getSyncChanges since `after` would answer a row, a tombstone or mode `snapshot`, else false when the time is up; it carries no data. A client asks with the version its replica holds while it is in the foreground, runs getSyncChanges on true, and asks again at once on false. A write elsewhere that the household cannot see does not ring, except a deletion from a table keyed by a single id, which reaches every household as a tombstone.
+    /// A long poll, held as listEvents is, at most 25 seconds. It answers `changed` true as soon as getSyncChanges after `afterVersion` would answer a row, a tombstone or mode `snapshot`, else false when the time is up; it carries no data. A client asks with the version its replica holds while it is in the foreground, runs getSyncChanges on true, and asks again at once on false. A write elsewhere that the household cannot see does not ring, except a deletion from a table keyed by a single id, which reaches every household as a tombstone.
     ///
     /// - Remark: HTTP `GET /sync/version`.
     /// - Remark: Generated from `#/paths//sync/version/get(waitSyncVersion)`.
     public func waitSyncVersion(
-        query: Operations.WaitSyncVersion.Input.Query,
+        query: Operations.WaitSyncVersion.Input.Query = .init(),
         headers: Operations.WaitSyncVersion.Input.Headers = .init()
     ) async throws -> Operations.WaitSyncVersion.Output {
         try await waitSyncVersion(Operations.WaitSyncVersion.Input(
@@ -4277,8 +4326,11 @@ extension APIProtocol {
     /// revoked, with `not_found`; one refused for its PIN with
     /// `pin_required`. When an operation fails on the server, a 5xx, the
     /// batch stops there: that action and every later one are absent from
-    /// `results`, and the client sends them again later. The client
-    /// removes from its queue only the actions answered.
+    /// `results`, and the client sends them again later. An action that
+    /// has failed so at least five times, over at least a day since its
+    /// first failure, is rejected with `internal` instead, remembered, and
+    /// the batch goes on. The client removes from its queue only the
+    /// actions answered.
     ///
     /// The server remembers each answered action's `id` for 90 days per
     /// device: an action sent again answers its stored result without

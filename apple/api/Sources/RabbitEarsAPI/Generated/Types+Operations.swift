@@ -117,6 +117,141 @@ public enum Operations {
             }
         }
     }
+    /// The third-party data sources and tools the server uses, and what its extensions credit.
+    ///
+    /// For a credits screen. `sources` are the services and programs the server itself calls or runs, ordered by name ignoring case, each with the notice to show verbatim; Gravatar is listed only while the gravatar setting is on. `extensions` lists each registered extension that credits anything, ordered by name, with its credits in the order its manifest gives them.
+    ///
+    /// - Remark: HTTP `GET /credits`.
+    /// - Remark: Generated from `#/paths//credits/get(getCredits)`.
+    public enum GetCredits {
+        public static let id: Swift.String = "getCredits"
+        public struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/credits/GET/header`.
+            public struct Headers: Sendable, Hashable {
+                public var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetCredits.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                public init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.GetCredits.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            public var headers: Operations.GetCredits.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - headers:
+            public init(headers: Operations.GetCredits.Input.Headers = .init()) {
+                self.headers = headers
+            }
+        }
+        @frozen public enum Output: Sendable, Hashable {
+            public struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/credits/GET/responses/200/content`.
+                @frozen public enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/credits/GET/responses/200/content/application\/json`.
+                    case json(Components.Schemas.Credits)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    public var json: Components.Schemas.Credits {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                public var body: Operations.GetCredits.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                public init(body: Operations.GetCredits.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// The credits.
+            ///
+            /// - Remark: Generated from `#/paths//credits/get(getCredits)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.GetCredits.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            public var ok: Operations.GetCredits.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Missing, unknown or revoked device token, or bad credentials.
+            ///
+            /// - Remark: Generated from `#/paths//credits/get(getCredits)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            public var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        @frozen public enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            public init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            public var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            public static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// Ten failed sign-ins from one source address (an IPv6 source counts by its /64), or for one email from any sources, within ten minutes answer 429 to that source or for that email, even with the right password, until the oldest failure is ten minutes old. An email no account has counts the same. Devices signed in already are unaffected.
     ///
     /// - Remark: HTTP `POST /auth/sign-in`.
@@ -281,6 +416,8 @@ public enum Operations {
     }
     /// Revokes the calling device's token.
     ///
+    /// Its media cookies stop working with it, and the answer clears them in this browser.
+    ///
     /// - Remark: HTTP `POST /auth/sign-out`.
     /// - Remark: Generated from `#/paths//auth/sign-out/post(signOut)`.
     public enum SignOut {
@@ -308,8 +445,29 @@ public enum Operations {
         }
         @frozen public enum Output: Sendable, Hashable {
             public struct NoContent: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/auth/sign-out/POST/responses/204/headers`.
+                public struct Headers: Sendable, Hashable {
+                    /// One per path createMediaCookie sets, each expired.
+                    ///
+                    /// - Remark: Generated from `#/paths/auth/sign-out/POST/responses/204/headers/Set-Cookie`.
+                    public var setCookie: Swift.String?
+                    /// Creates a new `Headers`.
+                    ///
+                    /// - Parameters:
+                    ///   - setCookie: One per path createMediaCookie sets, each expired.
+                    public init(setCookie: Swift.String? = nil) {
+                        self.setCookie = setCookie
+                    }
+                }
+                /// Received HTTP response headers
+                public var headers: Operations.SignOut.Output.NoContent.Headers
                 /// Creates a new `NoContent`.
-                public init() {}
+                ///
+                /// - Parameters:
+                ///   - headers: Received HTTP response headers
+                public init(headers: Operations.SignOut.Output.NoContent.Headers = .init()) {
+                    self.headers = headers
+                }
             }
             /// Signed out.
             ///
@@ -317,14 +475,6 @@ public enum Operations {
             ///
             /// HTTP response code: `204 noContent`.
             case noContent(Operations.SignOut.Output.NoContent)
-            /// Signed out.
-            ///
-            /// - Remark: Generated from `#/paths//auth/sign-out/post(signOut)/responses/204`.
-            ///
-            /// HTTP response code: `204 noContent`.
-            public static var noContent: Self {
-                .noContent(.init())
-            }
             /// The associated value of the enum case if `self` is `.noContent`.
             ///
             /// - Throws: An error if `self` is not `.noContent`.
@@ -1572,7 +1722,9 @@ public enum Operations {
     /// Needs the account's password again; a wrong one answers 403 and
     /// counts toward the limit of `signIn`, so ten failures from one source
     /// within ten minutes answer 429. A kid is refused. The server's only
-    /// admin is refused with 409 until another account is an admin. Every
+    /// admin is refused with 409 until another account is an admin, and an
+    /// account an extension's API key acts as until the extension is
+    /// removed. Every
     /// device of the account, and every device acting as it, is signed out
     /// at once: its open playback sessions end and its next call, a held
     /// `listEvents` poll included, answers 401.
@@ -5810,7 +5962,7 @@ public enum Operations {
     }
     /// Deletes a kid and their watch history. Only the owner deletes another adult, which signs their devices out; the owner cannot be deleted here.
     ///
-    /// A profile another household holds too only leaves the device household, as deleteHouseholdMember does, and keeps all its data: devices here acting as it go back to Who's watching, and an adult's own devices here sign out. Any adult of the household removes an adult `present` in it, and a present adult may remove themself. A profile deleted from its last household is deleted.
+    /// A profile another household holds too only leaves the device household, as deleteHouseholdMember does, and keeps all its data: devices here acting as it go back to Who's watching, and an adult's own devices here sign out. Any adult of the household removes an adult `present` in it, and a present adult may remove themself. A profile deleted from its last household is deleted. An account an extension's API key acts as answers 409 until the extension is removed.
     ///
     /// - Remark: HTTP `DELETE /profiles/{profileId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/delete(deleteProfile)`.
@@ -5955,6 +6107,29 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// The write collides with existing state.
+            ///
+            /// - Remark: Generated from `#/paths//profiles/{profileId}/delete(deleteProfile)/responses/409`.
+            ///
+            /// HTTP response code: `409 conflict`.
+            case conflict(Components.Responses.Conflict)
+            /// The associated value of the enum case if `self` is `.conflict`.
+            ///
+            /// - Throws: An error if `self` is not `.conflict`.
+            /// - SeeAlso: `.conflict`.
+            public var conflict: Components.Responses.Conflict {
+                get throws {
+                    switch self {
+                    case let .conflict(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "conflict",
                             response: self
                         )
                     }
@@ -6604,9 +6779,9 @@ public enum Operations {
             }
         }
     }
-    /// Sets a profile's color, autoplay, skip amounts, Home rows and languages, and the active adult's own hideKidsContent.
+    /// Sets a profile's color, autoplay, skip amounts, Home rows and languages, and the active adult's own hideKidsContent and useGravatar.
     ///
-    /// The active adult sets their own color, autoplay, skip amounts, Home rows, languages and hideKidsContent, and the color, autoplay, skip amounts, Home rows and languages of any kid of the household. An active kid sets their own autoplay, skip amounts, Home rows and languages only. Another adult's profile, a kid's hideKidsContent, and anything else while a kid is active answer 403.
+    /// The active adult sets their own color, autoplay, skip amounts, Home rows, languages, hideKidsContent and useGravatar, and the color, autoplay, skip amounts, Home rows and languages of any kid of the household. An active kid sets their own color, autoplay, skip amounts, Home rows and languages only. Another adult's profile, a kid's hideKidsContent or useGravatar, and anything else while a kid is active answer 403.
     ///
     /// - Remark: HTTP `PUT /profiles/{profileId}/preferences`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)`.
@@ -6804,29 +6979,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/preferences/put(setProfilePreferences)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -7017,29 +7169,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/avatar/get(getProfileAvatar)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -11132,29 +11261,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/batch/post(addPlaylistEntries)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -11706,29 +11812,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//search/get(search)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -12901,29 +12984,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//items/{itemId}/audience/put(setAudience)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -13107,29 +13167,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//items/{itemId}/audience/delete(clearAudience)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -13308,18 +13345,20 @@ public enum Operations {
     ///   collection whose progress is resuming carries it, the latest
     ///   active of several (listPlaylistProgress).
     /// - next_up: of the shows the profile has played (ShowProgress
-    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names, and
+    ///   lastPlayedAt), the episode ShowProgress.nextEpisodeId names,
+    ///   watched or not, and
     ///   of the playlists and collections with progress at status next,
     ///   the current item, a video of a YouTube playlist as video, with its
     ///   container; most recent activity first
     ///   (a show's lastPlayedAt, a container's as listPlaylistProgress
     ///   has it), then shows by Item.sortTitle. A show's episode every
-    ///   file of which is missing gives way to the first unwatched
-    ///   episode after it in play order that has a file on disk, as
-    ///   getUpNext skips; a show with none is left out. A show whose next
-    ///   episode is in progress is left out, since continue_watching
-    ///   holds it. Specials (season 0) are in play order, last. An item
-    ///   in continue_watching or earlier in next_up is left out; where a
+    ///   file of which is missing gives way to the next episode after it
+    ///   in play order that has a file on disk, as getUpNext skips, but
+    ///   not to a special after the show's other episodes; a show with
+    ///   none is left out. A show whose next episode is in progress is
+    ///   left out, since continue_watching holds it. Specials (season 0)
+    ///   are in play order, last, and count only in a show with no
+    ///   others. An item in continue_watching or earlier in next_up is left out; where a
     ///   show and a container would show the same item, the container's
     ///   entry takes the show's place. At most 12.
     /// - on_now: the stations listStations lists with something on air,
@@ -16114,6 +16153,8 @@ public enum Operations {
             }
         }
     }
+    /// The server's only admin answers 409, as does an account an extension's API key acts as, until the extension is removed.
+    ///
     /// - Remark: HTTP `DELETE /accounts/{accountId}`.
     /// - Remark: Generated from `#/paths//accounts/{accountId}/delete(deleteAccount)`.
     public enum DeleteAccount {
@@ -16764,6 +16805,8 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/logs/GET/query/level`.
                 public var level: Components.Parameters.LogLevel?
+                /// Only entries from this source, as LogEntry.source.
+                ///
                 /// - Remark: Generated from `#/paths/logs/GET/query/source`.
                 public var source: Components.Parameters.LogSource?
                 /// Only client entries from this platform.
@@ -16786,7 +16829,7 @@ public enum Operations {
                 ///
                 /// - Parameters:
                 ///   - level: Minimum severity; entries at or above it match, and troubleshooting reports always do. `troubleshooting` matches only those reports.
-                ///   - source:
+                ///   - source: Only entries from this source, as LogEntry.source.
                 ///   - platform: Only client entries from this platform.
                 ///   - since:
                 ///   - until:
@@ -17172,29 +17215,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//music/artists/get(listMusicArtists)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -17415,29 +17435,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//music/albums/get(listMusicAlbums)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -17665,29 +17662,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//music/songs/get(listMusicSongs)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -17891,29 +17865,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//youtube/channels/get(listYouTubeChannels)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -18145,29 +18096,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//youtube/videos/get(listYouTubeVideos)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -18385,29 +18313,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/youtube/channels/{channelId}/watch-state/put(putYouTubeChannelWatchState)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -18680,29 +18585,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/get(listPlaylists)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -18955,29 +18837,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/post(createPlaylist)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -19177,29 +19036,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/get(getPlaylist)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -19464,29 +19300,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/put(replacePlaylist)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -19693,29 +19506,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "conflict",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/delete(deletePlaylist)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -19966,29 +19756,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/get(listPlaylistEntries)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -20271,29 +20038,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/post(addPlaylistEntry)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -20560,29 +20304,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/{entryId}/put(replacePlaylistEntry)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -20799,29 +20520,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/entries/{entryId}/delete(removePlaylistEntry)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -21021,29 +20719,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/rules/get(getPlaylistRules)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -21300,29 +20975,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/rules/put(replacePlaylistRules)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -21598,29 +21250,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/post(createPlaylistShare)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -21864,29 +21493,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}/put(replacePlaylistShare)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -22077,29 +21683,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/shares/{shareProfileId}/delete(deletePlaylistShare)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -22373,29 +21956,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/post(createPlaylistHouseholdShare)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -22639,29 +22199,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/{householdId}/put(replacePlaylistHouseholdShare)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -22852,29 +22389,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/playlists/{playlistId}/household-shares/{householdId}/delete(deletePlaylistHouseholdShare)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -24410,29 +23924,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/share-candidates/get(listShareCandidates)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -24635,29 +24126,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//profiles/{profileId}/share-households/get(listShareHouseholds)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -24841,29 +24309,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//collections/get(listCollections)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -25093,29 +24538,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//collections/{collectionId}/movies/get(listCollectionMovies)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -25313,29 +24735,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "unauthorized",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//watch-together/get(listWatchTogethers)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -25564,29 +24963,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//watch-together/post(openWatchTogether)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -25618,10 +24994,10 @@ public enum Operations {
             }
         }
     }
-    /// The shared state. Members ask again, with `after`, as soon as each answer arrives, while waiting, on details and in the player.
+    /// The shared state. Members ask again, with `afterVersion`, as soon as each answer arrives, while waiting, on details and in the player.
     ///
     /// Plain HTTP long polling, so every client can follow along, Roku
-    /// included. With `after`, the answer waits until `version` passes it
+    /// included. With `afterVersion`, the answer waits until `version` passes it
     /// or the Watch together ends, at most 25 seconds, then answers the
     /// state as it stands; without, it answers at once. Each poll by a
     /// member marks that member present; a member unseen for 30 seconds is
@@ -25638,7 +25014,7 @@ public enum Operations {
     /// action, and one that sends neither, as a client written before them
     /// does, needs the full second. A client
     /// estimates its offset from the server's clock from the
-    /// `serverTimeMs` of a few answers without `after`, taking the one
+    /// `serverTimeMs` of a few answers without `afterVersion`, taking the one
     /// with the shortest round trip as answered at its midpoint. A change
     /// whose instant is still ahead is applied at that instant on the
     /// client's estimate of the server's clock, the sender's own player
@@ -25708,7 +25084,12 @@ public enum Operations {
             public struct Query: Sendable, Hashable {
                 /// The `version` the client holds; the answer waits for a later one.
                 ///
+                /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/GET/query/afterVersion`.
+                public var afterVersion: Swift.Int?
+                /// afterVersion; a bad_request with it.
+                ///
                 /// - Remark: Generated from `#/paths/watch-together/{watchTogetherId}/GET/query/after`.
+                @available(*, deprecated)
                 public var after: Swift.Int?
                 /// The member's latest round trip to the server, in milliseconds, from a request that was not held. Without it the member needs the full second.
                 ///
@@ -25725,16 +25106,19 @@ public enum Operations {
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
-                ///   - after: The `version` the client holds; the answer waits for a later one.
+                ///   - afterVersion: The `version` the client holds; the answer waits for a later one.
+                ///   - after: afterVersion; a bad_request with it.
                 ///   - rttMs: The member's latest round trip to the server, in milliseconds, from a request that was not held. Without it the member needs the full second.
                 ///   - floorMs: The least lead, in milliseconds, the member's player needs to start on time, for a platform that starts imprecisely. Used with `rttMs`.
                 ///   - waits: `true` says this device waits for everyone: a hold waits until it is ready, and it reports its status with reportWatchTogetherReadiness. It holds until the device leaves; `false` or none changes nothing.
                 public init(
+                    afterVersion: Swift.Int? = nil,
                     after: Swift.Int? = nil,
                     rttMs: Components.Parameters.WatchTogetherRttMs? = nil,
                     floorMs: Components.Parameters.WatchTogetherFloorMs? = nil,
                     waits: Components.Parameters.WatchTogetherWaits? = nil
                 ) {
+                    self.afterVersion = afterVersion
                     self.after = after
                     self.rttMs = rttMs
                     self.floorMs = floorMs
@@ -25886,29 +25270,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/get(getWatchTogether)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -26139,29 +25500,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "notFound",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/delete(leaveWatchTogether)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -26412,29 +25750,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "conflict",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/join/post(joinWatchTogether)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -26736,29 +26051,6 @@ public enum Operations {
                     }
                 }
             }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/state/put(setWatchTogetherState)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
-                            response: self
-                        )
-                    }
-                }
-            }
             /// Undocumented response.
             ///
             /// A response with a code that is not documented in the OpenAPI document.
@@ -27021,29 +26313,6 @@ public enum Operations {
                     default:
                         try throwUnexpectedResponseStatus(
                             expectedStatus: "conflict",
-                            response: self
-                        )
-                    }
-                }
-            }
-            /// Not available in this server version.
-            ///
-            /// - Remark: Generated from `#/paths//watch-together/{watchTogetherId}/readiness/put(reportWatchTogetherReadiness)/responses/501`.
-            ///
-            /// HTTP response code: `501 notImplemented`.
-            case notImplemented(Components.Responses.NotImplemented)
-            /// The associated value of the enum case if `self` is `.notImplemented`.
-            ///
-            /// - Throws: An error if `self` is not `.notImplemented`.
-            /// - SeeAlso: `.notImplemented`.
-            public var notImplemented: Components.Responses.NotImplemented {
-                get throws {
-                    switch self {
-                    case let .notImplemented(response):
-                        return response
-                    default:
-                        try throwUnexpectedResponseStatus(
-                            expectedStatus: "notImplemented",
                             response: self
                         )
                     }
@@ -28156,6 +27425,10 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/stations/{stationId}/schedule/GET/query/date`.
                 public var date: Swift.String?
+                /// Only programs that end after this instant, so the one on then comes first; absent is the whole day.
+                ///
+                /// - Remark: Generated from `#/paths/stations/{stationId}/schedule/GET/query/since`.
+                public var since: Foundation.Date?
                 /// - Remark: Generated from `#/paths/stations/{stationId}/schedule/GET/query/limit`.
                 public var limit: Components.Parameters.Limit?
                 /// - Remark: Generated from `#/paths/stations/{stationId}/schedule/GET/query/offset`.
@@ -28164,14 +27437,17 @@ public enum Operations {
                 ///
                 /// - Parameters:
                 ///   - date: The day, in the server's local time; absent is today.
+                ///   - since: Only programs that end after this instant, so the one on then comes first; absent is the whole day.
                 ///   - limit:
                 ///   - offset:
                 public init(
                     date: Swift.String? = nil,
+                    since: Foundation.Date? = nil,
                     limit: Components.Parameters.Limit? = nil,
                     offset: Components.Parameters.Offset? = nil
                 ) {
                     self.date = date
+                    self.since = since
                     self.limit = limit
                     self.offset = offset
                 }
@@ -30217,10 +29493,11 @@ public enum Operations {
     /// waitSyncVersion.
     ///
     /// Every change the server makes moves a version, one global counter.
-    /// A pass asks with `since`, the version the replica holds, and without
-    /// `cursor`. An answer with mode `diff` and a `cursor` has more to read:
-    /// the client asks again with the same `since` and `schema` and that
-    /// cursor, until an answer comes without one. Each row appears at most
+    /// A pass asks with `afterVersion`, the version the replica holds, and
+    /// without `after`. An answer with mode `diff` and a `cursor` has more
+    /// to read: the client asks again with the same `afterVersion` and
+    /// `schema` and that cursor as `after`, until an answer comes without
+    /// one. Each row appears at most
     /// once per pass, in its state at the time it was read; it replaces the
     /// replica's row of the same key in that table. Each tombstone deletes
     /// the replica's row of that key, if it holds one. The replica has no
@@ -30229,18 +29506,21 @@ public enum Operations {
     ///
     /// `version` is the watermark: a client that applied every page of a
     /// pass holds everything up to `version`, and asks from it next time.
-    /// A page with a `cursor` reports `since` as its `version`, so a client
-    /// that stops mid-pass keeps its `since` and loses nothing by starting
-    /// the pass again.
+    /// A page with a `cursor` reports `afterVersion` as its `version`, so a
+    /// client that stops mid-pass keeps its `afterVersion` and loses nothing
+    /// by starting the pass again.
     ///
     /// Mode `snapshot` carries no rows: the client replaces its replica with
     /// getSyncSnapshot, then catches up from that snapshot's version. It is
-    /// the answer, on any page, when `since` is absent; when `since` is older
-    /// than the deletions the server keeps (90 days) or newer than the
-    /// server's version, as after a restore; when, after `since`, a device
+    /// the answer, on any page, when `afterVersion` is absent; when
+    /// `afterVersion` is older than the deletions the server keeps (90 days)
+    /// or newer than the server's version, as after a restore; when `after`
+    /// is not a cursor of this pass, as one kept from before a restore;
+    /// when, after `afterVersion`, a device
     /// moved into the household, an occasion's dates changed or one was made
     /// active or inactive, or the server was upgraded; and, on a first page,
-    /// when more rows changed since `since` than half the replica holds.
+    /// when more rows changed since `afterVersion` than half the replica
+    /// holds.
     /// Every other change to which rows the household's replica holds, such
     /// as a profile joining or leaving a household, a share made or ended, an
     /// account's email changing, or a station made, deleted or changing
@@ -30265,11 +29545,21 @@ public enum Operations {
                 public var schema: Swift.Int
                 /// The `version` the replica holds; absent for none.
                 ///
-                /// - Remark: Generated from `#/paths/sync/changes/GET/query/since`.
-                public var since: Swift.Int64?
+                /// - Remark: Generated from `#/paths/sync/changes/GET/query/afterVersion`.
+                public var afterVersion: Swift.Int64?
                 /// The `cursor` of the previous page of this pass; opaque.
                 ///
+                /// - Remark: Generated from `#/paths/sync/changes/GET/query/after`.
+                public var after: Swift.String?
+                /// afterVersion; a bad_request with it.
+                ///
+                /// - Remark: Generated from `#/paths/sync/changes/GET/query/since`.
+                @available(*, deprecated)
+                public var since: Swift.Int64?
+                /// after; a bad_request with it.
+                ///
                 /// - Remark: Generated from `#/paths/sync/changes/GET/query/cursor`.
+                @available(*, deprecated)
                 public var cursor: Swift.String?
                 /// At most this many rows and tombstones on the page.
                 ///
@@ -30279,16 +29569,22 @@ public enum Operations {
                 ///
                 /// - Parameters:
                 ///   - schema: The sync schema the client's replica uses.
-                ///   - since: The `version` the replica holds; absent for none.
-                ///   - cursor: The `cursor` of the previous page of this pass; opaque.
+                ///   - afterVersion: The `version` the replica holds; absent for none.
+                ///   - after: The `cursor` of the previous page of this pass; opaque.
+                ///   - since: afterVersion; a bad_request with it.
+                ///   - cursor: after; a bad_request with it.
                 ///   - limit: At most this many rows and tombstones on the page.
                 public init(
                     schema: Swift.Int,
+                    afterVersion: Swift.Int64? = nil,
+                    after: Swift.String? = nil,
                     since: Swift.Int64? = nil,
                     cursor: Swift.String? = nil,
                     limit: Swift.Int? = nil
                 ) {
                     self.schema = schema
+                    self.afterVersion = afterVersion
+                    self.after = after
                     self.since = since
                     self.cursor = cursor
                     self.limit = limit
@@ -30462,7 +29758,7 @@ public enum Operations {
     /// Its one-row table replica_meta holds `schema`, `version`, the
     /// version the snapshot was taken at, and `household_id`. The client replaces
     /// its replica with the file whole, then asks getSyncChanges with
-    /// `since` set to replica_meta's `version`. A `schema` outside
+    /// `afterVersion` set to replica_meta's `version`. A `schema` outside
     /// SyncRanges' schemaMin to schemaMax answers 400.
     ///
     /// Its table account_visible, (`profile_id`, `account_id`) both id BLOBs
@@ -30471,15 +29767,18 @@ public enum Operations {
     /// shared profiles among them, and its friends, as long as they are not
     /// revoked and have joined (a kid, or an adult who set a password); plus
     /// the sender of a friend request to it, and the sender and the profile
-    /// of a profile offer to it, for that profile alone. A profile is never
+    /// of a profile offer to it, for that profile alone until it declines
+    /// the request or offer. A profile is never
     /// paired with itself. Every read of a person other than the active
     /// profile, account_card, friend_card, friendship, friend_request_in,
     /// profile_offer_in, and the households of those people, goes through
     /// account_visible for the active profile: the client shows a person only
     /// when the pair (active profile, person) is there, a household only when
-    /// such a person is in it. account_card, friend_card, friendship and the
-    /// other households' household rows hold only the household's own
-    /// profiles and accounts some pair names, so a client that never reads
+    /// such a person is in it. account_card, friend_card and friendship
+    /// hold only the household's own profiles and accounts some pair names,
+    /// and the other household rows only its profiles' households, its
+    /// profiles' friends' own and those offering its profiles a profile, so
+    /// a client that never reads
     /// account_visible holds no one a profile of its household may not see,
     /// though it may show one profile another's friend. getSyncChanges
     /// carries account_visible's rows and tombstones as any other table's:
@@ -30681,7 +29980,7 @@ public enum Operations {
     }
     /// Wait until this device's replica has changes to read.
     ///
-    /// A long poll, held as listEvents is, at most 25 seconds. It answers `changed` true as soon as getSyncChanges since `after` would answer a row, a tombstone or mode `snapshot`, else false when the time is up; it carries no data. A client asks with the version its replica holds while it is in the foreground, runs getSyncChanges on true, and asks again at once on false. A write elsewhere that the household cannot see does not ring, except a deletion from a table keyed by a single id, which reaches every household as a tombstone.
+    /// A long poll, held as listEvents is, at most 25 seconds. It answers `changed` true as soon as getSyncChanges after `afterVersion` would answer a row, a tombstone or mode `snapshot`, else false when the time is up; it carries no data. A client asks with the version its replica holds while it is in the foreground, runs getSyncChanges on true, and asks again at once on false. A write elsewhere that the household cannot see does not ring, except a deletion from a table keyed by a single id, which reaches every household as a tombstone.
     ///
     /// - Remark: HTTP `GET /sync/version`.
     /// - Remark: Generated from `#/paths//sync/version/get(waitSyncVersion)`.
@@ -30690,15 +29989,25 @@ public enum Operations {
         public struct Input: Sendable, Hashable {
             /// - Remark: Generated from `#/paths/sync/version/GET/query`.
             public struct Query: Sendable, Hashable {
-                /// The `version` the replica holds.
+                /// The `version` the replica holds; required, unless an older client sends after.
+                ///
+                /// - Remark: Generated from `#/paths/sync/version/GET/query/afterVersion`.
+                public var afterVersion: Swift.Int64?
+                /// afterVersion; a bad_request with it.
                 ///
                 /// - Remark: Generated from `#/paths/sync/version/GET/query/after`.
-                public var after: Swift.Int64
+                @available(*, deprecated)
+                public var after: Swift.Int64?
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
-                ///   - after: The `version` the replica holds.
-                public init(after: Swift.Int64) {
+                ///   - afterVersion: The `version` the replica holds; required, unless an older client sends after.
+                ///   - after: afterVersion; a bad_request with it.
+                public init(
+                    afterVersion: Swift.Int64? = nil,
+                    after: Swift.Int64? = nil
+                ) {
+                    self.afterVersion = afterVersion
                     self.after = after
                 }
             }
@@ -30721,7 +30030,7 @@ public enum Operations {
             ///   - query:
             ///   - headers:
             public init(
-                query: Operations.WaitSyncVersion.Input.Query,
+                query: Operations.WaitSyncVersion.Input.Query = .init(),
                 headers: Operations.WaitSyncVersion.Input.Headers = .init()
             ) {
                 self.query = query
@@ -30879,8 +30188,11 @@ public enum Operations {
     /// revoked, with `not_found`; one refused for its PIN with
     /// `pin_required`. When an operation fails on the server, a 5xx, the
     /// batch stops there: that action and every later one are absent from
-    /// `results`, and the client sends them again later. The client
-    /// removes from its queue only the actions answered.
+    /// `results`, and the client sends them again later. An action that
+    /// has failed so at least five times, over at least a day since its
+    /// first failure, is rejected with `internal` instead, remembered, and
+    /// the batch goes on. The client removes from its queue only the
+    /// actions answered.
     ///
     /// The server remembers each answered action's `id` for 90 days per
     /// device: an action sent again answers its stored result without

@@ -108,7 +108,8 @@ extension PlaybackStream {
         sidecars.map { sidecar in
             Track(
                 id: sidecar.trackId, streamIndex: 0, kind: .subtitle, codec: sidecar.format.rawValue,
-                language: sidecar.language, title: sidecar.title, isDefault: false, isForced: sidecar.forced,
+                language: sidecar.language, title: sidecar.title, isDefault: false, forced: sidecar.forced,
+                isForced: sidecar.forced,
                 subtitleIsText: true)
         }
     }

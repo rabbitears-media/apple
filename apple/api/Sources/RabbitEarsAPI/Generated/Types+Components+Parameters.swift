@@ -14,6 +14,8 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/parameters/LogLevel`.
         public typealias LogLevel = Components.Schemas.LogLevel
+        /// Only entries from this source, as LogEntry.source.
+        ///
         /// - Remark: Generated from `#/components/parameters/LogSource`.
         public typealias LogSource = Swift.String
         /// Only client entries from this platform.

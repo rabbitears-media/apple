@@ -113,7 +113,8 @@ extension MediaSummary {
             return Track(
                 id: row["id"], streamIndex: row["stream_index"], kind: kind, codec: row["codec"],
                 profile: row["profile"], level: row["level"], language: row["language"], title: row["title"],
-                isDefault: row["is_default"], isForced: row["is_forced"], bitrate: row["bitrate"],
+                isDefault: row["is_default"], forced: row["is_forced"], isForced: row["is_forced"],
+                bitrate: row["bitrate"],
                 width: row["width"], height: row["height"], frameRate: row["frame_rate"], bitDepth: row["bit_depth"],
                 pixelFormat: row["pixel_format"], colorPrimaries: row["color_primaries"],
                 colorTransfer: row["color_transfer"],

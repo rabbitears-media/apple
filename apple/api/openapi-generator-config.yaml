@@ -57,6 +57,7 @@ filter:
     - getAccountDeletion
     - getArtwork
     - getCollectionProgress
+    - getCredits
     - getDeviceLinkByCode
     - getDownload
     - getHealth

@@ -110,9 +110,10 @@ enum MusicRows {
     /// the plays of the profiles the replica holds, not the server's every profile.
     static func songs(_ db: Database, _ profile: UID, _ filter: Filter) throws -> ([MusicSong], Int?) {
         let track = "COALESCE(s.disc_number, 1), s.track_number IS NULL, s.track_number, \(sortKey("s")), s.id"
+        let released = "al.parsed_year IS NULL, al.parsed_year, \(sortKey("al")), al.id, \(track)"
         let by =
             if filter.albumsOldestFirst {
-                "al.parsed_year IS NULL, al.parsed_year, \(sortKey("al")), al.id, \(track)"
+                released
             } else {
                 switch filter.songSort {
                 case .title?: "\(sortKey("s")), s.id"
@@ -120,6 +121,7 @@ enum MusicRows {
                     "COALESCE(pa.sort_title, pa.parsed_title, ar.sort_title, ar.parsed_title) COLLATE NOCASE, "
                         + "\(sortKey("al")), al.id, \(track)"
                 case .album?: "\(sortKey("al")), al.id, \(track)"
+                case .released?: released
                 case .added?: "s.added_at DESC, s.id DESC"
                 case .popular?:
                     "(SELECT COALESCE(SUM(w.play_count), 0) FROM watch_state w WHERE w.item_id = s.id) DESC, "
