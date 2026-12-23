@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-23",
+    "changes": [
+      "Preferences is now Settings, with its sidebar in three groups, each page with its own icon: Browsing, Downloads and Playback; Account, Friends, Household and This device; Credits, Troubleshooting and What’s new.",
+      "Account starts with your picture and name. Use Gravatar turns your Gravatar picture on or off when your server offers it, and Monogram color picks the color of your initial.",
+      "Kids have an Account pane too, where they pick their own color; the color picker is no longer above the sidebar.",
+      "A new Credits pane lists the services your server uses and the open-source software in the app, and opens each one’s license."
+    ]
+  },
+  {
     "date": "2026-12-22",
     "changes": [
       "Icons are redrawn in one consistent style, and match across apps."
