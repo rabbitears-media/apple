@@ -81,9 +81,9 @@ extension Catalog {
     }
 }
 
-/// One part of a movie, episode or video's format line: a generic SF Symbol and its words.
+/// One part of a movie, episode or video's format line: a generic icon and its words.
 public struct FormatPart: Equatable, Sendable {
-    public let symbol: String
+    public let icon: LucideIcon
     public let text: String
 }
 
@@ -92,18 +92,18 @@ extension MediaSummary {
     public var formatLine: [FormatPart] {
         var parts: [FormatPart] = []
         if let video, let height = video.height, height > 0 {
-            parts.append(FormatPart(symbol: "display", text: Format.quality(width: video.width ?? 0, height: height)))
+            parts.append(FormatPart(icon: .monitor, text: Format.quality(width: video.width ?? 0, height: height)))
         }
         if let hdr = video?.hdrFormat {
-            parts.append(FormatPart(symbol: "sun.max", text: Self.hdrNames[hdr, default: "HDR"]))
+            parts.append(FormatPart(icon: .sun, text: Self.hdrNames[hdr, default: "HDR"]))
         }
         if let audio = defaultAudio {
             let atmos = audio.profile?.localizedCaseInsensitiveContains("atmos") == true ? " · Atmos" : ""
-            parts.append(FormatPart(symbol: "speaker.wave.2", text: label(audio) + atmos))
+            parts.append(FormatPart(icon: .volume2, text: label(audio) + atmos))
         }
         let languages = Self.distinct(subtitles.map { Format.language($0.language) })
         if !languages.isEmpty {
-            parts.append(FormatPart(symbol: "captions.bubble", text: languages.joined(separator: ", ")))
+            parts.append(FormatPart(icon: .captions, text: languages.joined(separator: ", ")))
         }
         return parts
     }
@@ -157,13 +157,15 @@ public struct RatingBadge: View {
 /// Icon and text for each part, with no badges; it takes the font and color of its surroundings.
 public struct FormatLineView: View {
     let parts: [FormatPart]
+    let iconSize: CGFloat
 
-    public init(_ parts: [FormatPart]) { self.parts = parts }
+    /// `iconSize` is the point size of the surrounding font.
+    public init(_ parts: [FormatPart], iconSize: CGFloat) { (self.parts, self.iconSize) = (parts, iconSize) }
 
     public var body: some View {
         Flow(spacing: 14) {
-            ForEach(parts, id: \.symbol) { part in
-                Label(part.text, systemImage: part.symbol).labelStyle(.titleAndIcon).lineLimit(1)
+            ForEach(parts, id: \.icon) { part in
+                Label(part.text, lucide: part.icon, size: iconSize).labelStyle(.titleAndIcon).lineLimit(1)
             }
         }
     }

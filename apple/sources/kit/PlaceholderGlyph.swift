@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A kind's symbol, drawn over a tile's flat color until its image arrives.
+/// A kind's icon, drawn over a tile's flat color until its image arrives.
 public struct PlaceholderGlyph: View {
     let kind: PlaceholderKind
     let side: CGFloat
@@ -11,8 +11,7 @@ public struct PlaceholderGlyph: View {
     }
 
     public var body: some View {
-        Image(systemName: kind.symbol)
-            .font(.system(size: min(max(side * 0.4, 12), 64)))
+        LucideGlyph(kind.icon, size: min(max(side * 0.4, 12), 64))
             .foregroundStyle(.white.opacity(0.6))
             .accessibilityHidden(true)
     }

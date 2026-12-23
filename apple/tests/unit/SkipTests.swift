@@ -2,12 +2,6 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-#if os(macOS)
-    import AppKit
-#elseif os(iOS)
-    import UIKit
-#endif
-
 final class SkipTests: XCTestCase {
     func testAProfileTheServerNamedNoAmountsForSkipsTenEachWay() {
         var profile = Fixtures.decode(Fixtures.kid, as: Account.self)
@@ -24,28 +18,8 @@ final class SkipTests: XCTestCase {
         XCTAssertEqual(SkipSeconds._60.control(forward: true), "Forward 60 seconds")
     }
 
-    func testEveryAmountShowsItsOwnNumberDrawnOnlyWhereNoSymbolCarriesIt() {
-        XCTAssertEqual(SkipGlyph.symbol(._10, forward: false).name, "gobackward.10")
-        XCTAssertNil(SkipGlyph.symbol(._10, forward: false).drawn)
-        XCTAssertEqual(SkipGlyph.symbol(._30, forward: true).name, "goforward.30")
-        XCTAssertEqual(SkipGlyph.symbol(._60, forward: true).name, "goforward.60")
-        XCTAssertEqual(SkipGlyph.symbol(._20, forward: true).name, "goforward")
-        XCTAssertEqual(SkipGlyph.symbol(._20, forward: false).drawn, "20")
+    func testSkippingForwardTurnsClockwiseAndBackCounterclockwise() {
+        XCTAssertEqual(SkipGlyph.icon(forward: true), .rotateCw)
+        XCTAssertEqual(SkipGlyph.icon(forward: false), .rotateCcw)
     }
-
-    #if os(macOS) || os(iOS)
-        /// The symbols are the platform's, so an SDK that drops one fails here; tvOS has no skip buttons.
-        func testEverySymbolASkipControlNamesExists() {
-            for amount in SkipSeconds.allCases {
-                for forward in [false, true] {
-                    let name = SkipGlyph.symbol(amount, forward: forward).name
-                    #if os(macOS)
-                        XCTAssertNotNil(NSImage(systemSymbolName: name, accessibilityDescription: nil), name)
-                    #else
-                        XCTAssertNotNil(UIImage(systemName: name), name)
-                    #endif
-                }
-            }
-        }
-    #endif
 }

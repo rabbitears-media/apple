@@ -103,10 +103,11 @@ class FormTest(unittest.TestCase):
                 script.parse(entry)
 
     def test_swift_names_escape_keywords_and_join_forms(self):
-        source = load_script().swift_source(["contrast:filled:mirrored", "repeat", "repeat-1"])
+        source = load_script().swift_source(["contrast:filled:mirrored", "repeat", "repeat-1", "x"])
         self.assertIn('case contrastFilledMirrored = "lucide-contrast-filled-mirrored"', source)
         self.assertIn('case `repeat` = "lucide-repeat"', source)
         self.assertIn('case repeat1 = "lucide-repeat-1"', source)
+        self.assertIn('// swiftlint:disable:next identifier_name\n    case x = "lucide-x"', source)
 
 
 class CheckTest(unittest.TestCase):

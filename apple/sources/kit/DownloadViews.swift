@@ -14,9 +14,9 @@ public struct DownloadMenu: View {
     public var body: some View {
         if let store = app.downloads, let profile = app.activeProfile?.id {
             if store.request(target, profile: profile) != nil {
-                Button("Remove download", systemImage: "xmark.circle") { store.remove(target, profile: profile) }
+                Button("Remove download", lucide: .circleX) { store.remove(target, profile: profile) }
             } else {
-                Button("Download", systemImage: "arrow.down.circle") {
+                Button("Download", lucide: .circleArrowDown) {
                     prompt?.ask(target, store: store, profile: profile)
                 }
                 .needsServer(.download)
@@ -46,11 +46,11 @@ public enum StatusMark: CaseIterable, Sendable {
         }
     }
 
-    public var symbol: String {
+    public var icon: LucideIcon {
         switch self {
-        case .downloaded: "arrow.down.circle.fill"
-        case .shared: "person.2.fill"
-        case .smart: "sparkles"
+        case .downloaded: .circleArrowDownFilled
+        case .shared: .usersFilled
+        case .smart: .sparkles
         }
     }
 
@@ -118,23 +118,22 @@ public struct StatusBadges: View {
     }
 
     @ViewBuilder private func mark(_ mark: StatusMark, _ resolution: String?) -> some View {
-        let image = Image(systemName: mark.symbol)
         #if os(tvOS)
-            markImage(mark, image)
+            markImage(mark)
         #else
-            markImage(mark, image).help(mark.label(resolution: resolution))
+            markImage(mark).help(mark.label(resolution: resolution))
         #endif
     }
 
-    @ViewBuilder private func markImage(_ mark: StatusMark, _ image: Image) -> some View {
+    @ViewBuilder private func markImage(_ mark: StatusMark) -> some View {
         if inline {
-            image.font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            LucideGlyph(mark.icon, size: 10).foregroundStyle(.secondary)
         } else if mark == .downloaded {
-            image.font(.system(size: 14, weight: .semibold)).foregroundStyle(.tint)
+            LucideGlyph(mark.icon, size: 14).foregroundStyle(.tint)
                 .background(Circle().fill(.black.opacity(0.6)))
                 .frame(width: 17, height: 17)
         } else {
-            image.font(.system(size: 9, weight: .semibold)).foregroundStyle(.tint)
+            LucideGlyph(mark.icon, size: 9).foregroundStyle(.tint)
                 .frame(width: 17, height: 17)
                 .background(Circle().fill(.black.opacity(0.6)))
         }

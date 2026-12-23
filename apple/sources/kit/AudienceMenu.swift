@@ -1,13 +1,13 @@
 import RabbitEarsAPI
 import SwiftUI
 
-/// A More menu row's words and symbol, as every client names it.
+/// A More menu row's words and icon, as every client names it.
 public struct MenuEntryLabel: View {
     let entry: MenuEntry
 
     public init(_ entry: MenuEntry) { self.entry = entry }
 
-    public var body: some View { Label(entry.title, systemImage: entry.symbol) }
+    public var body: some View { Label(entry.title, lucide: entry.icon) }
 }
 
 /// For, the last section of a More menu: a heading that is never chosen, then its choices, the current one checked.

@@ -143,7 +143,7 @@ final class DetailStandardTests: XCTestCase {
         for (height, name) in [
             (2160, "4K"), (2000, "4K"), (1080, "1080p"), (1000, "1080p"), (800, "720p"), (700, "720p"), (576, "SD"),
         ] {
-            XCTAssertEqual(file(height: height).formatLine, [FormatPart(symbol: "display", text: name)], "\(height)")
+            XCTAssertEqual(file(height: height).formatLine, [FormatPart(icon: .monitor, text: name)], "\(height)")
         }
     }
 
@@ -152,7 +152,7 @@ final class DetailStandardTests: XCTestCase {
         XCTAssertEqual(file(height: 804).formatLine.map(\.text), ["1080p"])
     }
 
-    func testFormatLineHasEachPartInOrderWithGenericSymbols() {
+    func testFormatLineHasEachPartInOrderWithGenericIcons() {
         let line = file(
             height: 2160, hdr: "dolby_vision", audio: audio(profile: "Dolby Atmos"), subtitles: ["eng", "spa", "eng"]
         )
@@ -160,9 +160,9 @@ final class DetailStandardTests: XCTestCase {
         XCTAssertEqual(
             line,
             [
-                FormatPart(symbol: "display", text: "4K"), FormatPart(symbol: "sun.max", text: "Dolby Vision"),
-                FormatPart(symbol: "speaker.wave.2", text: "English · 5.1 · Atmos"),
-                FormatPart(symbol: "captions.bubble", text: "English, Spanish"),
+                FormatPart(icon: .monitor, text: "4K"), FormatPart(icon: .sun, text: "Dolby Vision"),
+                FormatPart(icon: .volume2, text: "English · 5.1 · Atmos"),
+                FormatPart(icon: .captions, text: "English, Spanish"),
             ])
         XCTAssertEqual(file(height: 1080, hdr: "hdr10plus").formatLine.map(\.text), ["1080p", "HDR10+"])
         XCTAssertEqual(file(height: 1080, hdr: "hlg").formatLine.map(\.text), ["1080p", "HLG"])

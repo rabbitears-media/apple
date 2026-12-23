@@ -8,8 +8,7 @@ public struct PlayBadge: View {
     public init(size: CGFloat = 34) { self.size = size }
 
     public var body: some View {
-        Image(systemName: "play.fill")
-            .font(.system(size: size * 0.4))
+        LucideGlyph(.playFilled, size: size * 0.4)
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(.black.opacity(0.55), in: .circle)

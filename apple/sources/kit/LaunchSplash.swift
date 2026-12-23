@@ -123,7 +123,7 @@ public struct LaunchSplash<Glyph: View, Actions: View>: View {
     private var server: some View {
         let name = model.serverName == AppModel.productName ? model.lastServer : model.serverName
         return HStack(spacing: look.serverSpacing) {
-            Image(systemName: model.serverEncrypted ? "lock.fill" : "lock.open.fill").font(.system(size: look.lock))
+            LucideGlyph(model.serverEncrypted ? .lockFilled : .lockOpenFilled, size: look.lock)
                 .foregroundStyle(Color(hex: model.serverEncrypted ? Palette.green : Palette.red))
             Text(name).font(.system(size: look.server)).foregroundStyle(secondary).lineLimit(1)
                 .contentTransition(.opacity)
@@ -184,7 +184,7 @@ public struct LaunchMark: View {
             LaunchSpinner().opacity(spinning ? 1 : 0)
             Circle().fill(amber)
                 .overlay {
-                    Image(systemName: "checkmark").font(.system(size: look.check, weight: .heavy))
+                    LucideGlyph(.check, size: look.check)
                         .foregroundStyle(ground)
                 }
                 .opacity(done ? 1 : 0)

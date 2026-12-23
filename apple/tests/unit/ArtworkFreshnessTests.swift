@@ -36,16 +36,10 @@ final class ArtworkFreshnessTests: XCTestCase {
         XCTAssertNil(unseen)
     }
 
-    func testEveryKindOfItemHasItsPlaceholderAndEachPlaceholderASymbol() {
+    func testEveryKindOfItemHasItsPlaceholderAndEachPlaceholderItsOwnIcon() {
         let kinds: [ItemKind] = [.movie, .show, .season, .episode]
         XCTAssertEqual(kinds.map(PlaceholderKind.init(itemKind:)), [.movie, .show, .show, .show])
         XCTAssertEqual(PlaceholderKind.allCases.count, 11)
-        for kind in PlaceholderKind.allCases {
-            #if canImport(UIKit)
-                XCTAssertNotNil(UIImage(systemName: kind.symbol), kind.symbol)
-            #else
-                XCTAssertNotNil(NSImage(systemSymbolName: kind.symbol, accessibilityDescription: nil), kind.symbol)
-            #endif
-        }
+        XCTAssertEqual(Set(PlaceholderKind.allCases.map(\.icon)).count, 11)
     }
 }

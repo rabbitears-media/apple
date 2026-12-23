@@ -23,10 +23,10 @@ public enum WatchStatus: Equatable, Sendable {
 
 extension WatchStatus {
     /// The corner mark of a tile or row; nil once watched, which has none.
-    public var dotSymbol: String? {
+    public var dotIcon: LucideIcon? {
         switch self {
-        case .unwatched: "circle.fill"
-        case .partial: "circle.lefthalf.filled"
+        case .unwatched: .circleFilled
+        case .partial: .contrastFilledMirrored
         case .watched: nil
         }
     }
@@ -40,7 +40,7 @@ extension WatchStatus {
     }
 
     /// The detail screen's toggle shows the same dot, and a ring once watched.
-    public var buttonSymbol: String { dotSymbol ?? "circle" }
+    public var buttonIcon: LucideIcon { dotIcon ?? .circle }
 
     public var buttonLabel: String { self == .watched ? "Mark as Unwatched" : "Mark as Watched" }
 

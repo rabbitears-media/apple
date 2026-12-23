@@ -26,12 +26,8 @@ extension SkipSeconds {
     public func control(forward: Bool) -> String { "\(forward ? "Forward" : "Back") \(label)" }
 }
 
-/// A skip control's arrow with its amount: SF Symbols' numbered arrow
-/// where one exists, else the amount drawn over the plain arrow.
+/// A skip control's arrow with its amount in seconds drawn at its center.
 public struct SkipGlyph: View {
-    /// The amounts SF Symbols numbers both `gobackward.N` and `goforward.N` for.
-    static let numbered: Set<SkipSeconds> = [._10, ._30, ._60]
-
     let amount: SkipSeconds
     let forward: Bool
     let size: CGFloat
@@ -40,20 +36,11 @@ public struct SkipGlyph: View {
         (self.amount, self.forward, self.size) = (amount, forward, size)
     }
 
-    static func symbol(_ amount: SkipSeconds, forward: Bool) -> (name: String, drawn: String?) {
-        let plain = forward ? "goforward" : "gobackward"
-        return numbered.contains(amount) ? ("\(plain).\(amount.rawValue)", nil) : (plain, "\(amount.rawValue)")
-    }
+    static func icon(forward: Bool) -> LucideIcon { forward ? .rotateCw : .rotateCcw }
 
     public var body: some View {
-        let symbol = Self.symbol(amount, forward: forward)
-        Image(systemName: symbol.name).font(.system(size: size))
-            .overlay {
-                if let drawn = symbol.drawn {
-                    // Sized and placed to match the numbered symbols' digits inside the arrow's circle.
-                    Text(drawn).font(.system(size: size * 0.45, weight: .semibold)).offset(y: size * 0.08)
-                }
-            }
+        LucideGlyph(Self.icon(forward: forward), size: size)
+            .overlay { Text("\(amount.rawValue)").font(.system(size: size * 0.38, weight: .semibold)) }
     }
 }
 

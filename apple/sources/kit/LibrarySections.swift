@@ -6,6 +6,16 @@ import RabbitEarsAPI
 public enum LibrarySection: String, CaseIterable, Codable, Sendable { case movies, tv, music, youtube }
 
 extension LibrarySection {
+    /// The icon every client draws for the section's tab or sidebar row.
+    public var icon: LucideIcon {
+        switch self {
+        case .movies: .film
+        case .tv: .tv
+        case .music: .eighthNote
+        case .youtube: .squarePlay
+        }
+    }
+
     /// The sections to show for the server's library kinds; every section while the kinds are unknown (nil).
     public static func visible(for kinds: [Components.Schemas.LibraryKind]?) -> Set<LibrarySection> {
         guard let kinds else { return Set(allCases) }

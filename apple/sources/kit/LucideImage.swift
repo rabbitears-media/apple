@@ -14,26 +14,60 @@ extension LucideIcon {
 }
 
 extension Image {
-    /// A template image 24 points square: it takes the foreground style as an SF Symbol does, but
-    /// not the font's size, which `lucideSize(_:)` sets.
+    /// A template image 24 points square: it takes the foreground style but not the font's size. A
+    /// menu row's image is drawn at the system's size; elsewhere use `LucideGlyph`.
     public init(lucide icon: LucideIcon) {
         self.init(icon.rawValue, bundle: LucideIcon.bundle)
     }
+}
 
-    /// The icon drawn `size` points square, the size an SF Symbol's font gave it.
-    public func lucideSize(_ size: CGFloat) -> some View {
-        resizable().scaledToFit().frame(width: size, height: size)
+/// A Lucide icon `size` points square, the size a font of that size would draw a glyph at.
+public struct LucideGlyph: View {
+    let icon: LucideIcon
+    let size: CGFloat
+
+    nonisolated public init(_ icon: LucideIcon, size: CGFloat) { (self.icon, self.size) = (icon, size) }
+
+    public var body: some View {
+        Image(lucide: icon).resizable().scaledToFit().frame(width: size, height: size)
     }
 }
 
 extension Label where Title == Text, Icon == Image {
     public init(_ titleKey: LocalizedStringKey, lucide icon: LucideIcon) {
-        self.init { Text(titleKey) } icon: { Image(lucide: icon) }
+        self.init {
+            Text(titleKey)
+        } icon: {
+            Image(lucide: icon)
+        }
     }
 
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, lucide icon: LucideIcon) {
-        self.init { Text(title) } icon: { Image(lucide: icon) }
+        self.init {
+            Text(title)
+        } icon: {
+            Image(lucide: icon)
+        }
+    }
+}
+
+extension Label where Title == Text, Icon == LucideGlyph {
+    public init(_ titleKey: LocalizedStringKey, lucide icon: LucideIcon, size: CGFloat) {
+        self.init {
+            Text(titleKey)
+        } icon: {
+            LucideGlyph(icon, size: size)
+        }
+    }
+
+    @_disfavoredOverload
+    public init<S: StringProtocol>(_ title: S, lucide icon: LucideIcon, size: CGFloat) {
+        self.init {
+            Text(title)
+        } icon: {
+            LucideGlyph(icon, size: size)
+        }
     }
 }
 
@@ -52,9 +86,17 @@ extension Menu where Label == SwiftUI.Label<Text, Image> {
     }
 }
 
-extension ContentUnavailableView where Label == SwiftUI.Label<Text, Image>, Description == EmptyView, Actions == EmptyView {
+extension ContentUnavailableView
+where Label == SwiftUI.Label<Text, LucideGlyph>, Description == EmptyView, Actions == EmptyView {
+    /// The icon is drawn as large as an unavailable-content view's symbol.
     public init(_ titleKey: LocalizedStringKey, lucide icon: LucideIcon) {
-        self.init { SwiftUI.Label(titleKey, lucide: icon) }
+        self.init {
+            SwiftUI.Label {
+                Text(titleKey)
+            } icon: {
+                LucideGlyph(icon, size: 44)
+            }
+        }
     }
 }
 

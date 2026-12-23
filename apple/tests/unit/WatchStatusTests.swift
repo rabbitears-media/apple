@@ -60,15 +60,15 @@ final class WatchStatusTests: XCTestCase {
 
     func testTheDetailButtonShowsAndSetsWhatTheStatusCalls() {
         XCTAssertEqual(
-            [WatchStatus.unwatched, .partial, .watched].map(\.buttonSymbol),
-            ["circle.fill", "circle.lefthalf.filled", "circle"])
+            [WatchStatus.unwatched, .partial, .watched].map(\.buttonIcon),
+            [.circleFilled, .contrastFilledMirrored, .circle])
         XCTAssertEqual(
             [WatchStatus.unwatched, .partial, .watched].map(\.buttonLabel),
             ["Mark as Watched", "Mark as Watched", "Mark as Unwatched"])
         XCTAssertEqual([WatchStatus.unwatched, .partial, .watched].map(\.toggled), [true, true, false])
         XCTAssertEqual(
             [WatchStatus.unwatched, .partial, .watched].map(\.dotLabel), ["Unwatched", "Partly watched", nil])
-        XCTAssertNil(WatchStatus.watched.dotSymbol)
+        XCTAssertNil(WatchStatus.watched.dotIcon)
     }
 
     func testCollectionsAndChannelsFollowTheirCounts() {

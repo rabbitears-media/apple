@@ -13,20 +13,20 @@ public enum PlaceholderKind: String, CaseIterable, Sendable {
         }
     }
 
-    /// The SF Symbol drawn for it.
-    public var symbol: String {
+    /// The icon drawn for it.
+    public var icon: LucideIcon {
         switch self {
-        case .movie: "film"
-        case .show: "tv"
-        case .album: "opticaldisc"
-        case .artist: "music.mic"
-        case .song: "music.note"
-        case .channel: "play.tv"
-        case .video: "play.rectangle"
-        case .playlist: "list.bullet.rectangle"
-        case .station: "antenna.radiowaves.left.and.right"
-        case .collection: "rectangle.stack"
-        case .person: "person.fill"
+        case .movie: .film
+        case .show: .tv
+        case .album: .disc
+        case .artist: .micVocal
+        case .song: .eighthNote
+        case .channel: .tvMinimalPlay
+        case .video: .squarePlay
+        case .playlist: .listMusic
+        case .station: .radio
+        case .collection: .layers
+        case .person: .user
         }
     }
 }

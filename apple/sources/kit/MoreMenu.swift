@@ -145,7 +145,7 @@ public struct MenuFor: Hashable, Sendable {
     }
 }
 
-/// One row of a More or tile menu; every client draws these titles and symbols.
+/// One row of a More or tile menu; every client draws these titles and icons.
 public enum MenuEntry: Hashable, Sendable {
     case play(resume: Bool)
     /// Whether it is watched now; the row marks it the other way.
@@ -186,29 +186,29 @@ public enum MenuEntry: Hashable, Sendable {
         }
     }
 
-    public var symbol: String {
+    public var icon: LucideIcon {
         switch self {
-        case .play: "play.fill"
-        case .markWatched(let watched): watched ? "circle" : "checkmark.circle"
-        case .favorite(let on): on ? "star.slash" : "star"
-        case .startOverProgress, .startOver: "arrow.counterclockwise"
-        case .skipToNext: "forward.end"
-        case .clearProgress: "xmark.circle"
-        case .dismiss: "xmark"
-        case .watchTogether: "person.2"
-        case .download: "arrow.down.circle"
-        case .goToShow: "tv"
-        case .goToSeason: "square.stack"
-        case .goToArtist: "music.mic"
-        case .goToAlbum: "square.stack"
-        case .goToChannel: "play.rectangle"
-        case .addToPlaylist: "text.badge.plus"
-        case .addToStation: "dot.radiowaves.left.and.right"
-        case .share: "person.crop.circle.badge.plus"
-        case .editRules: "slider.horizontal.3"
-        case .rename: "pencil"
-        case .delete: "trash"
-        case .audience: "person.3"
+        case .play: .playFilled
+        case .markWatched(let watched): watched ? .circle : .circleCheck
+        case .favorite(let on): on ? .starOff : .star
+        case .startOverProgress, .startOver: .rotateCcw
+        case .skipToNext: .skipForward
+        case .clearProgress: .circleX
+        case .dismiss: .x
+        case .watchTogether: .users
+        case .download: .circleArrowDown
+        case .goToShow: .tv
+        case .goToSeason: .layers
+        case .goToArtist: .micVocal
+        case .goToAlbum: .disc
+        case .goToChannel: .tvMinimalPlay
+        case .addToPlaylist: .listPlus
+        case .addToStation: .radio
+        case .share: .userPlus
+        case .editRules: .slidersHorizontal
+        case .rename: .pencil
+        case .delete: .trash
+        case .audience: .users
         }
     }
 

@@ -87,6 +87,7 @@ public enum LucideIcon: String, CaseIterable, Sendable {
     case volume2 = "lucide-volume-2"
     case volumeX = "lucide-volume-x"
     case wifiOff = "lucide-wifi-off"
+    // swiftlint:disable:next identifier_name
     case x = "lucide-x"
     case zapFilled = "lucide-zap-filled"
 }
