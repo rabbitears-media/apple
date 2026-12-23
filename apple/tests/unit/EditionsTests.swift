@@ -160,7 +160,7 @@ final class EditionsTests: XCTestCase {
         func file(_ id: UID, audio: [(UID, Bool)]) -> String {
             let tracks = audio.enumerated().map { index, track in
                 #"{"id":"\#(track.0)","streamIndex":\#(index),"kind":"audio","codec":"aac","language":"eng","#
-                    + #""channels":2,"isDefault":\#(track.1),"isForced":false}"#
+                    + #""channels":2,"isDefault":\#(track.1),"forced":false,"isForced":false}"#
             }
             return #"{"id":"\#(id)","itemId":"\#(UID.n(20))","path":"/media/f\#(id).mkv","sizeBytes":1,"#
                 + #""fileModifiedAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","#

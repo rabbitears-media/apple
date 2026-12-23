@@ -163,7 +163,7 @@ enum Fixtures {
         + #""account":\#(adult),"activeProfileId":"\#(UID.n(1))","#
         + #""household":{"id":"\#(UID.n(1))","name":"Avery","adultId":"\#(UID.n(1))","#
         + #""createdAt":"2026-01-01T00:00:00Z","modifiedAt":"2026-01-01T00:00:00Z"},"#
-        + #""profiles":[\#(adult),\#(kid)]}"#
+        + #""profiles":[\#(adult),\#(kid)],"requests":false,"gravatar":false}"#
 
     static let signedIn = #"{"token":"tok-1","me":\#(me)}"#
 

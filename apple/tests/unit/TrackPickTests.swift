@@ -9,7 +9,7 @@ final class TrackPickTests: XCTestCase {
     private func audio(_ id: UID, _ language: String?, isDefault: Bool = false) -> Track {
         Track(
             id: id, streamIndex: 0, kind: .audio, codec: "aac", language: language, isDefault: isDefault,
-            isForced: false)
+            forced: false, isForced: false)
     }
 
     private struct Sub {

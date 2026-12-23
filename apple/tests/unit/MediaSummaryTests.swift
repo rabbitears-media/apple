@@ -12,15 +12,15 @@ final class MediaSummaryTests: XCTestCase {
             + #""modifiedAt":"2026-01-01T00:00:00Z","container":"mkv","durationMs":9960000,"bitrate":38000000,"#
             + #""chapters":[],"tracks":["#
             + #"{"id":"\#(UID.n(1))","streamIndex":0,"kind":"video","codec":"hevc","profile":"Main 10","width":3840,"#
-            + #""height":2160,"hdrFormat":"hdr10","isDefault":true,"isForced":false},"#
+            + #""height":2160,"hdrFormat":"hdr10","isDefault":true,"forced":false,"isForced":false},"#
             + #"{"id":"\#(UID.n(2))","streamIndex":1,"kind":"audio","codec":"truehd","language":"eng","channels":8,"#
-            + #""isDefault":true,"isForced":false},"#
+            + #""isDefault":true,"forced":false,"isForced":false},"#
             + #"{"id":"\#(UID.n(3))","streamIndex":2,"kind":"audio","codec":"aac","language":"eng","channels":2,"#
-            + #""isDefault":false,"isForced":false},"#
+            + #""isDefault":false,"forced":false,"isForced":false},"#
             + #"{"id":"\#(UID.n(4))","streamIndex":3,"kind":"subtitle","codec":"subrip","language":"eng","#
-            + #""isDefault":false,"isForced":true,"subtitleIsText":true},"#
+            + #""isDefault":false,"forced":true,"isForced":true,"subtitleIsText":true},"#
             + #"{"id":"\#(UID.n(5))","streamIndex":4,"kind":"subtitle","codec":"hdmv_pgs_subtitle","language":"eng","#
-            + #""title":"SDH","isDefault":false,"isForced":false,"subtitleIsText":false}]}"#,
+            + #""title":"SDH","isDefault":false,"forced":false,"isForced":false,"subtitleIsText":false}]}"#,
         as: Components.Schemas.MediaFile.self)
 
     /// Clip (70) has a large file (72) of three tracks and two chapters, and
@@ -93,7 +93,7 @@ final class MediaSummaryTests: XCTestCase {
         let tracks = [#""language":"und","channels":2"#, #""channels":6"#, #""language":"""#]
         let json = tracks.enumerated().map { index, extra in
             #"{"id":"\#(UID.n(index))","streamIndex":\#(index),"kind":"audio","codec":"aac","#
-                + #""isDefault":false,"isForced":false,"# + extra + "}"
+                + #""isDefault":false,"forced":false,"isForced":false,"# + extra + "}"
         }
         let file = Fixtures.decode(
             #"{"id":"\#(UID.n(1))","itemId":"\#(UID.n(1))","path":"/m.mkv","sizeBytes":1,"#
@@ -111,8 +111,9 @@ final class MediaSummaryTests: XCTestCase {
             let parts = spec.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
             let title = parts.count > 1 && parts[1] != "forced" ? #","title":"\#(parts[1])""# : ""
             let language = parts[0].isEmpty ? "" : #","language":"\#(parts[0])""#
+            let forced = parts.last == "forced"
             return #"{"id":"\#(UID.n(index))","streamIndex":\#(index),"kind":"subtitle","codec":"subrip""#
-                + language + title + #","isDefault":false,"isForced":\#(parts.last == "forced")}"#
+                + language + title + #","isDefault":false,"forced":\#(forced),"isForced":\#(forced)}"#
         }
         let file = Fixtures.decode(
             #"{"id":"\#(UID.n(1))","itemId":"\#(UID.n(1))","path":"/m.mkv","sizeBytes":1,"#

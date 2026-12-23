@@ -116,14 +116,14 @@ final class DetailStandardTests: XCTestCase {
             let width = width ?? height * 16 / 9
             tracks.append(
                 #"{"id":"\#(UID.n(1))","streamIndex":0,"kind":"video","codec":"hevc","width":\#(width),"#
-                    + #""height":\#(height),"isDefault":true,"isForced":false"#
+                    + #""height":\#(height),"isDefault":true,"forced":false,"isForced":false"#
                     + (hdr.map { #","hdrFormat":"\#($0)""# } ?? "") + "}")
         }
         if !audio.isEmpty { tracks.append(audio) }
         for (index, language) in subtitles.enumerated() {
             tracks.append(
                 #"{"id":"\#(UID.n(10 + index))","streamIndex":\#(10 + index),"kind":"subtitle","codec":"subrip","#
-                    + #""language":"\#(language)","isDefault":false,"isForced":false}"#)
+                    + #""language":"\#(language)","isDefault":false,"forced":false,"isForced":false}"#)
         }
         return MediaSummary(
             Fixtures.decode(
@@ -136,7 +136,8 @@ final class DetailStandardTests: XCTestCase {
 
     private func audio(profile: String? = nil, channels: Int = 6) -> String {
         #"{"id":"\#(UID.n(2))","streamIndex":1,"kind":"audio","codec":"eac3","language":"eng","channels":\#(channels),"#
-            + #""isDefault":true,"isForced":false"# + (profile.map { #","profile":"\#($0)""# } ?? "") + "}"
+            + #""isDefault":true,"forced":false,"isForced":false"#
+            + (profile.map { #","profile":"\#($0)""# } ?? "") + "}"
     }
 
     func testFormatLineNamesResolutionByHeight() {

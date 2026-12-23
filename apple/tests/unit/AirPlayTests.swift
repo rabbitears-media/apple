@@ -72,8 +72,8 @@ final class SubtitleRenditionTests: XCTestCase {
     private func track(_ id: UID, text: Bool?, title: String? = nil, language: String? = "eng") -> Track {
         Track(
             id: id, streamIndex: Int(id.description.suffix(2)) ?? 0, kind: text == nil ? .audio : .subtitle,
-            codec: "subrip", language: language, title: title, isDefault: false, isForced: false,
-            subtitleIsText: text)
+            codec: "subrip", language: language, title: title, isDefault: false, forced: false,
+            isForced: false, subtitleIsText: text)
     }
 
     func testARenditionIsTheTracksPlaceAmongTheFilesTextSubtitles() throws {
