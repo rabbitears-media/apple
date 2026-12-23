@@ -2,6 +2,7 @@
   {
     "date": "2026-12-23",
     "changes": [
+      "Needs Rabbit Ears server 0.58.0 or later.",
       "Preferences is now Settings, with its sidebar in three groups, each page with its own icon: Browsing, Downloads and Playback; Account, Friends, Household and This device; Credits, Troubleshooting and What’s new.",
       "Account starts with your picture and name. Use Gravatar turns your Gravatar picture on or off when your server offers it, and Monogram color picks the color of your initial.",
       "Kids have an Account pane too, where they pick their own color; the color picker is no longer above the sidebar.",
