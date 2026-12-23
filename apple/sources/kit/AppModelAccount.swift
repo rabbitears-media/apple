@@ -22,19 +22,19 @@ extension AppModel {
 
     /// Saves a profile's color, as the server's uppercase hex, its
     /// Autoplay, skip amounts, Home rows and languages, and an adult's Hide
-    /// kids' content; nil keeps what it has, and an empty language blanks it.
+    /// kids' content and Use Gravatar; nil keeps what it has, and an empty language blanks it.
     /// Saved here at once, offline too; one the server refuses is told and undone by catch-up.
     public func savePreferences(
         for profile: Account, color: String?, hideKidsContent: Bool?, autoplay: Bool? = nil,
         skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, homeRows: [HomeRowSetting]? = nil,
-        audioLanguage: String? = nil, subtitleLanguage: String? = nil
+        audioLanguage: String? = nil, subtitleLanguage: String? = nil, useGravatar: Bool? = nil
     ) async throws {
         guard let sync, let acting = serverActiveProfile?.id else { throw AppError.signedOut }
         do {
             try await sync.queue.setProfilePreferences(
                 profile.id, color: color?.uppercased(), hideKidsContent: hideKidsContent, autoplay: autoplay,
                 skipForward: skipForward, skipBack: skipBack, homeRows: homeRows, audioLanguage: audioLanguage,
-                subtitleLanguage: subtitleLanguage, as: acting)
+                subtitleLanguage: subtitleLanguage, useGravatar: useGravatar, as: acting)
         } catch {
             throw AppError.from(error, unauthorized: .signedOut)
         }
@@ -47,8 +47,8 @@ extension AppModel {
         try? await client?.listTrackLanguages().ok.body.json
     }
 
-    /// `me` with each profile's color, Autoplay, skip amounts, languages, Home rows and Hide kids' content as
-    /// the replica holds them, which includes this device's unsent changes;
+    /// `me` with each profile's color, Autoplay, skip amounts, languages, Home rows, Hide kids' content and
+    /// Use Gravatar as the replica holds them, which includes this device's unsent changes;
     /// the rest of a profile is the server's, as pinLocked has no column there.
     func replicaSettings(_ me: Components.Schemas.Me) async -> Components.Schemas.Me {
         let ids = [me.account.id] + me.profiles.map(\.id)
@@ -66,8 +66,8 @@ extension AppModel {
                 return (
                     try SQLRequest<Row>(
                         literal: """
-                            SELECT id, color, hide_kids_content, no_autoplay, skip_forward_seconds, skip_back_seconds,
-                                audio_language, subtitle_language
+                            SELECT id, color, hide_kids_content, no_autoplay, no_gravatar, skip_forward_seconds,
+                                skip_back_seconds, audio_language, subtitle_language
                             FROM account WHERE id IN \(ids)
                             """
                     ).fetchAll(db).map {
@@ -75,6 +75,7 @@ extension AppModel {
                             id: $0["id"] as UID, color: $0["color"] as String?,
                             hide: $0["hide_kids_content"] as Bool? ?? false,
                             stopped: $0["no_autoplay"] as Bool? ?? false,
+                            noGravatar: $0["no_gravatar"] as Bool? ?? false,
                             forward: ($0["skip_forward_seconds"] as Int?).flatMap(SkipSeconds.init),
                             back: ($0["skip_back_seconds"] as Int?).flatMap(SkipSeconds.init),
                             audio: $0["audio_language"] as String?, subtitle: $0["subtitle_language"] as String?
@@ -95,7 +96,12 @@ extension AppModel {
             profile.homeRows = homeRows[profile.id] ?? profile.homeRows
             profile.audioLanguage = row.audio.flatMap { $0.isEmpty ? nil : $0 }
             profile.subtitleLanguage = row.subtitle.flatMap { $0.isEmpty ? nil : $0 }
-            if profile.kind == .adult { profile.hideKidsContent = row.hide }
+            if profile.kind == .adult {
+                profile.hideKidsContent = row.hide
+                profile.useGravatar = !row.noGravatar
+                // Off here at once; on again waits for the server to say where the picture is.
+                if row.noGravatar { profile.avatarUrl = nil }
+            }
         }
         var settled = me
         settle(&settled.account)

@@ -140,6 +140,59 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertEqual(acting, 2, "sent as the kid, whom the server lets set their own")
     }
 
+    func testUseGravatarIsSavedHereAtOnceAndTheProfileWearsIt() async throws {
+        let sync = try await app.synced()
+        let avery = try XCTUnwrap(app.model.profiles.first)
+        try await app.model.choose(avery)
+        XCTAssertNotEqual(app.model.activeProfile?.useGravatar, false)
+        app.offline()
+        try await app.model.savePreferences(for: avery, color: nil, hideKidsContent: nil, useGravatar: false)
+        XCTAssertEqual(app.model.activeProfile?.useGravatar, false)
+        let off: Bool? = try await app.value("SELECT no_gravatar FROM account WHERE id = \(sqlID(1))")
+        XCTAssertEqual(off, true)
+        let touched = try await app.touched()
+        XCTAssertEqual(touched, ["account \(UID.n(1))"])
+
+        try await app.model.savePreferences(for: avery, color: nil, hideKidsContent: nil, useGravatar: true)
+        XCTAssertEqual(app.model.activeProfile?.useGravatar, true)
+
+        app.routes.failure = nil
+        _ = await sync.queue.flush()
+        let bodies = app.sentBodies()
+        XCTAssertEqual(bodies.first?["useGravatar"] as? Bool, false)
+        XCTAssertEqual(bodies.last?["useGravatar"] as? Bool, true)
+        XCTAssertNil(bodies.last?["color"])
+    }
+
+    func testTurningUseGravatarOffDropsTheAvatarAtOnce() async throws {
+        _ = try await app.synced()
+        let avery = try XCTUnwrap(app.model.profiles.first)
+        try await app.model.choose(avery)
+        app.model.me?.account.avatarUrl = "/profiles/1/avatar"
+        app.offline()
+        try await app.model.savePreferences(for: avery, color: nil, hideKidsContent: nil, useGravatar: false)
+        XCTAssertNil(app.model.activeProfile?.avatarUrl)
+    }
+
+    func testAnActiveKidSavesTheirOwnColorAsThemselves() async throws {
+        let sync = try await app.synced()
+        app.routes.routes["POST /profiles/\(UID.n(2))/unlock"] = (.noContent, "")
+        try await app.model.choose(try XCTUnwrap(app.model.profiles.first { $0.id == 2 }), pin: "1234")
+        app.offline()
+        let kid = try XCTUnwrap(app.model.activeProfile)
+        try await app.model.savePreferences(for: kid, color: "#2e5b8a", hideKidsContent: nil)
+        XCTAssertEqual(app.model.activeProfile?.color, "#2E5B8A")
+        let card: String? = try await app.value("SELECT color FROM account_card WHERE id = \(sqlID(2))")
+        XCTAssertEqual(card, "#2E5B8A")
+        let acting: UID? = try await app.value("SELECT profile_id FROM queue.action")
+        XCTAssertEqual(acting, 2)
+
+        app.routes.failure = nil
+        _ = await sync.queue.flush()
+        XCTAssertEqual(app.sentBodies().last?["color"] as? String, "#2E5B8A")
+        XCTAssertNil(app.sentBodies().last?["useGravatar"])
+    }
+
     /// Continue watching is never among them; each kind's place and switch is the profile's.
     func testHomeRowsAreSavedHereAtOnceInTheirOrderAndTheProfileWearsThem() async throws {
         let sync = try await app.synced()
