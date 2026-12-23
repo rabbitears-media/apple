@@ -8,8 +8,9 @@ tick or arrow still shows. The mirrored form flips the icon left to right about
 x=12. Each form is its own image set: lucide-<name>, then -filled and -mirrored.
 
 generate: writes one template image set per listed icon into
-resources/Lucide.xcassets, from lucide-static at the list's version, and the
-LucideIcon enum into sources/kit/LucideIcon.swift.
+resources/Lucide.xcassets, from lucide-static at the list's version, the
+LucideIcon enum into sources/kit/LucideIcon.swift, and that version's license
+into resources/lucide-license.txt, which the open-source list reads.
 check: fails when that output is stale against the list, or when Swift
 anywhere in the repository names a "lucide-" asset the list lacks. --unused
 also fails on a listed icon nothing references."""
@@ -26,6 +27,7 @@ import tempfile
 LIST = Path("resources/lucide-icons.json")
 CATALOG = Path("resources/Lucide.xcassets")
 SWIFT = Path("sources/kit/LucideIcon.swift")
+LICENSE = Path("resources/lucide-license.txt")
 REPO = Path("..")
 PREFIX = "lucide-"
 
@@ -183,8 +185,9 @@ def form_svg(svg, filled, mirrored):
     return svg[: opening.end()] + "\n" + body + "</svg>\n"
 
 
-def generate(svgs, icons):
-    """Writes the catalog and the enum from a directory of lucide-static SVGs."""
+def generate(svgs, icons, license_text):
+    """Writes the catalog, the enum and the license from a directory of lucide-static SVGs."""
+    LICENSE.write_text(license_text)
     if CATALOG.exists():
         shutil.rmtree(CATALOG)
     CATALOG.mkdir(parents=True)
@@ -209,7 +212,8 @@ def fetch_and_generate():
         )
         with tarfile.open(Path(tmp) / f"lucide-static-{version}.tgz") as archive:
             archive.extractall(tmp, filter="data")
-        generate(Path(tmp) / "package" / "icons", icons)
+        package = Path(tmp) / "package"
+        generate(package / "icons", icons, (package / "LICENSE").read_text())
 
 
 def swift_files():
@@ -239,6 +243,8 @@ def stale(icons):
             problems.append(f"{contents} is stale")
     if not SWIFT.is_file() or SWIFT.read_text() != swift_source(icons):
         problems.append(f"{SWIFT} is stale")
+    if not LICENSE.is_file():
+        problems.append(f"{LICENSE} is missing")
     return [f"{p}; run make icons" for p in problems]
 
 

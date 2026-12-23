@@ -129,7 +129,7 @@ class CheckTest(unittest.TestCase):
         cwd = os.getcwd()
         os.chdir(self.stack)
         try:
-            load_script().generate(svgs, ICONS)
+            load_script().generate(svgs, ICONS, "ISC License\n")
         finally:
             os.chdir(cwd)
 
@@ -140,6 +140,15 @@ class CheckTest(unittest.TestCase):
 
     def use(self, swift):
         (self.repo / "ios" / "sources" / "Use.swift").write_text(swift)
+
+    def test_a_missing_license_fails(self):
+        (self.stack / "resources" / "lucide-license.txt").unlink()
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("lucide-license.txt is missing", result.stderr)
+
+    def test_the_license_is_written_beside_the_icons(self):
+        self.assertEqual((self.stack / "resources" / "lucide-license.txt").read_text(), "ISC License\n")
 
     def test_unlisted_asset_name_fails(self):
         self.use('let image = Image("lucide-tv")\n')
