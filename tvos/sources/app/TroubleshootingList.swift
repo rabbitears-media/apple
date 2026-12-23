@@ -1,7 +1,7 @@
 import RabbitEarsKit
 import SwiftUI
 
-/// Preferences → Troubleshooting: this Apple TV's details, a way to send
+/// Settings → Troubleshooting: this Apple TV's details, a way to send
 /// them to the server's admin, and what can be cleared, each confirmed
 /// first. Each detail takes the remote's focus, so a swipe scrolls to the next.
 struct TroubleshootingList: View {

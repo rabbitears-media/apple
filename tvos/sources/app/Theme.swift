@@ -10,6 +10,7 @@ enum Theme {
     static let tabText = Color(hex: 0xD1D1D6)
     static let bar = Color(hex: 0x48484C).opacity(0.7)
     static let card = Color(hex: Palette.card)
+    static let raised = Color(hex: Palette.raised)
     static let amber = Color(hex: Palette.amber)
     static let green = Color(hex: Palette.green)
     static let red = Color(hex: Palette.red)

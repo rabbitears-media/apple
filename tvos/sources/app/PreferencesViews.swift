@@ -2,7 +2,7 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Preferences' top level: a row for each section, with what it is set to, opening its page.
+/// Settings' top level: a card for each group of sections, a row for each section opening its page.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
     @Environment(Browser.self) private var browser
@@ -11,41 +11,37 @@ struct PreferencesView: View {
     @State private var opened = PreferencesSection.browsing
 
     var body: some View {
-        SettingsPage {
-            if let profile = model.activeProfile {
-                Avatar(account: profile, size: 300)
-            }
-            Text("Preferences").font(.system(size: 72, weight: .bold))
-        } rows: {
-            let sections = PreferencesSection.shown(
+        SettingsPage(title: "Settings") {
+            let groups = PreferencesLayout.tvSections(
                 kid: model.activeProfile.map({ $0.kind != .adult }) == true, household: model.householdPage != nil)
-            ForEach(sections, id: \.self) { section in
-                Button {
-                    opened = section
-                    browser.open(.preferencesSection(section))
-                } label: {
-                    HStack(spacing: 16) {
-                        Text(section.title)
-                        Spacer()
-                        if let summary = section == .household
-                            ? model.householdPage?.name
-                            : section.summary(of: model.activeProfile, memory: model.profileMemory)
-                        {
-                            Text(summary).fontWeight(.regular).foregroundStyle(Theme.secondary)
+            ForEach(groups, id: \.self) { group in
+                SettingsCard {
+                    ForEach(group, id: \.self) { section in
+                        Button {
+                            opened = section
+                            browser.open(.preferencesSection(section))
+                        } label: {
+                            SettingsRow {
+                                LucideGlyph(section.deviceIcon, size: 34).foregroundStyle(section.tint)
+                                Text(section.title)
+                                Spacer()
+                                if section == .whatsNew {
+                                    Text(Changelog.version).fontWeight(.regular).foregroundStyle(Theme.secondary)
+                                }
+                                LucideGlyph(.chevronRight, size: 30).foregroundStyle(Theme.secondary)
+                            }
                         }
-                        LucideGlyph(.chevronRight, size: 30).foregroundStyle(Theme.secondary)
+                        .buttonStyle(RowButtonStyle(radius: 22))
+                        .focused($focus, equals: section)
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(TVButtonStyle())
-                .focused($focus, equals: section)
             }
         }
         .defaultFocus($focus, opened)
     }
 }
 
-/// One section of Preferences, with the settings it holds.
+/// One section of Settings, with the settings it holds.
 struct PreferencesSectionView: View {
     @Environment(AppModel.self) private var model
     let section: PreferencesSection
@@ -53,20 +49,22 @@ struct PreferencesSectionView: View {
     @State private var languages: TrackLanguages?
 
     var body: some View {
-        SettingsPage {
-            Text(section.title).font(.system(size: 72, weight: .bold))
-            Text(section.detail).font(.system(size: 28)).foregroundStyle(Theme.secondary)
-        } rows: {
-            switch section {
-            case .browsing: browsing
-            case .playback: playback
-            case .device: thisAppleTV
-            case .household: household
-            case .whatsNew: WhatsNewList()
-            case .troubleshooting: TroubleshootingList()
-            case .downloads, .friends, .account: EmptyView()  // Not on Apple TV.
+        if section == .credits {
+            SettingsCreditsView()
+        } else {
+            SettingsPage(title: section.title) {
+                switch section {
+                case .browsing: browsing
+                case .playback: playback
+                case .account: AccountSettings()
+                case .device: thisAppleTV
+                case .household: household
+                case .whatsNew: WhatsNewList()
+                case .troubleshooting: TroubleshootingList()
+                case .downloads, .friends, .credits: EmptyView()  // Not on Apple TV, or its own page.
+                }
+                if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
             }
-            if let error { Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber) }
         }
     }
 
@@ -268,27 +266,5 @@ struct PreferencesSectionView: View {
             .accessibilityValue(isOn.wrappedValue ? "On" : "Off")
             Text(detail).font(.system(size: 26)).foregroundStyle(Theme.secondary)
         }
-    }
-}
-
-/// As the Settings app lays out its pages: what the page is on the left, its rows on the right.
-private struct SettingsPage<Side: View, Rows: View>: View {
-    @ViewBuilder var side: Side
-    @ViewBuilder var rows: Rows
-
-    var body: some View {
-        HStack(spacing: 80) {
-            VStack(spacing: 32) { side }
-                .multilineTextAlignment(.center)
-                .frame(width: 680)
-            VStack(alignment: .leading, spacing: 20) { rows }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .focusSection()
-        }
-        .padding(Theme.safeArea)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.ground)
-        .ignoresSafeArea()
-        .toolbar(.hidden, for: .navigationBar)
     }
 }

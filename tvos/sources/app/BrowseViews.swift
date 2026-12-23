@@ -299,7 +299,7 @@ struct ShellView: View {
         .onChange(of: browser.tab, initial: true) { sections.built.insert(browser.tab) }
         .confirmationDialog(model.activeProfile?.name ?? "", isPresented: $profileMenu) {
             Button("Switch profile") { Task { await model.switchProfile() } }
-            Button("Preferences") { browser.open(.preferences) }
+            Button("Settings") { browser.open(.preferences) }
             Button("Sign out", role: .destructive) { Task { await model.signOut() } }
         }
         .toolbar(.hidden, for: .navigationBar)
