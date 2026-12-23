@@ -25,7 +25,7 @@ struct UpNextCard: View {
                 Button {
                     Task { await upNext.setAutoplay(!upNext.autoplay, model: app) }
                 } label: {
-                    Label("Autoplay", systemImage: upNext.autoplay ? "checkmark.square.fill" : "square")
+                    Label("Autoplay", lucide: upNext.autoplay ? .squareCheckFilled : .square)
                 }
                 .focused($focus, equals: .autoplay)
                 .accessibilityValue(upNext.autoplay ? "On" : "Off")

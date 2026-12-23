@@ -148,7 +148,7 @@ struct ServerRow: View {
             }
             Spacer(minLength: 0)
             if checked && endpoint.encrypted {
-                Image(systemName: "lock.fill").font(.system(size: 30)).foregroundStyle(Theme.green)
+                LucideGlyph(.lockFilled, size: 30).foregroundStyle(Theme.green)
                     .accessibilityLabel("Encrypted")
             }
         }

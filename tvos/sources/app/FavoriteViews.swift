@@ -24,7 +24,7 @@ struct FavoriteButton: View {
         let on: Bool
 
         var body: some View {
-            let label = Image(systemName: on ? "star.fill" : "star").accessibilityLabel("Favorite")
+            let label = LucideGlyph(on ? .starFilled : .star, size: 30).accessibilityLabel("Favorite")
             if on && !focused { label.foregroundStyle(Theme.amber) } else { label }
         }
     }

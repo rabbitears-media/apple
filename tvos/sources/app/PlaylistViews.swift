@@ -183,7 +183,7 @@ struct PlaylistView: View {
                     }
                 }
                 Button(action: play) {
-                    Label(button.label, systemImage: "play.fill")
+                    Label(button.label, lucide: .playFilled)
                 }
                 .playsOnPlayKey(play)
                 .buttonStyle(TVButtonStyle(primary: true))
@@ -255,7 +255,8 @@ struct PlaylistView: View {
                 HStack(spacing: 24) {
                     Group {
                         if current {
-                            Image(systemName: "play.fill").foregroundStyle(Theme.amber).accessibilityLabel("Current")
+                            LucideGlyph(.playFilled, size: 30).foregroundStyle(Theme.amber)
+                                .accessibilityLabel("Current")
                         } else {
                             Text("\(entry.position + 1)").foregroundStyle(.secondary)
                         }

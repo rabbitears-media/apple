@@ -152,7 +152,7 @@ struct CollectionView: View {
                 Button {
                     play(collection, at: button.index, item: place?.itemId)
                 } label: {
-                    Label(button.label, systemImage: "play.fill")
+                    Label(button.label, lucide: .playFilled)
                 }
                 .playsOnPlayKey { play(collection, at: button.index, item: place?.itemId) }
                 .buttonStyle(TVButtonStyle(primary: true))

@@ -122,7 +122,7 @@ struct EditionMenu: View {
             } label: {
                 HStack(spacing: 16) {
                     Text(cuts.chosen?.name ?? "")
-                    Image(systemName: "chevron.down").font(.system(size: 20, weight: .bold))
+                    LucideGlyph(.chevronDown, size: 20)
                 }
             }
             .buttonStyle(TVButtonStyle())
@@ -143,7 +143,7 @@ struct AudioMenu: View {
                     ForEach(cuts.audioChoices, id: \.id) { Text(media.label($0)).tag(Optional($0.id)) }
                 }
             } label: {
-                Label(cuts.audio.map(media.label) ?? "Audio", systemImage: "speaker.wave.2").lineLimit(1)
+                Label(cuts.audio.map(media.label) ?? "Audio", lucide: .volume2).lineLimit(1)
             }
             .buttonStyle(TVButtonStyle())
             .accessibilityLabel("Audio")
@@ -182,7 +182,7 @@ struct MenuRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 20) {
-                Image(systemName: "checkmark").font(.system(size: 26, weight: .bold)).frame(width: 30)
+                LucideGlyph(.check, size: 26).frame(width: 30)
                     .opacity(selected ? 1 : 0)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.system(size: 30, weight: .bold))

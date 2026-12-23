@@ -260,7 +260,7 @@ struct ShellView: View {
                         if tab == .search { searchField = true } else { restart(tab) }
                     } label: {
                         HStack(spacing: 10) {
-                            if tab == .search { Image(systemName: "magnifyingglass") }
+                            if tab == .search { LucideGlyph(.search, size: 26) }
                             Text(tab.title)
                         }
                     }

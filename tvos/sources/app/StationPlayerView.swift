@@ -204,7 +204,7 @@ struct StationSurface: View {
         HStack(spacing: 20) {
             Button {
             } label: {
-                Label("Pause", systemImage: "pause.fill").labelStyle(.iconOnly)
+                Label("Pause", lucide: .pauseFilled, size: 28).labelStyle(.iconOnly)
             }
             .disabled(true)
             .opacity(0.4)
@@ -220,7 +220,7 @@ struct StationSurface: View {
                 Button {
                     open(.subtitles)
                 } label: {
-                    Label("Subtitles", systemImage: "captions.bubble")
+                    Label("Subtitles", lucide: .captions)
                 }
                 .focused($focus, equals: .subtitles)
             }

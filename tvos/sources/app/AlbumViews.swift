@@ -58,7 +58,7 @@ struct ArtistView: View {
                         Button {
                             play(artist, shuffled: false)
                         } label: {
-                            Label("Play", systemImage: "play.fill")
+                            Label("Play", lucide: .playFilled)
                         }
                         .playsOnPlayKey { play(artist, shuffled: false) }
                         .buttonStyle(TVButtonStyle(primary: true))
@@ -180,7 +180,7 @@ struct AlbumView: View {
                 Button {
                     Task { await player.play(detail.songs, source: album.title) }
                 } label: {
-                    Label("Play", systemImage: "play.fill")
+                    Label("Play", lucide: .playFilled)
                 }
                 .playsOnPlayKey { Task { await player.play(detail.songs, source: album.title) } }
                 .buttonStyle(TVButtonStyle(primary: true))

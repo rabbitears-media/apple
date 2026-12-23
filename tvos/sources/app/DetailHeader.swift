@@ -80,7 +80,8 @@ struct DetailHeader: View {
             }
             .font(.system(size: 30)).foregroundStyle(Theme.secondary).padding(.top, 12)
             if !format.isEmpty {
-                FormatLineView(format).font(.system(size: 28)).foregroundStyle(Theme.secondary).padding(.top, 8)
+                FormatLineView(format, iconSize: 28).font(.system(size: 28)).foregroundStyle(Theme.secondary).padding(
+                    .top, 8)
             }
         }
         .multilineTextAlignment(centered ? .center : .leading)

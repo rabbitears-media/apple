@@ -210,7 +210,7 @@ struct StationNowPlaying: View {
                 Button {
                     Task { await player.stop() }
                 } label: {
-                    Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
+                    Label("Stop", lucide: .squareFilled, size: 28).labelStyle(.iconOnly)
                 }
                 .buttonStyle(PlayerButtonStyle())
                 AirPlayButton()

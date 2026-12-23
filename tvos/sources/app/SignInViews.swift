@@ -146,7 +146,7 @@ struct PasswordView: View {
                     Text("Sign in to \(model.serverName(at: server))").font(.system(size: 80, weight: .bold))
                         .lineLimit(1).padding(.bottom, 12)
                     FormField(label: "Server", trailing: marks.isEmpty ? nil : marks.joined(separator: " · ")) {
-                        Label(server.display, systemImage: server.encrypted ? "lock.fill" : "lock.open.fill")
+                        Label(server.display, lucide: server.encrypted ? .lockFilled : .lockOpenFilled, size: 32)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     FormField(label: "Email") {

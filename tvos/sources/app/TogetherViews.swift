@@ -5,12 +5,12 @@ import SwiftUI
 private struct StatePill: View {
     let text: String
     let color: Color
-    var icon: String?
+    var icon: LucideIcon?
 
     var body: some View {
         HStack(spacing: 14) {
             if let icon {
-                Image(systemName: icon).font(.system(size: 26, weight: .semibold))
+                LucideGlyph(icon, size: 26)
             } else {
                 Circle().fill(color).frame(width: 14, height: 14)
             }
@@ -52,11 +52,11 @@ private struct TogetherButtons: View {
                 Button {
                     Task { await together.join() }
                 } label: {
-                    Label(join, systemImage: "person.2")
+                    Label(join, lucide: .users)
                 }
                 .buttonStyle(TVButtonStyle())
             } else if let label = together.syncLabel {
-                StatePill(text: label, color: Theme.green, icon: "person.2")
+                StatePill(text: label, color: Theme.green, icon: .users)
                 Button("Leave") { Task { await together.leave() } }.buttonStyle(TVButtonStyle())
             }
         }
@@ -73,7 +73,7 @@ private struct TogetherLobby: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
             VStack(alignment: .leading, spacing: 20) {
-                Label(together.lobbyHeading ?? "", systemImage: "person.2")
+                Label(together.lobbyHeading ?? "", lucide: .users, size: 30)
                     .font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.green)
                 HStack(spacing: 16) {
                     ForEach(together.lobbyMembers) { member in
@@ -149,7 +149,7 @@ struct SyncChip: View {
     let text: String
 
     var body: some View {
-        Label(text, systemImage: "person.2")
+        Label(text, lucide: .users, size: 28)
             .font(.system(size: 28, weight: .bold)).foregroundStyle(Theme.green)
             .padding(.horizontal, 22).padding(.vertical, 10)
             .background(Theme.green.opacity(0.18), in: .capsule)

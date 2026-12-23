@@ -187,7 +187,7 @@ struct MenuLabel: View {
         HStack(spacing: 12) {
             Text(key).opacity(0.6)
             Text(value)
-            Image(systemName: "chevron.down").font(.system(size: 20, weight: .bold))
+            LucideGlyph(.chevronDown, size: 20)
         }
     }
 }

@@ -33,7 +33,7 @@ struct PreferencesView: View {
                         {
                             Text(summary).fontWeight(.regular).foregroundStyle(Theme.secondary)
                         }
-                        Image(systemName: "chevron.right").foregroundStyle(Theme.secondary)
+                        LucideGlyph(.chevronRight, size: 30).foregroundStyle(Theme.secondary)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -178,7 +178,7 @@ struct PreferencesSectionView: View {
                     Button {
                         saveHomeRows(profile) { $0.swapAt(index, index - 1) }
                     } label: {
-                        Image(systemName: "chevron.up")
+                        LucideGlyph(.chevronUp, size: 30)
                     }
                     .buttonStyle(TVButtonStyle())
                     .disabled(index == 0)
@@ -186,7 +186,7 @@ struct PreferencesSectionView: View {
                     Button {
                         saveHomeRows(profile) { $0.swapAt(index, index + 1) }
                     } label: {
-                        Image(systemName: "chevron.down")
+                        LucideGlyph(.chevronDown, size: 30)
                     }
                     .buttonStyle(TVButtonStyle())
                     .disabled(index == rows.count - 1)

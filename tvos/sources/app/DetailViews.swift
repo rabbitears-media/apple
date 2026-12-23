@@ -166,7 +166,7 @@ struct PlayableDetail: View {
             }
         }
         Button(action: play) {
-            Label(together.playLabel(inProgress ? "Resume" : "Play"), systemImage: "play.fill")
+            Label(together.playLabel(inProgress ? "Resume" : "Play"), lucide: .playFilled)
         }
         .playsOnPlayKey(play)
         .buttonStyle(TVButtonStyle(primary: true))
@@ -346,7 +346,7 @@ private struct ContainerControls: View {
             Button {
                 browser.play(target, in: catalog)
             } label: {
-                Label(play.label, systemImage: "play.fill")
+                Label(play.label, lucide: .playFilled)
             }
             .playsOnPlayKey { browser.play(target, in: catalog) }
             .buttonStyle(TVButtonStyle(primary: true))

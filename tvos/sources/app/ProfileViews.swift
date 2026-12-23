@@ -65,7 +65,7 @@ struct ProfileFace: View {
                 .overlay(alignment: .bottomTrailing) {
                     if profile.hasPin {
                         Circle().fill(Theme.ground).frame(width: 64, height: 64)
-                            .overlay(Image(systemName: "lock").font(.system(size: 28, weight: .bold)))
+                            .overlay(LucideGlyph(.lockFilled, size: 28))
                             .foregroundStyle(Theme.amber)
                     }
                 }
@@ -113,7 +113,7 @@ struct PinPad: View {
                     Button {
                         entry.deleteBackward()
                     } label: {
-                        Image(systemName: "delete.left")
+                        LucideGlyph(.delete, size: 40)
                     }
                     .accessibilityLabel("Delete")
                 }

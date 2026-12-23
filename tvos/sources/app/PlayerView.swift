@@ -173,7 +173,7 @@ struct PlayerSurface: View {
             Button {
                 open(.subtitles)
             } label: {
-                Label("Subtitles", systemImage: "captions.bubble")
+                Label("Subtitles", lucide: .captions)
             }
             .focused($focus, equals: .subtitles)
             // A Watch Together plays one title for every member.
@@ -181,14 +181,14 @@ struct PlayerSurface: View {
                 Button {
                     playNext(next)
                 } label: {
-                    Label("Next episode", systemImage: "forward.end.fill")
+                    Label("Next episode", lucide: .skipForwardFilled)
                 }
                 .focused($focus, equals: .next)
             } else if together == nil, let next = request.shuffleNext(in: catalog.catalog) {
                 Button {
                     playNext(next)
                 } label: {
-                    Label("Next", systemImage: "forward.end.fill")
+                    Label("Next", lucide: .skipForwardFilled)
                 }
                 .focused($focus, equals: .next)
             }

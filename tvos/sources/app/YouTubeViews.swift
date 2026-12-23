@@ -288,7 +288,7 @@ extension ChannelView {
                 Button {
                     browser.play(video)
                 } label: {
-                    Label(video.positionMs > 0 ? "Resume" : "Play", systemImage: "play.fill")
+                    Label(video.positionMs > 0 ? "Resume" : "Play", lucide: .playFilled)
                 }
                 .playsOnPlayKey { browser.play(video) }
                 .buttonStyle(TVButtonStyle(primary: true))

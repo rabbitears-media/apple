@@ -122,7 +122,7 @@ struct VideoDetailView: View {
         }
         return HStack(spacing: 24) {
             Button(action: play) {
-                Label(together.playLabel(started ? "Resume" : "Play"), systemImage: "play.fill")
+                Label(together.playLabel(started ? "Resume" : "Play"), lucide: .playFilled)
             }
             .playsOnPlayKey(play)
             .buttonStyle(TVButtonStyle(primary: true))

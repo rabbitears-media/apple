@@ -136,7 +136,7 @@ struct Tag: View {
 /// Marks a server reached over plain http wherever its name or address shows.
 struct NotEncryptedTag: View {
     var body: some View {
-        Label("Not encrypted", systemImage: "lock.open.fill").font(.system(size: 24, weight: .bold))
+        Label("Not encrypted", lucide: .lockOpenFilled, size: 24).font(.system(size: 24, weight: .bold))
             .foregroundStyle(Theme.red).padding(.horizontal, 10).padding(.vertical, 2)
             .background(Theme.red.opacity(0.12), in: .rect(cornerRadius: 6)).fixedSize()
     }
@@ -154,7 +154,7 @@ struct StatusRow: View {
             // A row's last view sits at its trailing end, in either layout direction.
             HStack(spacing: 10) {
                 ForEach(marks.reversed(), id: \.self) {
-                    Image(systemName: $0.symbol).font(.system(size: 15, weight: .heavy))
+                    LucideGlyph($0.icon, size: 15)
                         .foregroundStyle(Theme.amber).frame(width: 36, height: 36)
                         .background(.black.opacity(0.6), in: .circle)
                 }
@@ -169,10 +169,8 @@ struct StatusRow: View {
 /// By a smart list's name on its page: rules choose what it holds.
 struct SmartBadge: View {
     var body: some View {
-        Label(StatusMark.smart.label, systemImage: StatusMark.smart.symbol).labelStyle(.iconOnly).font(
-            .system(size: 26, weight: .semibold)
-        )
-        .foregroundStyle(Theme.secondary)
+        Label(StatusMark.smart.label, lucide: StatusMark.smart.icon, size: 26).labelStyle(.iconOnly)
+            .foregroundStyle(Theme.secondary)
     }
 }
 

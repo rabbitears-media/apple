@@ -125,7 +125,7 @@ struct HeroTile: View {
     @ViewBuilder
     private var resume: some View {
         let button = Button(action: resumeNow) {
-            Label("Resume", systemImage: "play.fill")
+            Label("Resume", lucide: .playFilled)
         }
         // Its menu's Resume, and so the Play key, resumes as the button does.
         switch entry {
@@ -259,7 +259,7 @@ struct Tile: View {
                     .overlay(alignment: .topTrailing) { WatchDot(status: status) }
                     .overlay(alignment: .topLeading) {
                         if current {
-                            Image(systemName: "play.fill").font(.system(size: 26, weight: .bold))
+                            LucideGlyph(.playFilled, size: 26)
                                 .foregroundStyle(Theme.amber).padding(16).accessibilityLabel("Current")
                         }
                     }

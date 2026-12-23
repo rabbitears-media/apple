@@ -85,20 +85,20 @@ struct NowPlayingView: View {
             Button {
                 Task { await player.previous() }
             } label: {
-                Label("Previous", systemImage: "backward.end.fill").labelStyle(.iconOnly)
+                Label("Previous", lucide: .skipBackFilled, size: 28).labelStyle(.iconOnly)
             }
             .buttonStyle(ToggleStyle(on: false))
             .focused($focus, equals: .previous)
             Button {
                 Task { await player.next() }
             } label: {
-                Label("Next", systemImage: "forward.end.fill").labelStyle(.iconOnly)
+                Label("Next", lucide: .skipForwardFilled, size: 28).labelStyle(.iconOnly)
             }
             .buttonStyle(ToggleStyle(on: false))
             Button {
                 player.setShuffle(!player.queue.shuffled)
             } label: {
-                Label("Shuffle", systemImage: "shuffle").labelStyle(.iconOnly)
+                Label("Shuffle", lucide: .shuffle, size: 28).labelStyle(.iconOnly)
             }
             .buttonStyle(ToggleStyle(on: player.queue.shuffled))
             .focused($focus, equals: .shuffle)
@@ -107,7 +107,8 @@ struct NowPlayingView: View {
             } label: {
                 Label(
                     player.queue.repeatMode.label,
-                    systemImage: player.queue.repeatMode == .one ? "repeat.1" : "repeat"
+                    lucide: player.queue.repeatMode == .one ? .repeat1 : .repeat,
+                    size: 28
                 )
                 .labelStyle(.iconOnly)
             }
@@ -117,14 +118,14 @@ struct NowPlayingView: View {
             Button {
                 Task { await app.setFavorite(!starred, song.id) }
             } label: {
-                Image(systemName: starred ? "star.fill" : "star").accessibilityLabel("Favorite")
+                LucideGlyph(starred ? .starFilled : .star, size: 28).accessibilityLabel("Favorite")
             }
             .buttonStyle(ToggleStyle(on: starred))
             .accessibilityAddTraits(starred ? .isSelected : [])
             Button {
                 Task { await player.stop() }
             } label: {
-                Label("Stop", systemImage: "stop.fill").labelStyle(.iconOnly)
+                Label("Stop", lucide: .squareFilled, size: 28).labelStyle(.iconOnly)
             }
             .buttonStyle(ToggleStyle(on: false))
             AirPlayButton()
@@ -162,7 +163,7 @@ struct NowPlayingView: View {
                     }
                     .buttonStyle(RowButtonStyle(radius: 12))
                     .contextMenu {
-                        Button("Remove from Up next", systemImage: "minus.circle", role: .destructive) {
+                        Button("Remove from Up next", lucide: .circleMinus, role: .destructive) {
                             player.removeFromUpNext(entry.id)
                         }
                     }

@@ -53,7 +53,7 @@ struct MoreButton: View {
             Button {
                 sheet = .more
             } label: {
-                Image(systemName: "ellipsis").accessibilityLabel("More")
+                LucideGlyph(.ellipsis, size: 30).accessibilityLabel("More")
             }
             .buttonStyle(TVButtonStyle())
             .sheet(item: $sheet, onDismiss: run) { shown in
@@ -309,7 +309,7 @@ struct ShuffleButton: View {
 
     var body: some View {
         if enabled {
-            Button(action: action) { Image(systemName: "shuffle").accessibilityLabel("Shuffle") }
+            Button(action: action) { LucideGlyph(.shuffle, size: 30).accessibilityLabel("Shuffle") }
                 .buttonStyle(TVButtonStyle())
         }
     }
