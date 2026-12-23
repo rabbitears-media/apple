@@ -6,7 +6,7 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// Who's watching and Preferences, drawn offscreen and read back as the text they show.
+/// Who's watching and Settings, drawn offscreen and read back as the text they show.
 @MainActor
 final class ProfileViewsTests: XCTestCase {
     private var transport: RoutingTransport!
@@ -52,7 +52,7 @@ final class ProfileViewsTests: XCTestCase {
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
         for expected in [
-            "Avery", "Browsing", "Playback", "Downloads", "This device", "Household", "Account", "Troubleshooting",
+            "Browsing", "Playback", "Downloads", "This device", "Household", "Account", "Credits", "Troubleshooting",
             "Home", "Next up", "Recently added",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
@@ -73,6 +73,7 @@ final class ProfileViewsTests: XCTestCase {
             (.device, ["Remember profile"]),
             (.household, ["Name", "Rename", "Adults", "Kids", "Robin"]),
             (.account, ["Password…", "PIN…", "Admin", "Delete account…"]),
+            (.credits, ["Credits"]),
             (.whatsNew, ["Nothing here yet."]),
         ]
         for (pane, expected) in panes {
@@ -107,8 +108,8 @@ final class ProfileViewsTests: XCTestCase {
         }
         XCTAssertFalse(text.contains("Done"), "a pane, not a sheet: \(text)")
         func top(_ line: String) throws -> CGFloat { try XCTUnwrap(lines.first { $0.text == line }).center.y }
-        // In the section list, Friends sits between This device and Account.
-        XCTAssertGreaterThan(try top("Account"), try top("This device"))
+        // In the section list, Friends sits after Account and before This device.
+        XCTAssertGreaterThan(try top("This device"), try top("Account"))
         XCTAssertGreaterThan(try top("Cal"), try top("Requests"), "requests first")
         XCTAssertGreaterThan(try top("Bea"), try top("Cal"), "then friends")
     }
@@ -147,19 +148,6 @@ final class ProfileViewsTests: XCTestCase {
         for gone in ["Share a Profile", "offers to share", "Offers Sent"] {
             XCTAssertFalse(friends.contains { $0.contains(gone) }, "\(gone) in \(friends)")
         }
-    }
-
-    func testOnlyWhatAProfileHasIsListed() {
-        XCTAssertEqual(
-            PreferencesSection.shown(kid: false, downloads: true, household: true, friends: true),
-            [.browsing, .playback, .downloads, .device, .household, .friends, .account, .whatsNew, .troubleshooting])
-        XCTAssertEqual(
-            PreferencesSection.shown(kid: false, downloads: false, household: false, friends: false),
-            [.browsing, .playback, .device, .account, .whatsNew, .troubleshooting])
-        XCTAssertEqual(
-            PreferencesSection.shown(kid: true, downloads: true, household: true, friends: true),
-            [.browsing, .playback, .whatsNew, .troubleshooting])
-        XCTAssertEqual(PreferencesSection.device.title, "This device")
     }
 
     func testAVisitingAdultWhoIsNotAnAdminMayLeaveButSetsNoPinHere() async throws {
@@ -244,7 +232,7 @@ final class ProfileViewsTests: XCTestCase {
         XCTAssertEqual(browser.path, [.preferences])
     }
 
-    func testTheAppMenusPreferencesOpenInTheMainWindow() async throws {
+    func testTheAppMenusSettingsOpenInTheMainWindow() async throws {
         try await model.choose(model.profiles[0])
         let app = MainWindowState()
         // Asked for with the window closed, as Cmd-, does before it opens the window.
@@ -335,7 +323,7 @@ final class ProfileViewsTests: XCTestCase {
     private func settle() async throws { try await Task.sleep(for: .seconds(1)) }
 }
 
-/// Friends' sheets, drawn as Preferences' panes are.
+/// Friends' sheets, drawn as Settings' panes are.
 @MainActor
 extension ProfileViewsTests {
     func testSharingAProfileAsksForAnAdultInTheOtherHousehold() async throws {
@@ -346,21 +334,33 @@ extension ProfileViewsTests {
     }
 }
 
-/// A kid’s Preferences, drawn as an adult’s are.
+/// A kid’s Settings, drawn as an adult’s are.
 @MainActor
 extension ProfileViewsTests {
-    func testAKidsPreferencesAreBrowsingPlaybackWhatsNewAndTroubleshooting() async throws {
+    func testAKidsSettingsAreTheirOwnAccountAndNoAdultOnes() async throws {
         try await model.choose(model.profiles[1], pin: "1234")
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
-        for expected in ["Robin", "Browsing", "Playback", "Troubleshooting", "Home", "Next up"] {
+        for expected in [
+            "Browsing", "Downloads", "Playback", "Account", "Credits", "Troubleshooting", "Home", "Next up",
+        ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
         XCTAssertTrue(text.contains { $0.hasPrefix("What") }, "What’s new: \(text)")
-        let adultOnly = ["Downloads", "This device", "Account"]
-        for gone in adultOnly + ["Hide kids’ content"] { XCTAssertFalse(text.contains(gone), "\(gone) in \(text)") }
+        for gone in ["This device", "Hide kids’ content"] { XCTAssertFalse(text.contains(gone), "\(gone) in \(text)") }
         XCTAssertFalse(
             text.contains { $0.contains("Friend") || $0.contains("request") || $0.contains("Household") }, "\(text)")
+    }
+
+    func testAKidsAccountIsTheirAvatarAndMonogramColorAlone() async throws {
+        try await model.choose(model.profiles[1], pin: "1234")
+        try await show(PreferencesView(pane: .account), height: 900)
+        let text = try await everything()
+        XCTAssertTrue(text.contains("Robin"), "\(text)")
+        XCTAssertTrue(text.contains("Monogram color"), "\(text)")
+        for gone in ["Password…", "Delete account…", "Use Gravatar"] {
+            XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
+        }
     }
 
     func testAKidsTroubleshootingHasItsDetailsButNoneOfTheClears() async throws {

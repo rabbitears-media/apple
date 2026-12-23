@@ -17,7 +17,7 @@ final class MainWindowState {
     /// The music player's output, so the volume slider reaches it.
     private(set) var audio: AVAudioOutput?
     private(set) var musicProfile: UID?
-    /// Preferences asked for from the app menu, taken by the main window once it shows.
+    /// Settings asked for from the app menu, taken by the main window once it shows.
     var preferencesRequested = false
 
     func keep(_ music: MusicPlayer, _ audio: AVAudioOutput, for profile: UID) {
@@ -39,7 +39,7 @@ extension AppModel {
     var offersPreferences: Bool { phase == .browsing }
 }
 
-/// Preferences… in the app menu, where Settings… would be, opening the main window if it is closed.
+/// Settings… in the app menu, opening the main window if it is closed.
 /// A player over the window holds it, as it holds the window's other navigation.
 struct PreferencesCommands: Commands {
     let model: AppModel
@@ -49,7 +49,7 @@ struct PreferencesCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
-            Button("Preferences…") {
+            Button("Settings…") {
                 app.preferencesRequested = true
                 openWindow(id: "main")
             }

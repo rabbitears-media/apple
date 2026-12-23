@@ -9,7 +9,7 @@ struct ProfileMenu: View {
     var body: some View {
         Menu {
             Button("Switch profile") { Task { await model.switchProfile() } }
-            if model.offersPreferences { Button("Preferences…") { browser.openPreferences() } }
+            if model.offersPreferences { Button("Settings…") { browser.openPreferences() } }
             Divider()
             Button("Sign out") { Task { await model.signOut() } }
         } label: {
@@ -26,19 +26,7 @@ struct ProfileMenu: View {
     }
 }
 
-extension PreferencesSection {
-    /// Preferences' sections, listed beside the pane: a kid's Browsing, Playback, What's new and Troubleshooting
-    /// alone. Downloads only where this Mac downloads, Household only for an adult, Friends only once the server
-    /// offers them.
-    static func shown(kid: Bool, downloads: Bool, household: Bool, friends: Bool) -> [PreferencesSection] {
-        guard !kid else { return [.browsing, .playback, .whatsNew, .troubleshooting] }
-        return allCases.filter {
-            ($0 != .downloads || downloads) && ($0 != .household || household) && ($0 != .friends || friends)
-        }
-    }
-}
-
-/// The active profile's preferences, a page of the main window: each saved as
+/// The active profile's settings, a page of the main window: each saved as
 /// it is changed, with what an adult manages of their own account, and their friends.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
@@ -67,7 +55,7 @@ struct PreferencesView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .pageTitle("Preferences")
+        .pageTitle("Settings")
         .sheet(isPresented: $settingPin) { if let profile = model.activeProfile { PinSheet(member: profile) } }
         .sheet(isPresented: $changingPassword) { ChangePasswordView() }
         .sheet(isPresented: $deleting) { DeleteAccountView() }
@@ -85,53 +73,6 @@ struct PreferencesView: View {
         }
     }
 
-    /// The profile, its color, and the sections to pick from.
-    private func sections(_ profile: Account) -> some View {
-        let received = friends?.waiting ?? 0
-        let offers = friends?.householdOffers.count ?? 0
-        let panes = PreferencesSection.shown(
-            kid: profile.kind != .adult, downloads: model.downloads != nil, household: model.householdPage != nil,
-            friends: friends?.offered == true)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Avatar(account: profile, size: 36)
-                Text(profile.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-            }
-            .accessibilityElement(children: .combine)
-            // A Gravatar picture covers the color, so it is not offered; nor to a kid, who cannot set it.
-            if profile.avatarUrl == nil, profile.kind == .adult {
-                ColorSwatches(selection: Binding(get: { profile.color }, set: { save(profile, color: $0) }))
-            }
-            List(selection: $pane) {
-                ForEach(panes, id: \.self) { pane in
-                    HStack {
-                        Text(pane.title)
-                        Spacer()
-                        let count = pane == .friends ? received : pane == .household ? offers : 0
-                        if count > 0 {
-                            Text("\(count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.red, in: .capsule)
-                        }
-                        if pane == .whatsNew { Text(Changelog.version).foregroundStyle(Theme.secondary) }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        pane == .friends && received > 0
-                            ? "Friends, \(received) waiting"
-                            : pane == .household && offers > 0
-                                ? "Household, \(offers) waiting"
-                                : pane == .whatsNew ? "\(pane.title), \(Changelog.version)" : pane.title
-                    )
-                    .tag(pane)
-                }
-            }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
-            .accessibilityLabel("Preferences sections")
-        }
-        .padding(EdgeInsets(top: 20, leading: 10, bottom: 12, trailing: 10))
-    }
-
     /// The pane picked. Home's rows and the friends list fill its height; the rest scroll.
     @ViewBuilder
     private func detail(_ profile: Account) -> some View {
@@ -139,6 +80,7 @@ struct PreferencesView: View {
         case .browsing: browsing(profile)
         case .friends:
             if let friends, friends.offered { FriendsView(model: friends).needsServer(.friends) }
+        case .credits: CreditsPane()
         default:
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -235,18 +177,53 @@ struct PreferencesView: View {
         }
     }
 
-    /// The account's buttons, one per row, the destructive ones below a divider.
+    /// The avatar card; an adult's account buttons below it, one per row, the destructive ones below a divider.
     @ViewBuilder
     private func account(_ profile: Account) -> some View {
-        let admin = profile.isAdmin ? model.endpoint?.resolve("/admin/") : nil
-        let rows = PreferencesLayout.account(ownPin: model.setsOwnPin, admin: admin != nil, visiting: model.visiting)
-            .flatMap { $0 }
-        Group {
-            ForEach(rows.filter { !$0.isDestructive }, id: \.self) { accountRow($0, admin: admin) }
+        avatarCard(profile)
+        if profile.kind == .adult {
+            let admin = profile.isAdmin ? model.endpoint?.resolve("/admin/") : nil
+            let rows = PreferencesLayout.account(
+                ownPin: model.setsOwnPin, admin: admin != nil, visiting: model.visiting
+            ).flatMap { $0 }
             Divider()
-            ForEach(rows.filter(\.isDestructive), id: \.self) { accountRow($0, admin: admin) }
+            Group {
+                ForEach(rows.filter { !$0.isDestructive }, id: \.self) { accountRow($0, admin: admin) }
+                Divider()
+                ForEach(rows.filter(\.isDestructive), id: \.self) { accountRow($0, admin: admin) }
+            }
+            .buttonStyle(SecondaryButtonStyle())
         }
-        .buttonStyle(SecondaryButtonStyle())
+    }
+
+    @ViewBuilder
+    private func avatarCard(_ profile: Account) -> some View {
+        if let avatar = model.avatarSettings {
+            HStack(spacing: 14) {
+                Avatar(account: profile, size: 64)
+                Text(profile.name).font(.system(size: 17, weight: .semibold)).lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+            if avatar.offersGravatar {
+                SettingRow(title: "Use Gravatar") {
+                    Toggle(
+                        "Use Gravatar",
+                        isOn: Binding(
+                            get: { avatar.usesGravatar }, set: { on in attempt { try await model.setUseGravatar(on) } })
+                    )
+                    .toggleStyle(.switch)
+                }
+            }
+            if avatar.showsColors {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Monogram color").font(.system(size: 13, weight: .semibold))
+                    ColorSwatches(
+                        selection: Binding(
+                            get: { profile.color },
+                            set: { hex in if let hex { attempt { try await model.setMonogramColor(hex) } } }))
+                }
+            }
+        }
     }
 
     /// Admin opens the server's admin in the browser; the rest open a sheet or confirm first.
@@ -302,6 +279,17 @@ struct PreferencesView: View {
         }
     }
 
+    private func attempt(_ work: @escaping @MainActor () async throws -> Void) {
+        Task {
+            do {
+                try await work()
+                error = nil
+            } catch {
+                self.error = AppError.from(error).localizedDescription
+            }
+        }
+    }
+
     private func saveHomeRows(_ profile: Account, _ change: @escaping (inout [HomeRowSetting]) -> Void) {
         Task {
             do {
@@ -314,14 +302,14 @@ struct PreferencesView: View {
     }
 
     private func save(
-        _ profile: Account, color: String? = nil, hideKidsContent: Bool? = nil, autoplay: Bool? = nil,
+        _ profile: Account, hideKidsContent: Bool? = nil, autoplay: Bool? = nil,
         skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, audioLanguage: String? = nil,
         subtitleLanguage: String? = nil
     ) {
         Task {
             do {
                 try await model.savePreferences(
-                    for: profile, color: color, hideKidsContent: hideKidsContent, autoplay: autoplay,
+                    for: profile, color: nil, hideKidsContent: hideKidsContent, autoplay: autoplay,
                     skipForward: skipForward, skipBack: skipBack, audioLanguage: audioLanguage,
                     subtitleLanguage: subtitleLanguage)
                 error = nil
@@ -332,13 +320,60 @@ struct PreferencesView: View {
     }
 }
 
+extension PreferencesView {
+    /// The sections to pick from, a rule between groups.
+    private func sections(_ profile: Account) -> some View {
+        let groups = PreferencesLayout.sections(
+            kid: profile.kind != .adult, downloads: model.downloads != nil, household: model.householdPage != nil,
+            friends: friends?.offered == true)
+        return List(selection: $pane) {
+            ForEach(groups.indices, id: \.self) { index in
+                if index > 0 { Divider().selectionDisabled().listRowSeparator(.hidden) }
+                ForEach(groups[index], id: \.self) { sectionRow($0) }
+            }
+        }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .accessibilityLabel("Settings sections")
+        .padding(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
+    }
+
+    private func sectionRow(_ section: PreferencesSection) -> some View {
+        let received = friends?.waiting ?? 0
+        let offers = friends?.householdOffers.count ?? 0
+        let count = section == .friends ? received : section == .household ? offers : 0
+        return HStack {
+            Label {
+                Text(section.title)
+            } icon: {
+                LucideGlyph(section.icon, size: 16).foregroundStyle(section.tint)
+            }
+            Spacer()
+            if count > 0 {
+                Text("\(count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.red, in: .capsule)
+            }
+            if section == .whatsNew { Text(Changelog.version).foregroundStyle(Theme.secondary) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            section == .friends && received > 0
+                ? "Friends, \(received) waiting"
+                : section == .household && offers > 0
+                    ? "Household, \(offers) waiting"
+                    : section == .whatsNew ? "\(section.title), \(Changelog.version)" : section.title
+        )
+        .tag(section)
+    }
+}
+
 struct ColorSwatches: View {
     @Binding var selection: String?
 
     var body: some View {
-        // Four to a row, to fit the section list's width.
         LazyVGrid(
-            columns: Array(repeating: GridItem(.fixed(26), spacing: 12), count: 4), alignment: .leading, spacing: 12
+            columns: Array(repeating: GridItem(.fixed(26), spacing: 12), count: ProfilePalette.colors.count),
+            alignment: .leading, spacing: 12
         ) {
             ForEach(ProfilePalette.colors, id: \.self) { hex in
                 let picked = selection?.uppercased() == hex
@@ -355,6 +390,6 @@ struct ColorSwatches: View {
         }
         .padding(3)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Color")
+        .accessibilityLabel("Monogram color")
     }
 }
