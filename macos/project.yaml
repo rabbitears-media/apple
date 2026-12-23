@@ -88,8 +88,23 @@ targets:
       - package: GRDB
         product: GRDB-dynamic
         embed: true
+    # The open-source list Credits shows, written into the bundle from the packages this build resolved.
+    # It reads package checkouts outside the project, which the script sandbox refuses.
+    postBuildScripts:
+      - name: Open-source licenses
+        script: >-
+          exec python3 "$SRCROOT/../apple/scripts/open-source.py"
+          --project "$PROJECT_FILE_PATH" --build-dir "$BUILD_DIR"
+          --out "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/open-source.json"
+        inputFiles:
+          - $(PROJECT_FILE_PATH)/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          - $(SRCROOT)/../apple/scripts/open-source.py
+          - $(SRCROOT)/../apple/resources/lucide-license.txt
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/open-source.json
     settings:
       base:
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         PRODUCT_BUNDLE_IDENTIFIER: enterprises.legitimate.rabbit-ears$(BUNDLE_ID_SUFFIX)
         PRODUCT_NAME: Rabbit Ears$(APP_NAME_SUFFIX)
         GENERATE_INFOPLIST_FILE: YES

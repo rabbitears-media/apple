@@ -16,6 +16,7 @@ deps: ## Install tooling and generate the Xcode project
 	brew list --formula xcodegen >/dev/null 2>&1 || brew install xcodegen
 	brew list --formula swiftlint >/dev/null 2>&1 || brew install swiftlint
 	../apple/scripts/grdb-source.sh
+	../apple/scripts/license-plist.sh
 	$(MAKE) --no-print-directory generate
 
 build: ## Unsigned Release compile check

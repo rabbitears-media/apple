@@ -107,8 +107,23 @@ targets:
       # Xcode embeds the package's binary framework itself.
       - package: GoogleCast
         product: GoogleCastDynamic
+    # The open-source list Credits shows, written into the bundle from the packages this build resolved.
+    # It reads package checkouts outside the project, which the script sandbox refuses.
+    postBuildScripts:
+      - name: Open-source licenses
+        script: >-
+          exec python3 "$SRCROOT/../apple/scripts/open-source.py"
+          --project "$PROJECT_FILE_PATH" --build-dir "$BUILD_DIR"
+          --out "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/open-source.json"
+        inputFiles:
+          - $(PROJECT_FILE_PATH)/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          - $(SRCROOT)/../apple/scripts/open-source.py
+          - $(SRCROOT)/../apple/resources/lucide-license.txt
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/open-source.json
     settings:
       base:
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         # One bundle ID for the iOS, Apple TV and macOS apps: App Store
         # Connect then holds them as one app.
         PRODUCT_BUNDLE_IDENTIFIER: enterprises.legitimate.rabbit-ears
