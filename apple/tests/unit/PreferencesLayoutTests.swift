@@ -25,12 +25,12 @@ final class PreferencesLayoutTests: XCTestCase {
             ])
     }
 
-    func testAKidHasAccountAloneInTheMiddleAndDownloadsWhereThereAreSome() {
+    func testAKidHasNoDownloadsAndAccountAloneInTheMiddle() {
         for offered in [true, false] {
             XCTAssertEqual(
                 PreferencesLayout.sections(kid: true, downloads: offered, household: offered, friends: offered),
                 [
-                    [.browsing] + (offered ? [.downloads] : []) + [.playback], [.account],
+                    [.browsing, .playback], [.account],
                     [.credits, .troubleshooting, .whatsNew],
                 ])
         }

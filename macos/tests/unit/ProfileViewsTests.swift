@@ -342,12 +342,14 @@ extension ProfileViewsTests {
         try await show(PreferencesView(), height: 900)
         let text = try await shown().map(\.text)
         for expected in [
-            "Browsing", "Downloads", "Playback", "Account", "Credits", "Troubleshooting", "Home", "Next up",
+            "Browsing", "Playback", "Account", "Credits", "Troubleshooting", "Home", "Next up",
         ] {
             XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
         }
         XCTAssertTrue(text.contains { $0.hasPrefix("What") }, "What’s new: \(text)")
-        for gone in ["This device", "Hide kids’ content"] { XCTAssertFalse(text.contains(gone), "\(gone) in \(text)") }
+        for gone in ["Downloads", "This device", "Hide kids’ content"] {
+            XCTAssertFalse(text.contains(gone), "\(gone) in \(text)")
+        }
         XCTAssertFalse(
             text.contains { $0.contains("Friend") || $0.contains("request") || $0.contains("Household") }, "\(text)")
     }

@@ -19,10 +19,11 @@ public enum AccountRow: Sendable {
 /// What of Settings a profile sees, in the groups the pages draw, with no group empty.
 public enum PreferencesLayout {
     /// The list on an iPhone, iPad or Mac: `downloads` where this device downloads, `household` for an adult
-    /// with one to show, `friends` where Friends is offered. A kid has Account alone in the middle group.
+    /// with one to show, `friends` where Friends is offered. A kid has no Downloads and Account alone in the
+    /// middle group.
     public static func sections(kid: Bool, downloads: Bool, household: Bool, friends: Bool) -> [[PreferencesSection]] {
         [
-            [.browsing] + (downloads ? [.downloads] : []) + [.playback],
+            [.browsing] + (downloads && !kid ? [.downloads] : []) + [.playback],
             kid
                 ? [.account]
                 : [.account] + (friends ? [.friends] : []) + (household ? [.household] : []) + [.device],
