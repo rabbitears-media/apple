@@ -60,7 +60,7 @@ SWIFT_PATHS = sources tests scripts/export-screenshots.swift scripts/open-enums.
 
 lint: drift ## SwiftLint and ShellCheck in checking mode, API package drift, stale API filter entries and Lucide icons
 	scripts/check-api-filter.sh
-	python3 scripts/lucide-icons.py check
+	python3 scripts/lucide-icons.py check --unused
 	$(SWIFTLINT)
 	shellcheck scripts/*.sh ../scripts/*.sh
 
