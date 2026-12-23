@@ -23,7 +23,7 @@ struct PlaylistShareSheet: View {
                             set: { await model.set(household, to: $0) },
                             icon: {
                                 Circle().fill(Theme.raised).frame(width: 36, height: 36)
-                                    .overlay { Image(systemName: "house").foregroundStyle(Theme.primary) }
+                                    .overlay { LucideGlyph(.house, size: 17).foregroundStyle(Theme.primary) }
                             }
                         )
                     }

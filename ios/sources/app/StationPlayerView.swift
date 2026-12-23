@@ -94,7 +94,7 @@ struct StationSurface: View {
                 ZStack {
                     let seconds = output.player.currentTime().seconds
                     if let cast = model.output as? CastOutput {
-                        AirPlayNotice(name: cast.receiver.name, icon: "tv")
+                        AirPlayNotice(name: cast.receiver.name, icon: .tv)
                     } else if output.isExternal {
                         AirPlayNotice(name: capabilities.airPlayName)
                     }
@@ -179,7 +179,7 @@ struct StationSurface: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            PlayerButton(icon: "chevron.left", label: "Back", action: leave)
+            PlayerButton(icon: .chevronLeft, label: "Back", action: leave)
             VStack(alignment: .leading, spacing: 2) {
                 Text(tuner.station.name).font(.system(size: 18, weight: .bold)).lineLimit(1)
                 if !tuner.offAir, let line = StationText.lines(tuner.station.onAir, kind: tuner.station.kind).first {
@@ -189,7 +189,7 @@ struct StationSurface: View {
             }
             Spacer(minLength: 0)
             if pip.controller != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
+                PlayerButton(icon: .pictureInPicture2, label: "Picture in picture") { pip.start() }
             }
             RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
             CastButton()
@@ -211,7 +211,7 @@ struct StationSurface: View {
                 HStack(spacing: 4) {
                     Spacer()
                     if !model.live {
-                        PlayerButton(icon: "captions.bubble", label: "Subtitles") { toggle(.subtitles) }
+                        PlayerButton(icon: .captions, label: "Subtitles") { toggle(.subtitles) }
                             .overlay(alignment: .bottomTrailing) {
                                 if popup == .subtitles {
                                     SubtitlesPopup(model: model, offersTracks: true) { popup = nil }

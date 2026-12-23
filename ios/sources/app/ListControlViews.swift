@@ -48,14 +48,14 @@ private struct PhoneControls: View {
                 Button {
                     sorting = true
                 } label: {
-                    RoundIcon(systemName: "arrow.up.arrow.down")
+                    RoundIcon(icon: .arrowUpDown)
                 }
                 .accessibilityLabel("Sort: \(app.sort(spec.list).title)")
             }
             Button {
                 filtering = true
             } label: {
-                RoundIcon(systemName: "line.3.horizontal.decrease")
+                RoundIcon(icon: .listFilter)
                     .overlay(alignment: .topTrailing) { if on > 0 { CountBadge(count: on).offset(x: 2, y: -2) } }
             }
             .accessibilityLabel("Filter")
@@ -68,10 +68,10 @@ private struct PhoneControls: View {
 }
 
 private struct RoundIcon: View {
-    let systemName: String
+    let icon: LucideIcon
 
     var body: some View {
-        Image(systemName: systemName).font(.system(size: 17, weight: .semibold))
+        LucideGlyph(icon, size: 17)
             .frame(width: 44, height: 44).background(.white.opacity(0.08), in: .circle).contentShape(.circle)
     }
 }
@@ -104,8 +104,8 @@ struct CheckTag<Label: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: on ? "checkmark.square.fill" : "square")
-                .foregroundStyle(on ? Theme.ground : Theme.secondary, on ? Theme.amber : Theme.secondary)
+            LucideGlyph(on ? .squareCheckFilled : .square, size: 15)
+                .foregroundStyle(on ? Theme.amber : Theme.secondary)
             label
         }
         .font(.system(size: 15, weight: .medium))
@@ -152,7 +152,7 @@ private struct FilterSheet: View {
                                 Spacer()
                                 Text(spec.choices.first { $0.id == filters.wrappedValue.pick }?.name ?? "Any")
                                     .foregroundStyle(Theme.secondary)
-                                Image(systemName: "chevron.right").foregroundStyle(Theme.secondary)
+                                LucideGlyph(.chevronRight, size: 16).foregroundStyle(Theme.secondary)
                             }
                             .font(.system(size: 16)).frame(minHeight: 46).contentShape(.rect)
                         }
@@ -166,7 +166,7 @@ private struct FilterSheet: View {
                                 Text(ListFor.title)
                                 Spacer()
                                 Text(ListFor.name(filters.wrappedValue.audience)).foregroundStyle(Theme.secondary)
-                                Image(systemName: "chevron.right").foregroundStyle(Theme.secondary)
+                                LucideGlyph(.chevronRight, size: 16).foregroundStyle(Theme.secondary)
                             }
                             .font(.system(size: 16)).frame(minHeight: 46).contentShape(.rect)
                         }
@@ -218,7 +218,7 @@ private struct ChoiceList: View {
             HStack {
                 Text(name).foregroundStyle(Theme.primary)
                 Spacer()
-                if selection == id { Image(systemName: "checkmark").foregroundStyle(Theme.amber) }
+                if selection == id { LucideGlyph(.check, size: 17).foregroundStyle(Theme.amber) }
             }
             .contentShape(.rect)
         }
@@ -245,7 +245,7 @@ private struct SortSheet: View {
                         Text(option.title).foregroundStyle(Theme.primary)
                         Spacer()
                         if selected {
-                            Image(systemName: ascending ? "arrow.up" : "arrow.down").foregroundStyle(Theme.amber)
+                            LucideGlyph(ascending ? .arrowUp : .arrowDown, size: 17).foregroundStyle(Theme.amber)
                         }
                     }
                     .contentShape(.rect)
@@ -304,7 +304,7 @@ private struct InlineFilters: View {
             } label: {
                 CheckTag(on: name != nil) {
                     Text(pick.label(name))
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                    LucideGlyph(.chevronDown, size: 11)
                 }
             }
             .buttonStyle(.plain)
@@ -323,9 +323,9 @@ private struct InlineFilters: View {
                 Toggle("Reverse order", isOn: app.reversedBinding(spec.list))
             } label: {
                 if label {
-                    Label("Sort: \(sort.wrappedValue.title)", systemImage: "arrow.up.arrow.down").fixedSize()
+                    Label("Sort: \(sort.wrappedValue.title)", lucide: .arrowUpDown).fixedSize()
                 } else {
-                    Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
+                    Image(lucide: .arrowUpDown).frame(width: 44, height: 44)
                 }
             }
             .accessibilityLabel("Sort: \(sort.wrappedValue.title)")
@@ -362,7 +362,7 @@ private struct FilterMenu: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "line.3.horizontal.decrease")
+                LucideGlyph(.listFilter, size: 17)
                 Text("Filter")
                 if !filters.wrappedValue.isEmpty { CountBadge(count: filters.wrappedValue.count) }
             }

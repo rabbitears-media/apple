@@ -53,7 +53,7 @@ struct PinDialog: View {
                 Button {
                     entry.deleteBackward()
                 } label: {
-                    Image(systemName: "delete.left").font(.system(size: 22)).frame(width: 72, height: 64)
+                    LucideGlyph(.delete, size: 22).frame(width: 72, height: 64)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete")

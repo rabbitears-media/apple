@@ -41,7 +41,7 @@ struct StationMiniPlayer: View {
             Button {
                 Task { await player.stop() }
             } label: {
-                Image(systemName: "stop.fill").font(.system(size: 20)).frame(width: 44, height: 44)
+                LucideGlyph(.squareFilled, size: 20).frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
@@ -91,7 +91,7 @@ struct StationNowPlaying: View {
                     Button {
                         showingUpNext = true
                     } label: {
-                        Label("Up next", systemImage: "list.bullet.indent").font(.system(size: 15, weight: .semibold))
+                        Label("Up next", lucide: .listEnd, size: 15).font(.system(size: 15, weight: .semibold))
                             .padding(.horizontal, 18).frame(height: 44).background(.white.opacity(0.12), in: .capsule)
                     }
                     .buttonStyle(.plain)
@@ -111,7 +111,7 @@ struct StationNowPlaying: View {
             Button {
                 dismiss()
             } label: {
-                Image(systemName: "chevron.down").font(.system(size: 18, weight: .semibold))
+                LucideGlyph(.chevronDown, size: 18)
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Close")
@@ -144,7 +144,7 @@ struct StationNowPlaying: View {
         Button {
             Task { await player.stop() }
         } label: {
-            Image(systemName: "stop.fill").font(.system(size: 28)).foregroundStyle(Theme.ground)
+            LucideGlyph(.squareFilled, size: 28).foregroundStyle(Theme.ground)
                 .frame(width: 72, height: 72).background(Theme.amber, in: .circle)
         }
         .buttonStyle(.plain)

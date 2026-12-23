@@ -25,7 +25,7 @@ struct StationView: View {
                 }
                 .listStyle(.plain).scrollContentBackground(.hidden)
             } else if failed {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -72,14 +72,14 @@ struct StationView: View {
                 Button {
                     browser.tune(station, music: services.player, app: app)
                 } label: {
-                    Label("Tune in", systemImage: "play.fill")
+                    Label("Tune in", lucide: .playFilled, size: 17)
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 if owns(station) {
                     Button {
                         browser.editingStation = StationEditRequest(station: station)
                     } label: {
-                        Image(systemName: "pencil").accessibilityLabel("Edit station")
+                        LucideGlyph(.pencil, size: 17).accessibilityLabel("Edit station")
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     StationRulesButton(station: station)
@@ -89,7 +89,7 @@ struct StationView: View {
                             client: services.stations.client, imaging: $imaging
                         ) { await reload() }
                     } label: {
-                        Image(systemName: "photo").accessibilityLabel("Image")
+                        LucideGlyph(.image, size: 17).accessibilityLabel("Image")
                     }
                     .buttonStyle(SecondaryButtonStyle())
                 }

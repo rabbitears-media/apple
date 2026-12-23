@@ -6,9 +6,9 @@ struct WatchDot: View {
     let status: WatchStatus
 
     var body: some View {
-        if let symbol = status.dotSymbol, let label = status.dotLabel {
-            Image(systemName: symbol)
-                .resizable().foregroundStyle(Theme.amber).frame(width: 10, height: 10)
+        if let icon = status.dotIcon, let label = status.dotLabel {
+            LucideGlyph(icon, size: 12)
+                .foregroundStyle(Theme.amber).frame(width: 10, height: 10)
                 .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 2)).padding(8)
                 .accessibilityLabel(label)
         }
@@ -22,7 +22,7 @@ struct WatchedButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: status.buttonSymbol).foregroundStyle(Theme.amber)
+            LucideGlyph(status.buttonIcon, size: 17).foregroundStyle(Theme.amber)
         }
         .buttonStyle(.icon)
         .accessibilityLabel(status.buttonLabel).help(status.buttonLabel)

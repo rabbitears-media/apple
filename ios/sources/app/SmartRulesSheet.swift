@@ -63,7 +63,7 @@ struct SmartRulesSheet: View {
                 ForEach($editor.groups) { $group in
                     Section {
                         ForEach($group.conditions) { $row in condition($row) }
-                        Button("Condition", systemImage: "plus") { editor.addCondition(to: group.id) }
+                        Button("Condition", lucide: .plus) { editor.addCondition(to: group.id) }
                             .disabled(!editor.canAddCondition)
                     } header: {
                         if editor.groups.count > 1 {
@@ -94,7 +94,7 @@ struct SmartRulesSheet: View {
                     if let error = editor.orderError { Text(error).foregroundStyle(Theme.red) }
                 }
                 Section {
-                    Button("Group", systemImage: "plus") { editor.addGroup() }.disabled(!editor.canAddGroup)
+                    Button("Group", lucide: .plus) { editor.addGroup() }.disabled(!editor.canAddGroup)
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         if editor.usesPersonal { Text(SmartRulesEditor.personalNote) }
@@ -144,7 +144,7 @@ struct SmartRulesSheet: View {
                 }
                 .labelsHidden()
                 Spacer(minLength: 0)
-                Button("Remove condition", systemImage: "minus.circle") { editor.remove(row.wrappedValue.id) }
+                Button("Remove condition", lucide: .circleMinus) { editor.remove(row.wrappedValue.id) }
                     .labelStyle(.iconOnly).buttonStyle(.borderless).disabled(!editor.canRemove)
             }
             .pickerStyle(.menu)
@@ -165,7 +165,7 @@ struct SmartRulesSheet: View {
                 TextField("Value", text: row.value)
                 let suggestions = field.suggestions(editor.kind)
                 if !suggestions.isEmpty {
-                    Menu("Ratings", systemImage: "chevron.down") {
+                    Menu("Ratings", lucide: .chevronDown) {
                         ForEach(suggestions, id: \.self) { rating in Button(rating) { row.wrappedValue.value = rating }
                         }
                     }
@@ -237,7 +237,7 @@ struct NewListSheet: View {
 /// By a smart list's name: rules choose what it holds.
 struct SmartBadge: View {
     var body: some View {
-        Label(StatusMark.smart.label, systemImage: StatusMark.smart.symbol).labelStyle(.iconOnly)
+        Label(StatusMark.smart.label, lucide: StatusMark.smart.icon, size: 12).labelStyle(.iconOnly)
             .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primary)
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(.white.opacity(0.14), in: .rect(cornerRadius: 5)).help(StatusMark.smart.label)
@@ -258,7 +258,7 @@ struct StationRulesButton: View {
                 asking = true
             }
         } label: {
-            Image(systemName: "sparkles").accessibilityLabel(station.smart == true ? "Edit rules" : "Use rules")
+            LucideGlyph(.sparkles, size: 17).accessibilityLabel(station.smart == true ? "Edit rules" : "Use rules")
         }
         .buttonStyle(SecondaryButtonStyle())
         .needsServer(.smartRules)

@@ -29,20 +29,20 @@ struct MiniPlayer: View {
                 Button {
                     Task { await player.toggle() }
                 } label: {
-                    Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 20))
+                    LucideGlyph(player.playing ? .pauseFilled : .playFilled, size: 20)
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(player.playing ? "Pause" : "Play")
                 Button {
                     Task { await player.next() }
                 } label: {
-                    Image(systemName: "forward.end.fill").font(.system(size: 18)).frame(width: 44, height: 44)
+                    LucideGlyph(.skipForwardFilled, size: 18).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Next")
                 Button {
                     Task { await player.stop() }
                 } label: {
-                    Image(systemName: "stop.fill").font(.system(size: 18)).frame(width: 44, height: 44)
+                    LucideGlyph(.squareFilled, size: 18).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Stop")
             }
@@ -148,8 +148,7 @@ struct NowPlayingView: View {
             Button {
                 dismiss()
             } label: {
-                Image(systemName: "chevron.down").font(.system(size: 18, weight: .semibold)).frame(
-                    width: 44, height: 44)
+                LucideGlyph(.chevronDown, size: 18).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Close")
             Spacer()
@@ -163,7 +162,7 @@ struct NowPlayingView: View {
                 Menu {
                     AddToButtons(target: $target, itemIds: [song.id], kind: .music)
                 } label: {
-                    Image(systemName: "ellipsis").font(.system(size: 18)).frame(width: 44, height: 44)
+                    LucideGlyph(.ellipsis, size: 18).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("More")
             } else {
@@ -274,7 +273,7 @@ struct NowPlayingView: View {
             Button {
                 player.setShuffle(!queue.shuffled)
             } label: {
-                Image(systemName: "shuffle").foregroundStyle(queue.shuffled ? Theme.amber : Theme.primary)
+                LucideGlyph(.shuffle, size: 20).foregroundStyle(queue.shuffled ? Theme.amber : Theme.primary)
             }
             .accessibilityLabel("Shuffle")
             .accessibilityValue(queue.shuffled ? "On" : "Off")
@@ -282,14 +281,14 @@ struct NowPlayingView: View {
             Button {
                 Task { await player.previous() }
             } label: {
-                Image(systemName: "backward.end.fill").font(.system(size: 26))
+                LucideGlyph(.skipBackFilled, size: 26)
             }
             .accessibilityLabel("Previous")
             Spacer()
             Button {
                 Task { await player.toggle() }
             } label: {
-                Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.system(size: 32))
+                LucideGlyph(player.playing ? .pauseFilled : .playFilled, size: 32)
                     .foregroundStyle(Theme.ground).frame(width: 72, height: 72).background(Theme.amber, in: .circle)
             }
             .accessibilityLabel(player.playing ? "Pause" : "Play")
@@ -297,14 +296,14 @@ struct NowPlayingView: View {
             Button {
                 Task { await player.next() }
             } label: {
-                Image(systemName: "forward.end.fill").font(.system(size: 26))
+                LucideGlyph(.skipForwardFilled, size: 26)
             }
             .accessibilityLabel("Next")
             Spacer()
             Button {
                 player.setRepeat(queue.repeatMode.cycled)
             } label: {
-                Image(systemName: queue.repeatMode == .one ? "repeat.1" : "repeat")
+                LucideGlyph(queue.repeatMode == .one ? .repeat1 : .repeat, size: 20)
                     .foregroundStyle(queue.repeatMode == .off ? Theme.primary : Theme.amber)
             }
             .accessibilityLabel("Repeat")
@@ -331,7 +330,7 @@ struct NowPlayingView: View {
             Button {
                 Task { await player.stop() }
             } label: {
-                Image(systemName: "stop.fill").font(.system(size: 20)).frame(width: 44, height: 44)
+                LucideGlyph(.squareFilled, size: 20).frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
@@ -340,7 +339,7 @@ struct NowPlayingView: View {
                 Button {
                     showingQueue = true
                 } label: {
-                    Label("Up next", systemImage: "list.bullet.indent").font(.system(size: 15, weight: .semibold))
+                    Label("Up next", lucide: .listEnd, size: 15).font(.system(size: 15, weight: .semibold))
                         .padding(.horizontal, 18).frame(height: 44).background(.white.opacity(0.12), in: .capsule)
                 }
                 .buttonStyle(.plain)

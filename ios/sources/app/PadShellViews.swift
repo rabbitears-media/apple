@@ -55,9 +55,9 @@ struct ProfileActions: View {
     @Environment(Browser.self) private var browser
 
     var body: some View {
-        Button("Switch profile", systemImage: "person.2") { Task { await model.switchProfile() } }
-        Button("Preferences", systemImage: "paintpalette") { browser.open(.preferences) }
-        Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+        Button("Switch profile", lucide: .users) { Task { await model.switchProfile() } }
+        Button("Preferences", lucide: .palette) { browser.open(.preferences) }
+        Button("Sign out", lucide: .logOut, role: .destructive) {
             Task { await model.signOut() }
         }
     }

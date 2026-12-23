@@ -80,15 +80,12 @@ public enum LibraryTab: Hashable, Sendable, Identifiable {
         }
     }
 
-    public var icon: String {
+    public var icon: LucideIcon {
+        if let section { return section.icon }
         switch self {
-        case .home: "house"
-        case .tv: "tv"
-        case .movies: "film"
-        case .music: "music.note"
-        case .youtube: "play.rectangle"
-        case .stations: "antenna.radiowaves.left.and.right"
-        case .playlist: "music.note.list"
+        case .home: return .house
+        case .stations: return .radio
+        default: return .listMusic
         }
     }
 

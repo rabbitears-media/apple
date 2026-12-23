@@ -79,7 +79,7 @@ struct Tag: View {
 /// Marks a server reached over plain http wherever its name or address shows.
 struct NotEncryptedTag: View {
     var body: some View {
-        Label("Not encrypted", systemImage: "lock.open.fill").font(.system(size: 11, weight: .bold))
+        Label("Not encrypted", lucide: .lockOpenFilled, size: 11).font(.system(size: 11, weight: .bold))
             .foregroundStyle(Theme.red).padding(.horizontal, 6).padding(.vertical, 2)
             .background(Theme.red.opacity(0.12), in: .rect(cornerRadius: 4)).fixedSize()
     }
@@ -175,7 +175,7 @@ struct AccountPage<Content: View>: View {
         ScrollView {
             VStack(spacing: 28) {
                 HStack(spacing: 8) {
-                    Label(name, systemImage: "antenna.radiowaves.left.and.right")
+                    Label(name, lucide: .radio, size: 17)
                         .font(.system(size: 17, weight: .bold)).lineLimit(1).accessibilityLabel(name)
                     if !encrypted { NotEncryptedTag() }
                 }

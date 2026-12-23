@@ -33,7 +33,7 @@ struct HeadingBlock: View {
             }
             Group {
                 if !facts.isEmpty { Text(facts) }
-                if !format.isEmpty { FormatLineView(format) }
+                if !format.isEmpty { FormatLineView(format, iconSize: 17) }
             }
             .font(.system(size: 13)).foregroundStyle(Theme.secondary)
         }

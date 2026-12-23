@@ -115,7 +115,7 @@ struct HeroTile: View {
                 Button {
                     resume(catalog)
                 } label: {
-                    Label("Resume", systemImage: "play.fill")
+                    Label("Resume", lucide: .playFilled, size: 17)
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .needsServer(.play, entry.itemId)
@@ -274,7 +274,7 @@ struct Tile: View {
         .labeled(plays ? EpisodeText.playLabel(item, catalog) : nil)
         .contextMenu {
             SelectMenuItem(id: item.id)
-            if plays { Button("Go to details", systemImage: "info.circle") { browser.open(item) } }
+            if plays { Button("Go to details", lucide: .info) { browser.open(item) } }
             TitleMenu(item: item, tile: true, play: home != nil || alone ? { play(catalog) } : nil)
         }
     }

@@ -46,7 +46,7 @@ struct LinkTVPage: View {
     @ViewBuilder
     private func found(_ device: DeviceLinkPreview, _ link: LinkTVModel) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: "tv").font(.system(size: 28)).foregroundStyle(Theme.amber).accessibilityHidden(true)
+            LucideGlyph(.tv, size: 28).foregroundStyle(Theme.amber).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(device.deviceName).font(.system(size: 15, weight: .semibold))
                 Group {

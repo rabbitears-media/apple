@@ -26,7 +26,7 @@ struct QueueSheet: View {
                             .contentShape(.rect)
                             .onTapGesture { Task { await player.jump(to: entry.id) } }
                             .contextMenu {
-                                Button("Remove from Up next", systemImage: "minus.circle", role: .destructive) {
+                                Button("Remove from Up next", lucide: .circleMinus, role: .destructive) {
                                     player.removeFromUpNext(entry.id)
                                 }
                             }

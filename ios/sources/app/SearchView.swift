@@ -132,13 +132,13 @@ struct SearchButton: View {
         } label: {
             if layout.wide {
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
+                    LucideGlyph(.search, size: 17)
                     Text("Search")
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Theme.secondary).frame(width: 260)
             } else {
-                Image(systemName: "magnifyingglass")
+                LucideGlyph(.search, size: 17)
             }
         }.accessibilityLabel("Search")
     }

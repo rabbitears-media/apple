@@ -21,7 +21,7 @@ struct DetailView: View {
                 }
                 .pulling { await model.load() }
             } else {
-                ContentUnavailableView("Not available", systemImage: "questionmark.square.dashed")
+                ContentUnavailableView("Not available", lucide: .squareDashed)
             }
         }
         .background(Theme.ground)

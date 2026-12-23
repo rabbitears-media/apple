@@ -225,7 +225,7 @@ struct VideoView: View {
                 }
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 if let parts = media?.formatLine, !parts.isEmpty {
-                    FormatLineView(parts).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                    FormatLineView(parts, iconSize: 13).font(.system(size: 13)).foregroundStyle(Theme.secondary)
                 }
             }
             actions(video, channelAudience: detail?.channelAudience ?? .adults)

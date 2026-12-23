@@ -25,7 +25,7 @@ struct HouseholdChoiceView: View {
                     ) {
                         chosen = household.id
                     } leading: {
-                        Image(systemName: "house").frame(width: 36, height: 36).background(Theme.border, in: .circle)
+                        LucideGlyph(.house, size: 17).frame(width: 36, height: 36).background(Theme.border, in: .circle)
                             .accessibilityHidden(true)
                     }
                 }

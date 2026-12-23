@@ -91,7 +91,7 @@ struct FriendsScreen: View {
                 Button {
                     adding = true
                 } label: {
-                    Image(systemName: "plus")
+                    Image(lucide: .plus)
                 }.accessibilityLabel("Add Friend")
             }
         }

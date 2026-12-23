@@ -115,10 +115,10 @@ struct DownloadsPreferences: View {
             }
             Spacer(minLength: 0)
             if store.failed(request) {
-                Button("Try Again", systemImage: "arrow.clockwise") { store.retry(request) }.labelStyle(.iconOnly)
+                Button("Try Again", lucide: .rotateCw) { store.retry(request) }.labelStyle(.iconOnly)
                     .frame(width: 44, height: 44)
             }
-            Button("Remove \(request.target.name)", systemImage: "trash", role: .destructive) {
+            Button("Remove \(request.target.name)", lucide: .trash, role: .destructive) {
                 store.remove(request.target, profile: profile.id)
             }
             .labelStyle(.iconOnly).frame(width: 44, height: 44)

@@ -312,7 +312,7 @@ struct AccountPreferences: View {
                 HStack {
                     Text(row.title)
                     Spacer()
-                    Image(systemName: "arrow.up.forward.square").foregroundStyle(Theme.secondary)
+                    LucideGlyph(.externalLink, size: 17).foregroundStyle(Theme.secondary)
                         .accessibilityHidden(true)
                 }
                 .frame(minHeight: 44).contentShape(.rect)

@@ -12,9 +12,9 @@ struct ImageActions: View {
     let done: () async -> Void
 
     var body: some View {
-        Button("Set image", systemImage: "photo") { imaging = request }
+        Button("Set image", lucide: .image) { imaging = request }
         if request.hasImage {
-            Button("Remove image", systemImage: "photo.badge.minus") {
+            Button("Remove image", lucide: .imageMinus) {
                 Task { if await CustomImageModel(client: client).remove(from: request.target) { await done() } }
             }
         }

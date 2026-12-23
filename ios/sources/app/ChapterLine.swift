@@ -12,7 +12,7 @@ struct ChapterLine: View {
     var body: some View {
         let line = chapters.line(at: seconds)
         HStack(spacing: 0) {
-            step("chevron.left", "Previous chapter", enabled: chapters.step(from: seconds, forward: false) != nil) {
+            step(.chevronLeft, "Previous chapter", enabled: chapters.step(from: seconds, forward: false) != nil) {
                 move(false)
             }
             Button(action: toggle) {
@@ -22,7 +22,7 @@ struct ChapterLine: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Chapters")
             .accessibilityValue(line)
-            step("chevron.right", "Next chapter", enabled: chapters.step(from: seconds, forward: true) != nil) {
+            step(.chevronRight, "Next chapter", enabled: chapters.step(from: seconds, forward: true) != nil) {
                 move(true)
             }
         }
@@ -30,9 +30,9 @@ struct ChapterLine: View {
         .background { Capsule().fill(open ? Theme.primary : .black.opacity(0.5)).frame(height: 36) }
     }
 
-    private func step(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func step(_ icon: LucideIcon, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 13, weight: .bold)).frame(width: 44, height: 44)
+            LucideGlyph(icon, size: 13).frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

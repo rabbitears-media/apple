@@ -20,7 +20,7 @@ struct PlaylistsList: View {
                 Button {
                     naming = true
                 } label: {
-                    Label("New playlist", systemImage: "plus").font(.system(size: 15, weight: .semibold))
+                    Label("New playlist", lucide: .plus, size: 15).font(.system(size: 15, weight: .semibold))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                 }
                 .buttonStyle(.plain).foregroundStyle(Theme.amber)
@@ -37,7 +37,7 @@ struct PlaylistsList: View {
                             )
                             .frame(width: 48)
                         } else {
-                            Image(systemName: PlaylistsList.symbol(kind))
+                            LucideGlyph(PlaylistsList.icon(kind), size: 17)
                                 .frame(width: 48, height: 48).background(Theme.raised, in: .rect(cornerRadius: 6))
                         }
                         VStack(alignment: .leading, spacing: 1) {
@@ -54,7 +54,7 @@ struct PlaylistsList: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        LucideGlyph(.chevronRight, size: 12)
                             .foregroundStyle(Theme.secondary)
                     }
                     .contentShape(.rect)
@@ -107,12 +107,11 @@ struct PlaylistsList: View {
 }
 
 extension PlaylistsList {
-    static func symbol(_ kind: PlaylistKind) -> String {
+    static func icon(_ kind: PlaylistKind) -> LucideIcon {
         switch kind {
-        case .music: "music.note.list"
-        case .youtube: "play.rectangle.on.rectangle"
-        case .movies, .tv: "list.and.film"
-        case .unknown: "list.bullet"
+        case .music: .listMusic
+        case .youtube, .movies, .tv: .listVideo
+        case .unknown: .list
         }
     }
 
@@ -186,7 +185,7 @@ struct PlaylistView: View {
             if editable { ToolbarItem(placement: .topBarTrailing) { EditButton() } }
             if let playlist, playlist.isOwned {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Image", systemImage: "photo") {
+                    Menu("Image", lucide: .image) {
                         ImageActions(
                             request: ImageRequest(playlist: playlist, profileId: services.playlists.profileId),
                             client: services.playlists.client, imaging: $imaging

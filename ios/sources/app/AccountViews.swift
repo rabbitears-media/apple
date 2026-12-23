@@ -87,7 +87,7 @@ struct ServerField: View {
         if address.state == .checking {
             ProgressView()
         } else if address.server != nil {
-            Image(systemName: plain ? "lock.open.fill" : "lock.fill")
+            LucideGlyph(plain ? .lockOpenFilled : .lockFilled, size: 17)
                 .foregroundStyle(plain ? Theme.red : Theme.green)
                 .accessibilityLabel(plain ? "Not encrypted" : "Encrypted")
         }
@@ -274,7 +274,9 @@ struct WhosWatchingView: View {
                                     .overlay(alignment: .bottomTrailing) {
                                         if profile.hasPin {
                                             Circle().fill(Theme.ground).frame(width: 30, height: 30)
-                                                .overlay(Image(systemName: "lock.fill").foregroundStyle(Theme.amber))
+                                                .overlay(
+                                                    LucideGlyph(.lockFilled, size: 17).foregroundStyle(Theme.amber)
+                                                )
                                                 .offset(x: 2, y: 2)
                                         }
                                     }

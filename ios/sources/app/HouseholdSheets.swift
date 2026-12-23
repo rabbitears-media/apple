@@ -104,7 +104,7 @@ struct RadioRow<Leading: View>: View {
                     if let detail { Text(detail).font(.system(size: 13)).foregroundStyle(Theme.secondary) }
                 }
                 Spacer()
-                Image(systemName: selected ? "largecircle.fill.circle" : "circle").font(.system(size: 22))
+                LucideGlyph(selected ? .circleDot : .circle, size: 22)
                     .foregroundStyle(selected ? Theme.amber : Theme.secondary)
             }
             .padding(.vertical, 10)

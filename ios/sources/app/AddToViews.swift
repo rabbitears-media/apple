@@ -32,8 +32,8 @@ struct AddToButtons: View {
 
     var body: some View {
         if app.activeProfile?.kind == .adult {
-            Button("Add to playlist", systemImage: "text.badge.plus") { pick(station: false) }
-            Button("Add to station", systemImage: "dot.radiowaves.left.and.right") { pick(station: true) }
+            Button("Add to playlist", lucide: .listPlus) { pick(station: false) }
+            Button("Add to station", lucide: .radio) { pick(station: true) }
         }
     }
 
@@ -107,7 +107,7 @@ struct AddToPlaylistSheet: View {
 
     @ViewBuilder
     private var lists: some View {
-        Button("New playlist", systemImage: "plus") { naming = true }
+        Button("New playlist", lucide: .plus) { naming = true }
         ForEach(services.playlists.editable(target.kind), id: \.id) { playlist in
             choice(playlist.name, PlaylistText.summary(playlist)) { if await add(to: playlist.id) { dismiss() } }
         }
@@ -115,7 +115,7 @@ struct AddToPlaylistSheet: View {
 
     @ViewBuilder
     private var stations: some View {
-        Button("New station", systemImage: "plus") {
+        Button("New station", lucide: .plus) {
             newStation = StationEditRequest(kind: target.kind) { made in
                 Task { if await add(to: made.playlistId) { dismiss() } }
             }

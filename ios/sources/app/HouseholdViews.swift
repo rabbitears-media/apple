@@ -38,8 +38,11 @@ struct HouseholdPreferences: View {
                 if page.manages, let friends { offers(friends) }
                 if page.manages, let web = model.householdOnTheWeb {
                     Section {
-                        Text("Manage your household \(Self.link(web)) \(Image(systemName: "arrow.up.right.square"))")
-                            .font(.system(size: 15)).frame(minHeight: 44)
+                        HStack(spacing: 4) {
+                            Text("Manage your household \(Self.link(web))")
+                            LucideGlyph(.externalLink, size: 15)
+                        }
+                        .font(.system(size: 15)).frame(minHeight: 44)
                     }
                     .preferencesRows()
                 }
@@ -52,7 +55,7 @@ struct HouseholdPreferences: View {
                     Button {
                         sharing = true
                     } label: {
-                        Image(systemName: "person.crop.circle.badge.plus")
+                        Image(lucide: .userPlus)
                     }.accessibilityLabel("Share a Profile")
                 }
             }

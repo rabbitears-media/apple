@@ -216,7 +216,7 @@ struct ArtistsList: View {
                                     .font(.system(size: 12)).foregroundStyle(Theme.secondary)
                             }
                             Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                            LucideGlyph(.chevronRight, size: 12)
                                 .foregroundStyle(Theme.secondary)
                         }
                         .padding(.vertical, 4)

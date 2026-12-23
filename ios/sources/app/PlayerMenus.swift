@@ -35,7 +35,7 @@ struct MenuRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.amber)
+                LucideGlyph(.check, size: 13).foregroundStyle(Theme.amber)
                     .frame(width: 16).opacity(selected ? 1 : 0)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 13, weight: .semibold))
@@ -66,7 +66,7 @@ struct QualityPill: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(model.adjusting ? "Adjusting…" : model.pill).font(.system(size: 13, weight: .semibold))
-                Image(systemName: "chevron.up").font(.system(size: 11, weight: .bold))
+                LucideGlyph(.chevronUp, size: 11)
             }
             .padding(.horizontal, 12).frame(height: 36)
             .background(.white.opacity(open ? 0.22 : 0.12), in: .capsule)

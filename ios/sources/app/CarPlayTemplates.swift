@@ -20,14 +20,14 @@ final class CarPlayTemplates {
 
     func tabBar() -> CPTabBarTemplate {
         let sources: [CarPlaySource] = [.recent, .albums, .artists, .playlists]
-        let tabs = [
-            ("Recent", "clock"), ("Albums", "square.stack"), ("Artists", "person"), ("Playlists", "music.note.list"),
+        let tabs: [(String, LucideIcon)] = [
+            ("Recent", .clock), ("Albums", .disc), ("Artists", .micVocal), ("Playlists", .listMusic),
         ]
         return CPTabBarTemplate(
             templates: zip(sources, tabs).map { source, tab in
                 let template = list(tab.0, source)
                 template.tabTitle = tab.0
-                template.tabImage = UIImage(systemName: tab.1)
+                template.tabImage = UIImage(lucide: tab.1)
                 return template
             })
     }
@@ -59,7 +59,7 @@ final class CarPlayTemplates {
                     header: section.header, sectionIndexTitle: section.index)
             })
         template.trailingNavigationBarButtons =
-            list.play.map { [button("play.fill", $0, shuffled: false), button("shuffle", $0, shuffled: true)] } ?? []
+            list.play.map { [button(.playFilled, $0, shuffled: false), button(.shuffle, $0, shuffled: true)] } ?? []
     }
 
     func markPlaying(_ song: MusicSong?) {
@@ -101,8 +101,8 @@ final class CarPlayTemplates {
         return item
     }
 
-    private func button(_ symbol: String, _ playable: CarPlayPlayable, shuffled: Bool) -> CPBarButton {
-        CPBarButton(image: UIImage(systemName: symbol) ?? UIImage()) { [weak self] _ in
+    private func button(_ icon: LucideIcon, _ playable: CarPlayPlayable, shuffled: Bool) -> CPBarButton {
+        CPBarButton(image: UIImage(lucide: icon) ?? UIImage()) { [weak self] _ in
             Task { await self?.car?.play(playable, shuffled: shuffled) }
         }
     }

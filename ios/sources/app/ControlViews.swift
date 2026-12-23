@@ -59,7 +59,7 @@ struct PlayButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Label(label, systemImage: "play.fill") }
+        Button(action: action) { Label(label, lucide: .playFilled, size: 17) }
             .buttonStyle(PrimaryButtonStyle()).needsServer(.play, id)
     }
 }
@@ -69,7 +69,7 @@ struct ShuffleButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Image(systemName: "shuffle") }
+        Button(action: action) { LucideGlyph(.shuffle, size: 17) }
             .buttonStyle(.icon).accessibilityLabel("Shuffle")
     }
 }

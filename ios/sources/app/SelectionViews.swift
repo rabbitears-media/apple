@@ -26,7 +26,7 @@ struct SelectMenuItem: View {
 
     var body: some View {
         if let selection, !selection.active {
-            Button("Select", systemImage: "checkmark.circle") {
+            Button("Select", lucide: .circleCheck) {
                 selection.begin()
                 selection.toggle(id)
             }
@@ -56,8 +56,8 @@ private struct Selectable: ViewModifier {
             content
                 .opacity(picked ? 1 : 0.7)
                 .overlay(alignment: .topLeading) {
-                    Image(systemName: picked ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 22)).foregroundStyle(picked ? Theme.amber : .white)
+                    LucideGlyph(picked ? .circleCheckFilled : .circle, size: 22)
+                        .foregroundStyle(picked ? Theme.amber : .white)
                         .shadow(radius: 2).padding(6)
                 }
                 // Over the tile's own button, so a tap selects rather than opens.
@@ -109,21 +109,21 @@ private struct SelectionBar: View {
             selectAll
             Menu("Actions") {
                 if kind.watches {
-                    Button("Mark as Watched", systemImage: "circle") { run { await watched(true, ids) } }
-                    Button("Mark as Unwatched", systemImage: "circle.fill") { run { await watched(false, ids) } }
+                    Button("Mark as Watched", lucide: .circle) { run { await watched(true, ids) } }
+                    Button("Mark as Unwatched", lucide: .circleFilled) { run { await watched(false, ids) } }
                 }
                 if adult, kind.takesAudience {
-                    Menu("For", systemImage: "figure.and.child.holdinghands") {
+                    Menu("For", lucide: .baby) {
                         ForEach(Audience.allCases, id: \.self) { audience in
                             Button(audience.title) { run { await mark(audience, ids) } }
                         }
                     }
                 }
                 if adult, let list = kind.playlistKind {
-                    Button("Add to playlist", systemImage: "text.badge.plus") {
+                    Button("Add to playlist", lucide: .listPlus) {
                         target = PlaylistTarget(itemIds: ids, kind: list)
                     }
-                    Button("Add to station", systemImage: "dot.radiowaves.left.and.right") {
+                    Button("Add to station", lucide: .radio) {
                         target = PlaylistTarget(itemIds: ids, kind: list, station: true)
                     }
                 }

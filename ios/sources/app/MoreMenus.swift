@@ -51,7 +51,7 @@ struct MoreButton<Content: View>: View {
         Menu {
             content
         } label: {
-            Image(systemName: "ellipsis")
+            Image(lucide: .ellipsis)
         }
         .menuStyle(.button).buttonStyle(.icon)
         .accessibilityLabel("More")

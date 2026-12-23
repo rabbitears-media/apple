@@ -314,7 +314,7 @@ struct RowNumber: View {
     var body: some View {
         Group {
             if current {
-                Image(systemName: "play.fill").font(.system(size: 12)).foregroundStyle(Theme.amber)
+                LucideGlyph(.playFilled, size: 12).foregroundStyle(Theme.amber)
                     .accessibilityLabel("Current")
             } else {
                 Text("\(number)").font(.system(size: 15)).monospacedDigit().foregroundStyle(Theme.secondary)

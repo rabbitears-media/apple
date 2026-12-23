@@ -299,7 +299,7 @@ final class CarPlayController: NSObject {
                         player.setRepeat(player.queue.repeatMode.cycled)
                     }
                 case .favorite:
-                    CPNowPlayingImageButton(image: UIImage(systemName: starred ? "star.fill" : "star") ?? UIImage()) {
+                    CPNowPlayingImageButton(image: UIImage(lucide: starred ? .starFilled : .star) ?? UIImage()) {
                         [weak self] _ in
                         guard let self, let song = self.player?.current else { return }
                         let on = !self.context.model.favorites.contains(song.id)

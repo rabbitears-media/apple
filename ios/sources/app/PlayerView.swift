@@ -82,7 +82,7 @@ struct PlayerSurface: View {
                 let now = Double(timeline.positionMs) / 1000
                 ZStack {
                     if let cast = model.output as? CastOutput {
-                        AirPlayNotice(name: cast.receiver.name, icon: "tv")
+                        AirPlayNotice(name: cast.receiver.name, icon: .tv)
                     } else if output.isExternal {
                         AirPlayNotice(name: capabilities.airPlayName)
                     }
@@ -97,7 +97,7 @@ struct PlayerSurface: View {
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
             } else if let notice = request.together?.leftNotice ?? request.together?.pausedNotice {
-                Label(notice, systemImage: request.together?.leftNotice == nil ? "pause.fill" : "person.fill.xmark")
+                Label(notice, lucide: request.together?.leftNotice == nil ? .pauseFilled : .userX, size: 14)
                     .font(.system(size: 14, weight: .semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Theme.ground.opacity(0.92), in: .rect(cornerRadius: 10))
@@ -176,7 +176,7 @@ struct PlayerSurface: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            PlayerButton(icon: "chevron.left", label: "Back", action: back)
+            PlayerButton(icon: .chevronLeft, label: "Back", action: back)
             VStack(alignment: .leading, spacing: 2) {
                 Text(catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName))
                     .font(.system(size: 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
@@ -189,7 +189,7 @@ struct PlayerSurface: View {
                 SyncChip(label: label) { Task { await together.leave() } }.scaleEffect(0.85)
             }
             if pip.controller != nil {
-                PlayerButton(icon: "pip.enter", label: "Picture in picture") { pip.start() }
+                PlayerButton(icon: .pictureInPicture2, label: "Picture in picture") { pip.start() }
             }
             RoutePicker().frame(width: 44, height: 44).accessibilityLabel("AirPlay")
             CastButton()
@@ -200,8 +200,8 @@ struct PlayerSurface: View {
         HStack(spacing: 40) {
             SkipButton(app.skipBack, forward: false, size: 34) { skip(-app.skipBack.seconds) }
             Button(action: togglePlay) {
-                Image(systemName: model.output.isPaused ? "play.fill" : "pause.fill")
-                    .font(.system(size: 32)).frame(width: 72, height: 72)
+                LucideGlyph(model.output.isPaused ? .playFilled : .pauseFilled, size: 32)
+                    .frame(width: 72, height: 72)
                     .background(.white.opacity(0.14), in: .circle)
             }
             .buttonStyle(.plain)
@@ -237,7 +237,7 @@ struct PlayerSurface: View {
             ZStack {
                 HStack(spacing: 4) {
                     Spacer()
-                    PlayerButton(icon: "captions.bubble", label: "Subtitles") { toggle(.subtitles) }
+                    PlayerButton(icon: .captions, label: "Subtitles") { toggle(.subtitles) }
                         .overlay(alignment: .bottomTrailing) {
                             if popup == .subtitles {
                                 let tracks = request.item.kind == .movie || request.item.kind == .episode
@@ -248,9 +248,9 @@ struct PlayerSurface: View {
                     if shared != nil {
                         EmptyView()
                     } else if let next {
-                        PlayerButton(icon: "forward.end.fill", label: "Next episode") { playNext(next) }
+                        PlayerButton(icon: .skipForwardFilled, label: "Next episode") { playNext(next) }
                     } else if let next = request.shuffleNext(in: catalog.catalog) {
-                        PlayerButton(icon: "forward.end.fill", label: "Next") { playNext(next) }
+                        PlayerButton(icon: .skipForwardFilled, label: "Next") { playNext(next) }
                     }
                 }
                 QualityPill(model: model, open: popup == .quality) { toggle(.quality) }
@@ -373,19 +373,4 @@ struct PlayerSurface: View {
     }
 
     private func finish() { exits.finish() }
-}
-
-struct PlayerButton: View {
-    let icon: String
-    let label: String
-    var size: CGFloat = 22
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: size)).frame(width: 44, height: 44).contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
 }

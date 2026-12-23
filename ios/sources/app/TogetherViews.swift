@@ -12,7 +12,7 @@ struct TogetherNotice: View {
             Button {
                 Task { await model.join() }
             } label: {
-                Label(join, systemImage: "person.2").frame(maxWidth: .infinity)
+                Label(join, lucide: .users, size: 15).frame(maxWidth: .infinity)
             }
             .buttonStyle(.plain)
             .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.amber)
@@ -28,7 +28,7 @@ struct TogetherNotice: View {
 
     private var lobby: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(model.lobbyHeading ?? "", systemImage: "person.2")
+            Label(model.lobbyHeading ?? "", lucide: .users, size: 15)
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.amber)
             HStack(spacing: 6) {
                 ForEach(model.lobbyMembers) { member in
@@ -46,7 +46,7 @@ struct TogetherNotice: View {
                 Button {
                     Task { await model.playTogether() }
                 } label: {
-                    Label("Play Together", systemImage: "play.fill")
+                    Label("Play Together", lucide: .playFilled, size: 17)
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 Button("Leave") { Task { await model.leave() } }.buttonStyle(SecondaryButtonStyle())
@@ -95,7 +95,7 @@ struct SyncChip: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "person.2")
+            LucideGlyph(.users, size: 17)
             Text(label).lineLimit(1)
             Button("Leave", action: leave)
                 .buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primary)

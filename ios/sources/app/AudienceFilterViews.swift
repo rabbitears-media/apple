@@ -16,7 +16,7 @@ struct AudienceList: View {
                 HStack {
                     Text(ListFor.name(audience)).foregroundStyle(Theme.primary)
                     Spacer()
-                    if selection == audience { Image(systemName: "checkmark").foregroundStyle(Theme.amber) }
+                    if selection == audience { LucideGlyph(.check, size: 17).foregroundStyle(Theme.amber) }
                 }
                 .contentShape(.rect)
             }
@@ -43,7 +43,7 @@ struct AudienceTag: View {
             } label: {
                 CheckTag(on: filters.wrappedValue.audience != nil) {
                     Text(ListFor.label(filters.wrappedValue.audience))
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                    LucideGlyph(.chevronDown, size: 11)
                 }
             }
             .buttonStyle(.plain)

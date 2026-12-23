@@ -81,7 +81,7 @@ struct StationsList: View {
                 Button {
                     browser.editingStation = StationEditRequest(kind: kind)
                 } label: {
-                    Label("New station", systemImage: "plus").font(.system(size: 15, weight: .semibold))
+                    Label("New station", lucide: .plus, size: 15).font(.system(size: 15, weight: .semibold))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                 }
                 .buttonStyle(.plain).foregroundStyle(Theme.amber)
@@ -188,7 +188,7 @@ struct OnNowStrip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(StationText.onNowLabel(station))
         .contextMenu {
-            Button("Go to details", systemImage: "info.circle") { browser.open(.station(station.id)) }
+            Button("Go to details", lucide: .info) { browser.open(.station(station.id)) }
         }
     }
 
@@ -218,7 +218,7 @@ struct OnNowStrip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(StationText.onNowLabel(station))
         .contextMenu {
-            Button("Go to details", systemImage: "info.circle") { browser.open(.station(station.id)) }
+            Button("Go to details", lucide: .info) { browser.open(.station(station.id)) }
         }
     }
 }
@@ -245,7 +245,7 @@ struct StationsGuide: View {
                             Button(StationText.kind(kind)) { browser.editingStation = StationEditRequest(kind: kind) }
                         }
                     } label: {
-                        Label("New station", systemImage: "plus").font(.system(size: 15, weight: .semibold))
+                        Label("New station", lucide: .plus, size: 15).font(.system(size: 15, weight: .semibold))
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }

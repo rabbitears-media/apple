@@ -17,9 +17,9 @@ struct FavoriteButton: View {
             // Off, the star keeps the color of where it sits: tinted in a toolbar, plain on a button.
             Group {
                 if on {
-                    Image(systemName: "star.fill").foregroundStyle(Theme.amber)
+                    LucideGlyph(.starFilled, size: 17).foregroundStyle(Theme.amber)
                 } else {
-                    Image(systemName: "star")
+                    LucideGlyph(.star, size: 17)
                 }
             }
             .frame(width: side, height: side).contentShape(.rect)

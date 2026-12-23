@@ -165,7 +165,7 @@ struct CastButton: View {
             Picker().frame(width: 44, height: 44).accessibilityLabel("Cast")
         } else if launcher.configured {
             Button(action: launcher.press) {
-                Image(systemName: "tv.badge.wifi").font(.title3).foregroundStyle(.white).frame(width: 44, height: 44)
+                LucideGlyph(.cast, size: 20).foregroundStyle(.white).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Cast")
         }
