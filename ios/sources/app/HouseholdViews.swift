@@ -2,7 +2,7 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Preferences' Household page: its name, which an adult of it renames, its
+/// Settings' Household page: its name, which an adult of it renames, its
 /// adults and kids, offers of profiles between households and sharing one, and the rest of
 /// it on the web. An adult only visiting sees the name and who is in it.
 struct HouseholdPreferences: View {

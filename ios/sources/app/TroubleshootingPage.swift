@@ -1,7 +1,7 @@
 import RabbitEarsKit
 import SwiftUI
 
-/// Preferences → Troubleshooting: this device's details, ways to hand them
+/// Settings → Troubleshooting: this device's details, ways to hand them
 /// to the server's admin, and what can be cleared, each confirmed first.
 struct TroubleshootingPage: View {
     @Environment(AppModel.self) private var model

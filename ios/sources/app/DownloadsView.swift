@@ -2,7 +2,7 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// Preferences' Downloads: the profile's own settings and downloads. Wi-Fi
+/// Settings' Downloads: the profile's own settings and downloads. Wi-Fi
 /// only and the space used are the iPhone's, for every profile.
 struct DownloadsPreferences: View {
     let store: DownloadStore

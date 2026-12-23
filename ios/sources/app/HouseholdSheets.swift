@@ -37,7 +37,7 @@ struct SheetPage<Content: View>: View {
     }
 }
 
-/// The active adult's own PIN, pushed from Preferences' Account page; a
+/// The active adult's own PIN, pushed from Settings' Account page; a
 /// save or removal goes back to it.
 struct PinPage: View {
     @Environment(AppModel.self) private var app

@@ -324,7 +324,7 @@ struct WhosWatchingView: View {
     }
 }
 
-/// Pushed from Preferences' Account page; a change saved goes back to it.
+/// Pushed from Settings' Account page; a change saved goes back to it.
 struct ChangePasswordView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

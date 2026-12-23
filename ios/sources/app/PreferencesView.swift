@@ -2,22 +2,20 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// The active profile's own preferences, pushed onto the tab's stack: Color
-/// here, and a page for each section, every setting saved as it is changed.
-/// This iPhone's settings are this iPhone's alone. On a wide iPad the sections' pages open beside
-/// the list instead.
+/// The active profile's Settings, pushed onto the tab's stack: a page for each section, every
+/// setting saved as it is changed. This iPhone's settings are this iPhone's alone. On a wide iPad
+/// the sections' pages open beside the list instead.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.shellLayout) private var layout
-    @State private var error: String?
     @State private var friends: FriendsModel?
     @State private var chosen = PreferencesSection.browsing
+    @State private var pushed: PreferencesSection?
 
     var body: some View {
         Group {
             if layout.wide, let profile = model.activeProfile {
                 HStack(spacing: 0) {
-                    // Wide enough for the eight color swatches in one row.
                     list.frame(width: 384)
                     Rectangle().fill(Theme.hairline).frame(width: 1)
                     page(chosen, profile).id(chosen).frame(maxWidth: .infinity)
@@ -26,7 +24,10 @@ struct PreferencesView: View {
                 list
             }
         }
-        .preferencesPage("Preferences")
+        .preferencesPage("Settings")
+        .navigationDestination(item: $pushed) { section in
+            if let profile = model.activeProfile { page(section, profile) }
+        }
         // A household live event, as a request received or accepted elsewhere, reads them again.
         .task(id: model.live.household) {
             let next = friends ?? FriendsModel(app: model)
@@ -38,31 +39,13 @@ struct PreferencesView: View {
     private var list: some View {
         List {
             if let profile = model.activeProfile {
-                Section {
-                    HStack(spacing: 14) {
-                        Avatar(account: profile, size: 64)
-                        Text(profile.name).font(.system(size: 20, weight: .bold))
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-                    // A kid cannot set their own color.
-                    if profile.avatarUrl == nil, profile.kind == .adult {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Color").font(.system(size: 13)).foregroundStyle(Theme.secondary)
-                            ColorSwatches(selected: profile.color) { save(profile, color: $0) }
-                        }
-                    }
-                    if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4))
                 let sections = PreferencesLayout.sections(
                     kid: profile.kind != .adult, downloads: model.downloads != nil,
                     household: model.householdPage != nil,
                     friends: friends?.offered == true)
                 ForEach(sections, id: \.self) { group in
                     Section {
-                        ForEach(group, id: \.self) { section in link(section, profile) }
+                        ForEach(group, id: \.self) { section in link(section) }
                     }
                     .preferencesRows()
                 }
@@ -71,46 +54,35 @@ struct PreferencesView: View {
     }
 
     @ViewBuilder
-    private func link(_ section: PreferencesSection, _ profile: Account) -> some View {
-        let link = Group {
-            if layout.wide {
-                Button {
-                    chosen = section
-                } label: {
-                    label(section).frame(minHeight: 44).contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(chosen == section ? Theme.amber : Theme.primary)
-                .accessibilityAddTraits(chosen == section ? .isSelected : [])
-            } else {
-                NavigationLink {
-                    page(section, profile)
-                } label: {
-                    label(section).frame(minHeight: 44)
-                }
+    private func link(_ section: PreferencesSection) -> some View {
+        let selected = layout.wide && chosen == section
+        let link = Button {
+            if layout.wide { chosen = section } else { pushed = section }
+        } label: {
+            SettingRow(title: section.title, icon: section.icon, tint: section.tint, trailingIcon: .chevronRight) {
+                trailing(section)
             }
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(selected ? Theme.amber : Theme.primary)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         if section == .friends { link.needsServer(.friends) } else { link }
     }
 
-    private func label(_ section: PreferencesSection) -> some View {
-        HStack {
-            Text(section.title)
-                .font(.system(size: 15, weight: .semibold))
-            Spacer()
-            if let friends, section == .friends || section == .household {
-                let received = section == .friends ? friends.waiting : friends.householdOffers.count
-                if received > 0 {
-                    Text("\(received)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                        .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.red, in: .capsule)
-                        .accessibilityLabel("\(received) waiting")
-                }
-                if section == .friends {
-                    Text("\(friends.friends.count)").font(.system(size: 15)).foregroundStyle(Theme.secondary)
-                }
-            } else if section == .whatsNew {
-                Text(Changelog.version).font(.system(size: 15)).foregroundStyle(Theme.secondary)
+    @ViewBuilder
+    private func trailing(_ section: PreferencesSection) -> some View {
+        if let friends, section == .friends || section == .household {
+            let received = section == .friends ? friends.waiting : friends.householdOffers.count
+            if received > 0 {
+                Text("\(received)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                    .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.red, in: .capsule)
+                    .accessibilityLabel("\(received) waiting")
             }
+            if section == .friends {
+                Text("\(friends.friends.count)").font(.system(size: 15)).foregroundStyle(Theme.secondary)
+            }
+        } else if section == .whatsNew {
+            Text(Changelog.version).font(.system(size: 15)).foregroundStyle(Theme.secondary)
         }
     }
 
@@ -124,25 +96,15 @@ struct PreferencesView: View {
         case .household: HouseholdPreferences(friends: friends)
         case .friends: friends.map { FriendsScreen(model: $0) }
         case .account: AccountPreferences()
+        case .credits: CreditsPage(app: model)
         case .whatsNew: WhatsNewPage()
         case .troubleshooting: TroubleshootingPage()
-        }
-    }
-
-    private func save(_ profile: Account, color: String) {
-        Task {
-            do {
-                try await model.savePreferences(for: profile, color: color, hideKidsContent: nil)
-                error = nil
-            } catch {
-                self.error = AppError.from(error).localizedDescription
-            }
         }
     }
 }
 
 extension View {
-    /// A Preferences page's list on the app's ground, its title inline.
+    /// A Settings page's list on the app's ground, its title inline.
     func preferencesPage(_ title: String) -> some View {
         scrollContentBackground(.hidden)
             .background(Theme.ground)
@@ -152,7 +114,7 @@ extension View {
             .foregroundStyle(Theme.primary)
     }
 
-    /// A Preferences group's rows on the raised card color.
+    /// A Settings group's rows on the raised card color.
     func preferencesRows() -> some View { listRowBackground(Theme.raised) }
 }
 
@@ -265,7 +227,8 @@ struct DevicePreferences: View {
     }
 }
 
-/// What the adult manages of their own account; leaving and deleting confirm first.
+/// The avatar card, then, for an adult, what they manage of their own account; leaving and
+/// deleting confirm first.
 struct AccountPreferences: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -275,29 +238,60 @@ struct AccountPreferences: View {
 
     var body: some View {
         List {
-            if let profile = model.activeProfile {
-                let admin = profile.isAdmin ? model.endpoint?.resolve("/admin/") : nil
-                let rows = PreferencesLayout.account(
-                    ownPin: model.setsOwnPin, admin: admin != nil, visiting: model.visiting)
-                ForEach(rows, id: \.self) { group in
-                    Section {
-                        ForEach(group, id: \.self) { row in
-                            self.row(row, profile, admin: admin)
+            if let profile = model.activeProfile, let avatar = model.avatarSettings {
+                avatarCard(profile, avatar)
+                if profile.kind == .adult {
+                    let admin = profile.isAdmin ? model.endpoint?.resolve("/admin/") : nil
+                    let rows = PreferencesLayout.account(
+                        ownPin: model.setsOwnPin, admin: admin != nil, visiting: model.visiting)
+                    ForEach(rows, id: \.self) { group in
+                        Section {
+                            ForEach(group, id: \.self) { row in
+                                self.row(row, profile, admin: admin)
+                            }
                         }
+                        .font(.system(size: 15, weight: .semibold))
+                        .preferencesRows()
                     }
-                    .font(.system(size: 15, weight: .semibold))
-                    .preferencesRows()
                 }
                 if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).preferencesRows() }
             }
         }
-        .preferencesPage("Account")
+        .preferencesPage(PreferencesSection.account.title)
         .sheet(isPresented: $deleting) { DeleteAccountView() }
         .confirmationDialog("Leave this household?", isPresented: $leaving, titleVisibility: .visible) {
-            Button("Leave", role: .destructive) { leave() }
+            Button("Leave", role: .destructive) { saving { try await model.leaveHousehold() } }
         } message: {
             Text("You stay in your own household, and nothing of yours is deleted.")
         }
+    }
+
+    private func avatarCard(_ profile: Account, _ avatar: AvatarSettings) -> some View {
+        Section {
+            HStack(spacing: 14) {
+                Avatar(account: profile, size: 56)
+                Text(profile.name).font(.system(size: 18, weight: .bold))
+            }
+            .frame(minHeight: 56)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            if avatar.offersGravatar {
+                Toggle(
+                    isOn: Binding(
+                        get: { avatar.usesGravatar }, set: { on in saving { try await model.setUseGravatar(on) } })
+                ) {
+                    Text("Use Gravatar").font(.system(size: 15, weight: .semibold))
+                }
+            }
+            if avatar.showsColors {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Monogram color").font(.system(size: 15, weight: .semibold))
+                    ColorSwatches(selected: profile.color) { hex in saving { try await model.setMonogramColor(hex) } }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .preferencesRows()
     }
 
     @ViewBuilder
@@ -327,10 +321,11 @@ struct AccountPreferences: View {
         }
     }
 
-    private func leave() {
+    private func saving(_ save: @escaping () async throws -> Void) {
         Task {
             do {
-                try await model.leaveHousehold()
+                try await save()
+                error = nil
             } catch {
                 self.error = AppError.from(error).localizedDescription
             }
