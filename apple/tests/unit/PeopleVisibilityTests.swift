@@ -102,6 +102,7 @@ final class PeopleVisibilityTests: XCTestCase {
         "PlaylistRows.orderTable": reads(PlaylistRows.orderTable),
         "OccasionsModel.memberTable": reads(OccasionsModel.memberTable),
         "ReplicaRows.shownCredits": reads(ReplicaRows.shownCredits),
+        "ReplicaRows.watchStateTable": reads(ReplicaRows.watchStateTable),
     ]
 
     /// Every table `sql` reads FROM or JOINs.

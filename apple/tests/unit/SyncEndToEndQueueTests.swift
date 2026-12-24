@@ -103,8 +103,10 @@ extension SyncEndToEndTests {
         let adult = server.adult
         let states = try await Served.watchStates(adult.rest, adult.id)
         let mine = try await device.replica.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ?", arguments: [adult.id])
-                .map(ReplicaRows.watchState)
+            try Row.fetchAll(
+                db, sql: "SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ?", arguments: [adult.id]
+            )
+            .map(ReplicaRows.watchState)
         }
         Parity.list(mine.sorted { $0.itemId < $1.itemId }, states.sorted { $0.itemId < $1.itemId }, "watch states")
         for id in watched { XCTAssertEqual(states.first { $0.itemId == id }?.watched, true) }

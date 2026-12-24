@@ -11,9 +11,6 @@ enum PlaylistRows {
         "\(column) IN (SELECT item_id FROM profile_item WHERE account_id = :profile)"
     }
 
-    private static let seenRows =
-        "FROM \(PlaylistRows.orderTable) r WHERE r.playlist_id = p.id AND \(seen("r.item_id"))"
-
     /// Every playlist's play order to everyone, before any profile's visibility, as columns `playlist_id`,
     /// `seq` (from 0 in each playlist), `entry_id`, `item_id`, `edition_id` and `runtime_ms`: a movie,
     /// episode, song or video plays itself in its entry's edition, else its default; a channel its videos
@@ -85,20 +82,10 @@ enum PlaylistRows {
         .first
     }
 
-    /// The rows of playlist `p` the profile may see and has not marked watched.
-    private static let unwatched = """
-        (SELECT COUNT(*) \(seenRows) AND NOT EXISTS (SELECT 1 FROM watch_state w
-            WHERE w.account_id = :profile AND w.item_id = r.item_id AND w.watched))
-        """
-
-    /// Whether a row of playlist `p` the profile may see has a resume position, watched or not.
-    private static let started = """
-        EXISTS (SELECT 1 \(seenRows) AND EXISTS (SELECT 1 FROM watch_state w
-            WHERE w.account_id = :profile AND w.item_id = r.item_id AND w.position_ms > 0))
-        """
-
     private static let listed = "(SELECT playlist_id FROM profile_playlist WHERE account_id = :profile)"
 
+    /// `t` holds each playlist's rows the profile may see, read in one pass over the play order: each further
+    /// copy of that order in the read adds the cursors that SQLite counts toward its subquery nesting limit.
     private static func playlists(
         _ db: Database, profile: UID, id: UID? = nil, where condition: String
     ) throws -> [Playlist] {
@@ -115,9 +102,8 @@ enum PlaylistRows {
                         ELSE 'read' END AS access,
                     EXISTS (SELECT 1 FROM playlist_share s WHERE s.playlist_id = p.id)
                         OR EXISTS (SELECT 1 FROM playlist_household_share s WHERE s.playlist_id = p.id) AS any_share,
-                    (SELECT COUNT(*) \(seenRows)) AS item_count,
-                    (SELECT COALESCE(SUM(r.runtime_ms), 0) \(seenRows)) AS duration_ms,
-                    \(unwatched) AS unwatched_count, \(started) AS started,
+                    COALESCE(t.n, 0) AS item_count, COALESCE(t.ms, 0) AS duration_ms,
+                    COALESCE(t.unwatched, 0) AS unwatched_count, COALESCE(t.started, 0) AS started,
                     (SELECT a FROM (SELECT f.rank, f.id,
                         COALESCE(CASE WHEN \(seen("f.item_id")) THEN f.item_id END,
                             (SELECT item.id FROM collection_movie cm JOIN item ON item.id = cm.item_id
@@ -133,7 +119,13 @@ enum PlaylistRows {
                         WHERE o.id = p.owner_id AND \(ReplicaRows.sees(":profile", "o.id")))
                         AS owner_name,
                     EXISTS (SELECT 1 FROM smart_list l WHERE l.playlist_id = p.id) AS smart
-                FROM playlist p WHERE \(condition)) q
+                FROM playlist p
+                    LEFT JOIN (SELECT r.playlist_id, COUNT(*) AS n, COALESCE(SUM(r.runtime_ms), 0) AS ms,
+                            SUM(NOT COALESCE(w.watched, 0)) AS unwatched, MAX(COALESCE(w.position_ms, 0) > 0) AS started
+                        FROM \(PlaylistRows.orderTable) r
+                            LEFT JOIN watch_state w ON w.account_id = :profile AND w.item_id = r.item_id
+                        WHERE \(seen("r.item_id")) GROUP BY r.playlist_id) t ON t.playlist_id = p.id
+                WHERE \(condition)) q
                 ORDER BY q.name COLLATE NOCASE, q.id
                 """, arguments: ["profile": profile, "id": id])
         return rows.compactMap { row in

@@ -291,12 +291,13 @@ final class ReplicaRowsTests: XCTestCase {
             [
                 Fixtures.decode(
                     #"{"itemId":\#(jsonID(2)),"positionMs":7,"watched":false,"playCount":0,"#
-                        + #""changedAt":"1970-01-01T00:00:00Z"}"#
+                        + #""changedAt":"1970-01-01T00:00:00Z","watchStep":5}"#
                 ),
                 Fixtures.decode(
                     #"{"itemId":\#(jsonID(20)),"positionMs":61000,"editionId":\#(jsonID(6)),"watched":true,"#
                         + #""playCount":3,"#
-                        + #""lastPlayedAt":"2026-05-01T00:00:00.25Z","changedAt":"2026-05-02T00:00:00Z"}"#),
+                        + #""lastPlayedAt":"2026-05-01T00:00:00.25Z","changedAt":"2026-05-02T00:00:00Z","#
+                        + #""watchStep":100}"#),
             ])
     }
 }
