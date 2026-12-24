@@ -18,6 +18,13 @@
 - Never edit `openapi.yaml` or `apple/api/Sources/RabbitEarsAPI/Generated`:
   `make spec` replaces the first and `make generate` writes the second. The
   apps may assume the API of the spec's `info.version`.
+- A server release that changes the sync schema needs
+  `apple/scripts/replica-schema.sh <snapshot.sqlite>` run on a snapshot of
+  that server's seeded test fixture, which the Android checkout keeps as
+  `app/src/test/resources/replica/snapshot.sqlite.gz`. It rewrites
+  `apple/tests/unit/ReplicaSchema.swift` and
+  `apple/sources/kit/ReplicaShipped.swift`, which are never edited by hand.
+  Stale, `make -C macos test-integration` fails on the drift.
 - Only the owner sets `M.m`, in `MARKETING_VERSION` in `apple/version.yaml`;
   nothing automated raises it. `N` is never committed: the release stamps it
   as `CURRENT_PROJECT_VERSION`.
