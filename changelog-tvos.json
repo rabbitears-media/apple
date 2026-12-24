@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-24",
+    "changes": [
+      "Needs Rabbit Ears server 0.59.0 or later.",
+      "Watch marks fill in like a pie, in steps of 5%: a movie, episode or video by how far into it you are, and a show, season, collection, channel or video playlist by how much of it you’ve watched.",
+      "Video playlists show their watch mark on their tiles too.",
+      "A channel in a playlist shows its watch mark too."
+    ]
+  },
+  {
     "date": "2026-12-23",
     "changes": [
       "Needs Rabbit Ears server 0.58.0 or later.",
