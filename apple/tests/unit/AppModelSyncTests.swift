@@ -252,8 +252,8 @@ final class AppModelSyncTests: XCTestCase {
         XCTAssertTrue(sync.engine.unsupported)
     }
 
-    /// A server older than this build refuses its queued change as well as its version; the notice still shows,
-    /// and names the server as what to update.
+    /// A server older than the replay version refuses the queued change; the replica is still read, and the
+    /// notice names the server as what to update.
     func testAServerOlderThanThisBuildIsToldToUpdateWithAChangeQueued() async throws {
         let sync = try await app.synced()
         try await sync.replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
@@ -268,7 +268,8 @@ final class AppModelSyncTests: XCTestCase {
         sync.follow()
         try await until { app.model.live.notice != nil }
         XCTAssertEqual(app.model.live.notice, "Update the Rabbit Ears server to keep this device in sync.")
-        XCTAssertTrue(sync.engine.unsupported)
+        XCTAssertFalse(sync.engine.unsupported)
+        XCTAssertTrue(sync.engine.serverBehind)
         sync.unfollow()
     }
 

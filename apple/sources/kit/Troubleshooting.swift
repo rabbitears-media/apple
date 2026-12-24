@@ -279,7 +279,7 @@ extension AppModel {
 
     private static func lastSync(_ engine: SyncEngine?, online: Bool) -> String {
         let state: String
-        if engine?.unsupported == true {
+        if engine?.unsupported == true || engine?.serverBehind == true {
             state = "Needs update"
         } else if !online {
             state = "Offline"

@@ -18,15 +18,17 @@ public final class SyncEngine {
         case malformed(String)
     }
 
-    /// The server does not sync with this build: its ranges leave out this
-    /// API version or the replica's schema. The replica stays readable;
-    /// nothing is sent or read again by this engine.
+    /// The server does not sync with this build: its ranges leave out the
+    /// replica's schema, or start after the replay version. The replica
+    /// stays readable; nothing is sent or read again by this engine.
     public private(set) var unsupported = false
     /// The ranges the server's last getSyncChanges answer gave.
     public private(set) var ranges: Components.Schemas.SyncRanges?
-    /// The server's API is older than this build's, so the server is what needs updating.
+    /// The server is older than the replay version, so it refuses the queue and is what needs updating; it is
+    /// still read, but a page that meets a queued change is dropped as ever.
     var serverBehind: Bool {
-        ranges.map { Self.numbers($0.apiMax).lexicographicallyPrecedes(Self.numbers(ActionQueue.apiVersion)) } ?? false
+        ranges.map { Self.numbers($0.apiMax).lexicographicallyPrecedes(Self.numbers(ActionQueue.replayVersion)) }
+            ?? false
     }
     /// When the last pass caught up.
     public private(set) var lastSynced: Date?
@@ -95,8 +97,12 @@ public final class SyncEngine {
     /// or the network coming back. A 401 stops; one saying the server no
     /// longer knows the device signs it out first. `device_locked` comes to
     /// a pass begun at Who's watching until a profile is picked, and a
-    /// device locked again leaves the views that follow.
-    public func follow(sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }) async {
+    /// device locked again leaves the views that follow. `caughtUp` runs
+    /// after each pass that ends.
+    public func follow(
+        sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) },
+        caughtUp: @escaping () -> Void = {}
+    ) async {
         let monitor = NWPathMonitor()
         let route = route
         monitor.pathUpdateHandler = { [weak self] path in
@@ -110,6 +116,7 @@ public final class SyncEngine {
         while !Task.isCancelled {
             do {
                 try await catchUp()
+                caughtUp()
                 if unsupported { return }
                 backoff.succeeded()
                 while try await !rang() {}
@@ -128,7 +135,8 @@ public final class SyncEngine {
     private func run() async throws {
         while !unsupported {
             try await flush()
-            if try await pull() { return }
+            // A server behind refuses the queue, which flushing again cannot empty.
+            if try await pull() || serverBehind { return }
         }
     }
 
@@ -193,10 +201,8 @@ public final class SyncEngine {
     }
 
     private static func supports(_ ranges: Components.Schemas.SyncRanges, schema: Int64) -> Bool {
-        let api = numbers(ActionQueue.apiVersion)
-        return Int64(ranges.schemaMin) <= schema && schema <= Int64(ranges.schemaMax)
-            && !api.lexicographicallyPrecedes(numbers(ranges.apiMin))
-            && !numbers(ranges.apiMax).lexicographicallyPrecedes(api)
+        Int64(ranges.schemaMin) <= schema && schema <= Int64(ranges.schemaMax)
+            && !numbers(ActionQueue.replayVersion).lexicographicallyPrecedes(numbers(ranges.apiMin))
     }
 
     private static func numbers(_ version: String) -> [Int] {

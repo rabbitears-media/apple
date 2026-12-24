@@ -78,7 +78,7 @@ public final class SyncSession {
                 // The engine signs out on it, as on a refused read.
                 case .refused(let error): throw error
                 case .offline: throw Unsent()
-                // The pass goes on to read the server's ranges, which stop it and say whose version is behind.
+                // The pass goes on to read the server's ranges, which say whose version is behind.
                 case .unsupported: return
                 }
             }, signOut: signOut)
@@ -104,7 +104,7 @@ public final class SyncSession {
         followers += 1
         guard following == nil else { return }
         following = Task {
-            await engine.follow()
+            await engine.follow(caughtUp: { [weak self] in self?.check() })
             check()
             // Refused or unsupported: the next view to follow tries again.
             if !Task.isCancelled { following = nil }
@@ -146,7 +146,7 @@ public final class SyncSession {
     }
 
     private func check() {
-        guard engine.unsupported, !toldUnsupported else { return }
+        guard engine.unsupported || engine.serverBehind, !toldUnsupported else { return }
         toldUnsupported = true
         live.say(
             engine.serverBehind
