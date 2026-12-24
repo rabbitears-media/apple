@@ -3,9 +3,10 @@
     "date": "2026-12-23",
     "changes": [
       "Needs Rabbit Ears server 0.58.0 or later.",
-      "Preferences is now Settings, with its pages in three groups, each with its own icon: Browsing and Playback; Account, Household and This TV; Credits, Troubleshooting and What’s new.",
-      "A new Account page shows your picture and name. Use Gravatar turns your Gravatar picture on or off when your server offers it, and Monogram color picks the color of your initial.",
-      "Kids have an Account page too, where they pick their own color.",
+      "Preferences is now Settings, laid out as on Roku: its sections on the left in three groups, each with its own icon (Browsing and Playback; Account, Household and This TV; Credits, Troubleshooting and What’s new), and a preview of the focused section’s settings on the right.",
+      "Right or Select moves into a section, then into a setting’s choices, which open beside it: skip amounts, languages and a Home row’s actions. Left or Back moves out again, and Back from the sections leaves Settings.",
+      "A new Account section shows your picture and name. Use Gravatar turns your Gravatar picture on or off when your server offers it, and Monogram color picks the color of your initial from a grid of colors.",
+      "Kids have an Account section too, where they pick their own color.",
       "A new Credits page lists the services your server uses and the open-source software in the app, and shows each one’s license."
     ]
   },

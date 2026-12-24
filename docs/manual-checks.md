@@ -33,6 +33,18 @@ plus anything a device must show.
 ## Apple TV
 - Now Playing: Previous, Next, Shuffle, Repeat and Stop are icons without
   text, and the row is whole and on screen; `screenshots/tv/04-now-playing.png`.
+- Settings matches Roku's arrangement: the avatar beside "Settings" over the
+  profile's name; the sections in one panel, ruled into three groups; the
+  focused section's settings dimmed on the right, none for Credits,
+  Troubleshooting and What's new; deeper, a breadcrumb, its last crumb in the
+  accent, with the panels slid left.
+- In Settings, Right or Select moves in and Left or Back moves out, focus
+  returning to the row or section it came from; a skip amount, language or
+  Home row's list and the Monogram color grid open on the right with focus
+  on the checked choice, and stay open after a choice saves.
+- The Monogram color grid is four discs to a row, the current color ticked
+  in white apart from the focus ring; Left from its first column moves out,
+  and its other edges hold.
 
 ------------------------------------------------------------------------
 ## Mac
