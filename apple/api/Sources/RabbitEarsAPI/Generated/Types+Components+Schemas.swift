@@ -4567,6 +4567,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/WatchState/changedAt`.
             public var changedAt: Foundation.Date
+            /// The title's step, its position a share of the runtime of the edition editionId names, else of the default edition. A title with no watch state is at 0. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchState/watchStep`.
+            public struct WatchStepPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/WatchState/watchStep/value1`.
+                public var value1: Components.Schemas.WatchStep
+                /// Creates a new `WatchStepPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.WatchStep) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// The title's step, its position a share of the runtime of the edition editionId names, else of the default edition. A title with no watch state is at 0. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/WatchState/watchStep`.
+            public var watchStep: Components.Schemas.WatchState.WatchStepPayload?
             /// Creates a new `WatchState`.
             ///
             /// - Parameters:
@@ -4577,6 +4601,7 @@ extension Components {
             ///   - playCount:
             ///   - lastPlayedAt:
             ///   - changedAt: The instant of the write that set it, as the client gave it; the latest wins.
+            ///   - watchStep: The title's step, its position a share of the runtime of the edition editionId names, else of the default edition. A title with no watch state is at 0. Always sent; optional so a copy a client stored before the field existed still reads.
             public init(
                 itemId: Components.Schemas.Id,
                 positionMs: Swift.Int64,
@@ -4584,7 +4609,8 @@ extension Components {
                 watched: Swift.Bool,
                 playCount: Swift.Int,
                 lastPlayedAt: Foundation.Date? = nil,
-                changedAt: Foundation.Date
+                changedAt: Foundation.Date,
+                watchStep: Components.Schemas.WatchState.WatchStepPayload? = nil
             ) {
                 self.itemId = itemId
                 self.positionMs = positionMs
@@ -4593,6 +4619,7 @@ extension Components {
                 self.playCount = playCount
                 self.lastPlayedAt = lastPlayedAt
                 self.changedAt = changedAt
+                self.watchStep = watchStep
             }
             public enum CodingKeys: String, CodingKey {
                 case itemId
@@ -4602,8 +4629,13 @@ extension Components {
                 case playCount
                 case lastPlayedAt
                 case changedAt
+                case watchStep
             }
         }
+        /// How much of a title or container the profile has watched, as the clients' watched marks draw it: 0 unwatched, 5 to 95 partly, 100 watched. A movie, episode or YouTube video is 100 once watched, while being watched again too; else 0 without a resume position; else its position as a percent of its runtime rounded up to a multiple of 5 and held to 5..95, or 5 when the runtime is unknown. A show, season, TMDB collection, YouTube channel or playlist counts the titles the profile may see: 100 with none or all of them watched; 0 with none watched and none with a resume position; else the watched percent rounded up to a multiple of 5 and held to 5..95. The server's fixtures/watch-step.json lists cases.
+        ///
+        /// - Remark: Generated from `#/components/schemas/WatchStep`.
+        public typealias WatchStep = Swift.Int
         /// - Remark: Generated from `#/components/schemas/WatchStateInput`.
         public struct WatchStateInput: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/WatchStateInput/watched`.
@@ -4721,6 +4753,34 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ShowProgress/nextEpisodeId`.
             public var nextEpisodeId: Components.Schemas.Id?
+            /// Over episodes and inProgress. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ShowProgress/watchStep`.
+            public struct WatchStepPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/ShowProgress/watchStep/value1`.
+                public var value1: Components.Schemas.WatchStep
+                /// Creates a new `WatchStepPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.WatchStep) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// Over episodes and inProgress. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ShowProgress/watchStep`.
+            public var watchStep: Components.Schemas.ShowProgress.WatchStepPayload?
+            /// Each season the profile may see, specials included, by season number with specials (season 0 or none) last. Present only on getShowProgress.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ShowProgress/seasonProgress`.
+            public var seasonProgress: [Components.Schemas.SeasonProgress]?
             /// Creates a new `ShowProgress`.
             ///
             /// - Parameters:
@@ -4731,6 +4791,8 @@ extension Components {
             ///   - inProgress: An episode has a resume position, watched or not.
             ///   - lastPlayedAt: Latest across the show's episodes; absent when none was played.
             ///   - nextEpisodeId: Of the show's episodes in play order, its specials (season 0) only when it has no others: the episode in progress, the latest played of several. Else the episode right after the latest played watched one, watched or not. Else, with none watched or the latest played watched one the last, the first unwatched episode, or none and this is absent. putWatchState and putWatchStates count as playing: marking an episode watched moves this to the one after it, unless another is in progress, and marking one unwatched makes it this when it is right after the latest played watched one and none is in progress.
+            ///   - watchStep: Over episodes and inProgress. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///   - seasonProgress: Each season the profile may see, specials included, by season number with specials (season 0 or none) last. Present only on getShowProgress.
             public init(
                 showId: Components.Schemas.Id,
                 seasons: Swift.Int,
@@ -4738,7 +4800,9 @@ extension Components {
                 unwatched: Swift.Int,
                 inProgress: Swift.Bool,
                 lastPlayedAt: Foundation.Date? = nil,
-                nextEpisodeId: Components.Schemas.Id? = nil
+                nextEpisodeId: Components.Schemas.Id? = nil,
+                watchStep: Components.Schemas.ShowProgress.WatchStepPayload? = nil,
+                seasonProgress: [Components.Schemas.SeasonProgress]? = nil
             ) {
                 self.showId = showId
                 self.seasons = seasons
@@ -4747,6 +4811,8 @@ extension Components {
                 self.inProgress = inProgress
                 self.lastPlayedAt = lastPlayedAt
                 self.nextEpisodeId = nextEpisodeId
+                self.watchStep = watchStep
+                self.seasonProgress = seasonProgress
             }
             public enum CodingKeys: String, CodingKey {
                 case showId
@@ -4756,6 +4822,55 @@ extension Components {
                 case inProgress
                 case lastPlayedAt
                 case nextEpisodeId
+                case watchStep
+                case seasonProgress
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/SeasonProgress`.
+        public struct SeasonProgress: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/SeasonProgress/seasonId`.
+            public var seasonId: Components.Schemas.Id
+            /// Its episodes the profile may see.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SeasonProgress/episodes`.
+            public var episodes: Swift.Int
+            /// Of those, the ones not marked watched.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SeasonProgress/unwatched`.
+            public var unwatched: Swift.Int
+            /// Of those, one has a resume position, watched or not.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SeasonProgress/inProgress`.
+            public var inProgress: Swift.Bool
+            /// - Remark: Generated from `#/components/schemas/SeasonProgress/watchStep`.
+            public var watchStep: Components.Schemas.WatchStep
+            /// Creates a new `SeasonProgress`.
+            ///
+            /// - Parameters:
+            ///   - seasonId:
+            ///   - episodes: Its episodes the profile may see.
+            ///   - unwatched: Of those, the ones not marked watched.
+            ///   - inProgress: Of those, one has a resume position, watched or not.
+            ///   - watchStep:
+            public init(
+                seasonId: Components.Schemas.Id,
+                episodes: Swift.Int,
+                unwatched: Swift.Int,
+                inProgress: Swift.Bool,
+                watchStep: Components.Schemas.WatchStep
+            ) {
+                self.seasonId = seasonId
+                self.episodes = episodes
+                self.unwatched = unwatched
+                self.inProgress = inProgress
+                self.watchStep = watchStep
+            }
+            public enum CodingKeys: String, CodingKey {
+                case seasonId
+                case episodes
+                case unwatched
+                case inProgress
+                case watchStep
             }
         }
         /// What Up next plays: item for a movie or episode, video for a YouTube video. Play it with startPlayback, its itemId, its editionId, and the playlistId and index, or collectionId, it came from.
@@ -8180,6 +8295,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/unwatchedCount`.
             public var unwatchedCount: Swift.Int
+            /// The active profile's, over its videos, a video with a resume position counting as started. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeChannel/watchStep`.
+            public struct WatchStepPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/YouTubeChannel/watchStep/value1`.
+                public var value1: Components.Schemas.WatchStep
+                /// Creates a new `WatchStepPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.WatchStep) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// The active profile's, over its videos, a video with a resume position counting as started. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeChannel/watchStep`.
+            public var watchStep: Components.Schemas.YouTubeChannel.WatchStepPayload?
             /// Publish date of its newest video in the library.
             ///
             /// - Remark: Generated from `#/components/schemas/YouTubeChannel/lastVideoOn`.
@@ -8260,6 +8399,7 @@ extension Components {
             ///   - overview:
             ///   - videoCount: Videos of the channel in the library.
             ///   - unwatchedCount: Of those, how many the active profile has not watched.
+            ///   - watchStep: The active profile's, over its videos, a video with a resume position counting as started. Always sent; optional so a copy a client stored before the field existed still reads.
             ///   - lastVideoOn: Publish date of its newest video in the library.
             ///   - externalId: The YouTube channel id (UC...) or playlist id (PL...) the folder follows, when its tvshow.nfo names one.
             ///   - sourceUrl: The channel or playlist on YouTube, for Open on YouTube.
@@ -8275,6 +8415,7 @@ extension Components {
                 overview: Swift.String? = nil,
                 videoCount: Swift.Int,
                 unwatchedCount: Swift.Int,
+                watchStep: Components.Schemas.YouTubeChannel.WatchStepPayload? = nil,
                 lastVideoOn: Swift.String? = nil,
                 externalId: Swift.String? = nil,
                 sourceUrl: Swift.String? = nil,
@@ -8290,6 +8431,7 @@ extension Components {
                 self.overview = overview
                 self.videoCount = videoCount
                 self.unwatchedCount = unwatchedCount
+                self.watchStep = watchStep
                 self.lastVideoOn = lastVideoOn
                 self.externalId = externalId
                 self.sourceUrl = sourceUrl
@@ -8306,6 +8448,7 @@ extension Components {
                 case overview
                 case videoCount
                 case unwatchedCount
+                case watchStep
                 case lastVideoOn
                 case externalId
                 case sourceUrl
@@ -8396,6 +8539,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/YouTubeVideo/positionMs`.
             public var positionMs: Swift.Int64
+            /// The active profile's, its position a share of durationMs. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeVideo/watchStep`.
+            public struct WatchStepPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/YouTubeVideo/watchStep/value1`.
+                public var value1: Components.Schemas.WatchStep
+                /// Creates a new `WatchStepPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.WatchStep) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// The active profile's, its position a share of durationMs. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/YouTubeVideo/watchStep`.
+            public var watchStep: Components.Schemas.YouTubeVideo.WatchStepPayload?
             /// - Remark: Generated from `#/components/schemas/YouTubeVideo/lastPlayedAt`.
             public var lastPlayedAt: Foundation.Date?
             /// YouTube's video id, when a sidecar names it.
@@ -8436,6 +8603,7 @@ extension Components {
             ///   - height: The video's height, for the 1080p tag.
             ///   - watched: The active profile's watch state.
             ///   - positionMs: The active profile's resume position; 0 when none.
+            ///   - watchStep: The active profile's, its position a share of durationMs. Always sent; optional so a copy a client stored before the field existed still reads.
             ///   - lastPlayedAt:
             ///   - externalId: YouTube's video id, when a sidecar names it.
             ///   - sourceUrl: The video on YouTube, for Open on YouTube.
@@ -8455,6 +8623,7 @@ extension Components {
                 height: Swift.Int? = nil,
                 watched: Swift.Bool,
                 positionMs: Swift.Int64,
+                watchStep: Components.Schemas.YouTubeVideo.WatchStepPayload? = nil,
                 lastPlayedAt: Foundation.Date? = nil,
                 externalId: Swift.String? = nil,
                 sourceUrl: Swift.String? = nil,
@@ -8474,6 +8643,7 @@ extension Components {
                 self.height = height
                 self.watched = watched
                 self.positionMs = positionMs
+                self.watchStep = watchStep
                 self.lastPlayedAt = lastPlayedAt
                 self.externalId = externalId
                 self.sourceUrl = sourceUrl
@@ -8494,6 +8664,7 @@ extension Components {
                 case height
                 case watched
                 case positionMs
+                case watchStep
                 case lastPlayedAt
                 case externalId
                 case sourceUrl
@@ -8628,6 +8799,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Playlist/unwatchedCount`.
             public var unwatchedCount: Swift.Int?
+            /// The active profile's, over the rows itemCount counts, a row counted as often as it appears. Absent for a music playlist. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Playlist/watchStep`.
+            public struct WatchStepPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/Playlist/watchStep/value1`.
+                public var value1: Components.Schemas.WatchStep
+                /// Creates a new `WatchStepPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.WatchStep) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// The active profile's, over the rows itemCount counts, a row counted as often as it appears. Absent for a music playlist. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Playlist/watchStep`.
+            public var watchStep: Components.Schemas.Playlist.WatchStepPayload?
             /// The play order's rows' edition runtimes added up.
             ///
             /// - Remark: Generated from `#/components/schemas/Playlist/durationMs`.
@@ -8673,6 +8868,7 @@ extension Components {
             ///   - kind:
             ///   - itemCount: Rows of the play order now, as 48 songs; a container counts what it expands to.
             ///   - unwatchedCount: Of those rows, how many the active profile has not marked watched; the playlist is watched when it is 0 with itemCount above 0. Absent for a music playlist, which is never watched. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
+            ///   - watchStep: The active profile's, over the rows itemCount counts, a row counted as often as it appears. Absent for a music playlist. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
             ///   - durationMs: The play order's rows' edition runtimes added up.
             ///   - artItemId: The item whose poster stands for the playlist: the item of its first entry the active profile may see, which may be a show, season, artist or album, or for a collection its first such movie.
             ///   - lastPlayedAt: When playback last started with this playlistId.
@@ -8693,6 +8889,7 @@ extension Components {
                 kind: Components.Schemas.PlaylistKind,
                 itemCount: Swift.Int,
                 unwatchedCount: Swift.Int? = nil,
+                watchStep: Components.Schemas.Playlist.WatchStepPayload? = nil,
                 durationMs: Swift.Int64,
                 artItemId: Components.Schemas.Id? = nil,
                 lastPlayedAt: Foundation.Date? = nil,
@@ -8713,6 +8910,7 @@ extension Components {
                 self.kind = kind
                 self.itemCount = itemCount
                 self.unwatchedCount = unwatchedCount
+                self.watchStep = watchStep
                 self.durationMs = durationMs
                 self.artItemId = artItemId
                 self.lastPlayedAt = lastPlayedAt
@@ -8734,6 +8932,7 @@ extension Components {
                 case kind
                 case itemCount
                 case unwatchedCount
+                case watchStep
                 case durationMs
                 case artItemId
                 case lastPlayedAt
@@ -9310,6 +9509,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/durationMs`.
             public var durationMs: Swift.Int64
+            /// The active profile's: a movie, episode or video entry's is its WatchState.watchStep, a container's is over the rows itemCount counts, and either is 100 while itemCount is 0. Absent for a song, album or artist. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistEntry/watchStep`.
+            public struct WatchStepPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/PlaylistEntry/watchStep/value1`.
+                public var value1: Components.Schemas.WatchStep
+                /// Creates a new `WatchStepPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.WatchStep) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// The active profile's: a movie, episode or video entry's is its WatchState.watchStep, a container's is over the rows itemCount counts, and either is 100 while itemCount is 0. Absent for a song, album or artist. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PlaylistEntry/watchStep`.
+            public var watchStep: Components.Schemas.PlaylistEntry.WatchStepPayload?
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/item`.
             public var item: Components.Schemas.Item?
             /// - Remark: Generated from `#/components/schemas/PlaylistEntry/show`.
@@ -9354,6 +9577,7 @@ extension Components {
             ///   - editionName: The name of that edition; present only while its title has more than one edition with files.
             ///   - itemCount: Rows of the play order it stands for now: 1 for a movie, episode or song, 0 when its edition has no files left; a container's current episodes or songs.
             ///   - durationMs: Those rows' edition runtimes added up.
+            ///   - watchStep: The active profile's: a movie, episode or video entry's is its WatchState.watchStep, a container's is over the rows itemCount counts, and either is 100 while itemCount is 0. Absent for a song, album or artist. Always sent otherwise; optional so a copy a client stored before the field existed still reads.
             ///   - item:
             ///   - show:
             ///   - artist:
@@ -9379,6 +9603,7 @@ extension Components {
                 editionName: Swift.String? = nil,
                 itemCount: Swift.Int,
                 durationMs: Swift.Int64,
+                watchStep: Components.Schemas.PlaylistEntry.WatchStepPayload? = nil,
                 item: Components.Schemas.Item? = nil,
                 show: Components.Schemas.Item? = nil,
                 artist: Components.Schemas.MusicArtist? = nil,
@@ -9404,6 +9629,7 @@ extension Components {
                 self.editionName = editionName
                 self.itemCount = itemCount
                 self.durationMs = durationMs
+                self.watchStep = watchStep
                 self.item = item
                 self.show = show
                 self.artist = artist
@@ -9430,6 +9656,7 @@ extension Components {
                 case editionName
                 case itemCount
                 case durationMs
+                case watchStep
                 case item
                 case show
                 case artist
@@ -9638,6 +9865,30 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/inProgress`.
             public var inProgress: Swift.Bool
+            /// The active profile's, over movieCount, unwatchedCount and inProgress. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Collection/watchStep`.
+            public struct WatchStepPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/Collection/watchStep/value1`.
+                public var value1: Components.Schemas.WatchStep
+                /// Creates a new `WatchStepPayload`.
+                ///
+                /// - Parameters:
+                ///   - value1:
+                public init(value1: Components.Schemas.WatchStep) {
+                    self.value1 = value1
+                }
+                public init(from decoder: any Swift.Decoder) throws {
+                    self.value1 = try decoder.decodeFromSingleValueContainer()
+                }
+                public func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeToSingleValueContainer(self.value1)
+                }
+            }
+            /// The active profile's, over movieCount, unwatchedCount and inProgress. Always sent; optional so a copy a client stored before the field existed still reads.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Collection/watchStep`.
+            public var watchStep: Components.Schemas.Collection.WatchStepPayload?
             /// Server-relative URL of the collection's poster: its own TMDB image, else its first movie's in listCollectionMovies order for the active profile, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///
             /// - Remark: Generated from `#/components/schemas/Collection/posterUrl`.
@@ -9660,6 +9911,7 @@ extension Components {
             ///   - movieCount: Its movies the active profile may see.
             ///   - unwatchedCount: Of those, how many the active profile has not marked watched.
             ///   - inProgress: Of those, one has a resume position for the active profile, watched or not.
+            ///   - watchStep: The active profile's, over movieCount, unwatchedCount and inProgress. Always sent; optional so a copy a client stored before the field existed still reads.
             ///   - posterUrl: Server-relative URL of the collection's poster: its own TMDB image, else its first movie's in listCollectionMovies order for the active profile, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - backdropUrl: Server-relative URL of the collection's backdrop, as posterUrl, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - createdAt:
@@ -9672,6 +9924,7 @@ extension Components {
                 movieCount: Swift.Int,
                 unwatchedCount: Swift.Int,
                 inProgress: Swift.Bool,
+                watchStep: Components.Schemas.Collection.WatchStepPayload? = nil,
                 posterUrl: Swift.String? = nil,
                 backdropUrl: Swift.String? = nil,
                 createdAt: Foundation.Date,
@@ -9684,6 +9937,7 @@ extension Components {
                 self.movieCount = movieCount
                 self.unwatchedCount = unwatchedCount
                 self.inProgress = inProgress
+                self.watchStep = watchStep
                 self.posterUrl = posterUrl
                 self.backdropUrl = backdropUrl
                 self.createdAt = createdAt
@@ -9697,6 +9951,7 @@ extension Components {
                 case movieCount
                 case unwatchedCount
                 case inProgress
+                case watchStep
                 case posterUrl
                 case backdropUrl
                 case createdAt
