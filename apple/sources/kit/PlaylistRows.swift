@@ -91,6 +91,12 @@ enum PlaylistRows {
             WHERE w.account_id = :profile AND w.item_id = r.item_id AND w.watched))
         """
 
+    /// Whether a row of playlist `p` the profile may see has a resume position, watched or not.
+    private static let started = """
+        EXISTS (SELECT 1 \(seenRows) AND EXISTS (SELECT 1 FROM watch_state w
+            WHERE w.account_id = :profile AND w.item_id = r.item_id AND w.position_ms > 0))
+        """
+
     private static let listed = "(SELECT playlist_id FROM profile_playlist WHERE account_id = :profile)"
 
     private static func playlists(
@@ -111,7 +117,7 @@ enum PlaylistRows {
                         OR EXISTS (SELECT 1 FROM playlist_household_share s WHERE s.playlist_id = p.id) AS any_share,
                     (SELECT COUNT(*) \(seenRows)) AS item_count,
                     (SELECT COALESCE(SUM(r.runtime_ms), 0) \(seenRows)) AS duration_ms,
-                    \(unwatched) AS unwatched_count,
+                    \(unwatched) AS unwatched_count, \(started) AS started,
                     (SELECT a FROM (SELECT f.rank, f.id,
                         COALESCE(CASE WHEN \(seen("f.item_id")) THEN f.item_id END,
                             (SELECT item.id FROM collection_movie cm JOIN item ON item.id = cm.item_id
@@ -136,11 +142,15 @@ enum PlaylistRows {
             else { return nil }
             let owned = access == .owner
             let id: UID = row["id"]
+            let count: Int = row["item_count"]
+            let unwatched: Int = row["unwatched_count"]
+            let step = WatchStep.container(total: count, watched: count - unwatched, started: row["started"])
             return Playlist(
                 id: id, profileId: row["owner"], name: row["name"], access: access,
                 shared: !owned || row["any_share"], smart: row["smart"], ownerName: owned ? nil : row["owner_name"],
                 kind: kind,
-                itemCount: row["item_count"], unwatchedCount: kind == .music ? nil : row["unwatched_count"],
+                itemCount: count, unwatchedCount: kind == .music ? nil : unwatched,
+                watchStep: kind == .music ? nil : Components.Schemas.Playlist.WatchStepPayload(value1: step.percent),
                 durationMs: row["duration_ms"], artItemId: row["art_item_id"],
                 lastPlayedAt: (row["last_played_at"] as Int64?).map(ReplicaRows.instant), posterUrl: row["poster_url"],
                 imageUrl: (row["cover_id"] as UID?).map { "/api/v2/profiles/\(profile)/playlists/\(id)/image?v=\($0)" },
@@ -177,7 +187,7 @@ enum PlaylistRows {
             db, ids: rows.compactMap { $0["collection_id"] as UID? }, profile: profile)
         return try rows.compactMap { row -> PlaylistEntry? in
             let id: UID = row["id"]
-            let total = totals[id] ?? (0, 0)
+            let total = totals[id] ?? EntryRows()
             var entry = PlaylistEntry(
                 id: id, playlistId: row["playlist_id"], position: row["position"], rank: row["rank"], kind: .movie,
                 itemCount: total.count, durationMs: total.ms, addedAt: ReplicaRows.instant(row["added_at"]),
@@ -187,13 +197,15 @@ enum PlaylistRows {
                 // One the replica lacks is gone, and the server's cascade takes its entries.
                 guard var collection = collections[collectionId] else { return nil }
                 collection.movieCount = total.count
+                collection.watchStep = CollectionRows.step(collection)
                 (entry.kind, entry.collectionId, entry.collection) = (.collection, collectionId, collection)
+                entry.watchStep = entryStep(.collection, total)
                 return entry
             }
             guard let itemId: UID = row["item_id"],
                 let kind = (row["kind"] as String?).flatMap(Components.Schemas.PlaylistEntryKind.init)
             else { return nil }
-            (entry.itemId, entry.kind) = (itemId, kind)
+            (entry.itemId, entry.kind, entry.watchStep) = (itemId, kind, entryStep(kind, total))
             if let edition: UID = row["edition_id"] {
                 entry.editionId = edition
                 entry.editionName = try Editions.name(of: edition, item: itemId, db)
@@ -209,20 +221,6 @@ enum PlaylistRows {
             }
             return entry
         }
-    }
-
-    /// Each entry's rows the profile may see: how many, and their runtime.
-    private static func totals(_ db: Database, profile: UID, playlist: UID) throws -> [UID: (count: Int, ms: Int64)] {
-        Dictionary(
-            uniqueKeysWithValues: try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT r.entry_id, COUNT(*) AS n, COALESCE(SUM(r.runtime_ms), 0) AS ms
-                    FROM \(PlaylistRows.orderTable) r
-                    WHERE r.playlist_id = :playlist AND \(seen("r.item_id"))
-                    GROUP BY r.entry_id
-                    """, arguments: ["playlist": playlist, "profile": profile]
-            ).map { ($0["entry_id"] as UID, (count: $0["n"] as Int, ms: $0["ms"] as Int64)) })
     }
 
     /// What playing the playlist plays to the profile, as listPlaylistPlayOrder answers.
@@ -326,5 +324,55 @@ enum PlaylistRows {
                 """, arguments: [profile, ReplicaRows.json(ids)])
         let extras = try MusicRows.extras(db, rows)
         return Dictionary(uniqueKeysWithValues: rows.map { ($0["id"], MusicRows.artist($0, extras[$0["id"]])) })
+    }
+}
+
+/// Each entry's rows and step, as listPlaylistEntries answers them.
+extension PlaylistRows {
+    /// One entry's rows the profile may see, as the server's EntryTotals and EntriesWatch count them: how many
+    /// and their runtime; how many are watched and whether one has a resume position; and the furthest
+    /// position with the runtime it is a share of, which describe a lone row.
+    private struct EntryRows {
+        var count = 0
+        var ms: Int64 = 0
+        var watched = 0
+        var started = false
+        var positionMs: Int64 = 0
+        var runtimeMs: Int64?
+    }
+
+    private static func totals(_ db: Database, profile: UID, playlist: UID) throws -> [UID: EntryRows] {
+        Dictionary(
+            uniqueKeysWithValues: try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT r.entry_id, COUNT(*) AS n, COALESCE(SUM(r.runtime_ms), 0) AS ms,
+                        COALESCE(SUM(w.watched), 0) AS watched, COALESCE(MAX(w.position_ms > 0), 0) AS started,
+                        COALESCE(MAX(w.position_ms), 0) AS position_ms, MAX(w.runtime_ms) AS runtime_ms
+                    FROM \(PlaylistRows.orderTable) r
+                        LEFT JOIN \(ReplicaRows.watchStateTable) w ON w.account_id = :profile AND w.item_id = r.item_id
+                    WHERE r.playlist_id = :playlist AND \(seen("r.item_id"))
+                    GROUP BY r.entry_id
+                    """, arguments: ["playlist": playlist, "profile": profile]
+            ).map { row -> (UID, EntryRows) in
+                let rows = EntryRows(
+                    count: row["n"], ms: row["ms"], watched: row["watched"], started: row["started"],
+                    positionMs: row["position_ms"], runtimeMs: row["runtime_ms"])
+                return (row["entry_id"] as UID, rows)
+            })
+    }
+
+    /// The server's step of an entry of `kind` (its entryStep): a movie, episode or video by its lone row, a
+    /// container by its rows, 100 with no row; none for music.
+    private static func entryStep(
+        _ kind: Components.Schemas.PlaylistEntryKind, _ rows: EntryRows
+    ) -> Components.Schemas.PlaylistEntry.WatchStepPayload? {
+        if [.song, .album, .artist].contains(kind) { return nil }
+        let lone = [.movie, .episode, .video].contains(kind) && rows.count > 0
+        let step =
+            lone
+            ? WatchStep.title(watched: rows.watched > 0, positionMs: rows.positionMs, durationMs: rows.runtimeMs)
+            : WatchStep.container(total: rows.count, watched: rows.watched, started: rows.started)
+        return Components.Schemas.PlaylistEntry.WatchStepPayload(value1: step.percent)
     }
 }

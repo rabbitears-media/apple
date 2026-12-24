@@ -124,11 +124,25 @@ enum ReplicaRows {
         return item
     }
 
+    /// `watch_state` with `runtime_ms`, what the server steps each state by (edition.ResumeRuntimeOf): the
+    /// runtime of the edition it names, else of the default edition. A table to read FROM in place of
+    /// `watch_state` for `watchState`.
+    static let watchStateTable = """
+        (SELECT w.*, \(runtime(ofEdition: resumeEdition)) AS runtime_ms FROM watch_state w)
+        """
+    private static let resumeEdition = "COALESCE(w.edition_id, \(ActionQueue.defaultEdition("w.item_id")))"
+
+    /// A row of `watchStateTable`.
     static func watchState(_ row: Row) -> WatchState {
-        WatchState(
-            itemId: row["item_id"], positionMs: row["position_ms"], editionId: row["edition_id"],
-            watched: row["watched"], playCount: row["play_count"],
-            lastPlayedAt: (row["last_played_at"] as Int64?).map(instant), changedAt: instant(row["changed_at"]))
+        let watched: Bool = row["watched"]
+        let positionMs: Int64 = row["position_ms"]
+        let durationMs: Int64? = row["runtime_ms"]
+        let step = WatchStep.title(watched: watched, positionMs: positionMs, durationMs: durationMs)
+        return WatchState(
+            itemId: row["item_id"], positionMs: positionMs, editionId: row["edition_id"],
+            watched: watched, playCount: row["play_count"],
+            lastPlayedAt: (row["last_played_at"] as Int64?).map(instant), changedAt: instant(row["changed_at"]),
+            watchStep: Components.Schemas.WatchState.WatchStepPayload(value1: step.percent))
     }
 
     static func person(_ row: Row) -> Person {

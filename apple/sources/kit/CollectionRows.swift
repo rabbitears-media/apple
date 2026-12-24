@@ -60,13 +60,13 @@ enum CollectionRows {
         return rows.map { collection($0, count: $0["movie_count"]) }
     }
 
-    /// The collections by id, whoever may see them, counting nothing, with
-    /// the art `profile` is shown, for a playlist entry to fill in.
+    /// The collections by id, whoever may see them, with the art and progress `profile` is shown, for a
+    /// playlist entry to fill in: its movieCount is the entry's, so the entry sets it and the step.
     static func collections(_ db: Database, ids: [UID], profile: UID) throws -> [UID: MovieCollection] {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT c.*, \(art("poster_url", ":profile")) AS poster_url,
+                SELECT c.*, \(progress(":profile")), \(art("poster_url", ":profile")) AS poster_url,
                     \(art("backdrop_url", ":profile")) AS backdrop_url
                 FROM collection c WHERE c.id IN (SELECT unhex(value, '-') FROM json_each(:ids))
                 """, arguments: ["profile": profile, "ids": ReplicaRows.json(ids)])
@@ -101,10 +101,20 @@ enum CollectionRows {
 
     private static func collection(_ row: Row, count: Int) -> MovieCollection {
         let overview: String? = row["overview"]
-        return MovieCollection(
+        var collection = MovieCollection(
             id: row["id"], name: row["name"], overview: overview?.isEmpty == false ? overview : nil,
             tmdbId: row["tmdb_id"], movieCount: count, unwatchedCount: row["unwatched_count"] ?? 0,
             inProgress: row["in_progress"] ?? false, posterUrl: row["poster_url"], backdropUrl: row["backdrop_url"],
             createdAt: ReplicaRows.instant(row["created_at"]), modifiedAt: ReplicaRows.instant(row["modified_at"]))
+        collection.watchStep = step(collection)
+        return collection
+    }
+
+    /// The server's step of a collection, over its movieCount, unwatchedCount and inProgress.
+    static func step(_ collection: MovieCollection) -> Components.Schemas.Collection.WatchStepPayload {
+        let mark = WatchStep.container(
+            total: collection.movieCount, watched: collection.movieCount - collection.unwatchedCount,
+            started: collection.inProgress)
+        return Components.Schemas.Collection.WatchStepPayload(value1: mark.percent)
     }
 }

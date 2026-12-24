@@ -34,6 +34,8 @@ enum YouTubeRows {
                     (SELECT COUNT(*) FROM item v WHERE v.parent_id = c.id) AS video_count,
                     (SELECT COUNT(*) FROM item v WHERE v.parent_id = c.id AND NOT EXISTS (SELECT 1 FROM watch_state w
                         WHERE w.item_id = v.id AND w.account_id = :me AND w.watched = 1)) AS unwatched_count,
+                    EXISTS (SELECT 1 FROM item v JOIN watch_state w ON w.item_id = v.id AND w.account_id = :me
+                        WHERE v.parent_id = c.id AND w.position_ms > 0) AS in_progress,
                     (SELECT MAX(vm.published_at) FROM item v JOIN item_metadata vm ON vm.item_id = v.id
                         AND vm.source = 'local' WHERE v.parent_id = c.id) AS last
                 FROM item c
@@ -46,10 +48,14 @@ enum YouTubeRows {
             let external = text(row["external_id"])
             let audience = (row["audience"] as String?).map(Components.Schemas.Audience.init(serverValue:))
             let shown = (row["shown_audience"] as String?).map(Components.Schemas.Audience.init(serverValue:))
+            let total: Int = row["video_count"]
+            let unwatched: Int = row["unwatched_count"]
+            let step = WatchStep.container(total: total, watched: total - unwatched, started: row["in_progress"])
             return YouTubeChannel(
                 id: row["id"], libraryId: row["library_id"], title: row["parsed_title"],
-                overview: text(row["overview"]), videoCount: row["video_count"],
-                unwatchedCount: row["unwatched_count"], lastVideoOn: (row["last"] as Int64?).map(day),
+                overview: text(row["overview"]), videoCount: total, unwatchedCount: unwatched,
+                watchStep: Components.Schemas.YouTubeChannel.WatchStepPayload(value1: step.percent),
+                lastVideoOn: (row["last"] as Int64?).map(day),
                 externalId: external, sourceUrl: external.map(channelURL),
                 audience: audience.map { .init(value1: $0) },
                 shownAudience: .init(value1: shown ?? .adults),
@@ -114,11 +120,16 @@ enum YouTubeRows {
             arguments: arguments(profile, filter)
         ).map { row in
             let external = text(row["external_id"])
+            let watched: Bool = row["watched"]
+            let positionMs: Int64 = row["position_ms"]
+            let durationMs: Int64? = row["dur"]
+            let step = WatchStep.title(watched: watched, positionMs: positionMs, durationMs: durationMs)
             return YouTubeVideo(
                 id: row["id"], libraryId: row["library_id"], channelId: row["parent_id"],
                 channelTitle: row["channel_title"], title: row["parsed_title"], overview: text(row["overview"]),
-                durationMs: row["dur"], publishedOn: (row["published_at"] as Int64?).map(day), height: row["height"],
-                watched: row["watched"], positionMs: row["position_ms"],
+                durationMs: durationMs, publishedOn: (row["published_at"] as Int64?).map(day), height: row["height"],
+                watched: watched, positionMs: positionMs,
+                watchStep: Components.Schemas.YouTubeVideo.WatchStepPayload(value1: step.percent),
                 lastPlayedAt: (row["last_played_at"] as Int64?).map(ReplicaRows.instant), externalId: external,
                 sourceUrl: external.map { "https://www.youtube.com/watch?v=\(query($0))" },
                 addedAt: ReplicaRows.instant(row["added_at"]), unavailable: (row["unavailable"] as Bool) ? true : nil,

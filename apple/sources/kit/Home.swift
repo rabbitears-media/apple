@@ -223,7 +223,7 @@ public final class HomeModel {
                 let states = try Row.fetchAll(
                     db,
                     sql: """
-                        SELECT * FROM watch_state
+                        SELECT * FROM \(ReplicaRows.watchStateTable)
                         WHERE account_id = ? AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))
                         """, arguments: [profile, list]
                 ).map(ReplicaRows.watchState)
@@ -247,6 +247,11 @@ public final class HomeModel {
                         entry.video?.watched = state.watched
                         entry.video?.positionMs = state.positionMs
                         entry.video?.lastPlayedAt = state.lastPlayedAt
+                        entry.video?.watchStep = entry.video.map { video in
+                            let step = WatchStep.title(
+                                watched: video.watched, positionMs: video.positionMs, durationMs: video.durationMs)
+                            return Components.Schemas.YouTubeVideo.WatchStepPayload(value1: step.percent)
+                        }
                     }
                 }
                 return entry

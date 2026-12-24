@@ -87,7 +87,8 @@ final class YouTubeModelTests: XCTestCase {
             YouTubeVideo(
                 id: 70, libraryId: 4, channelId: 60, channelTitle: "Workbench Weekly", title: "The dishwasher video",
                 overview: "Bosch.", durationMs: 2_520_000, publishedOn: "2026-11-14", height: 1080, watched: false,
-                positionMs: 60_000, lastPlayedAt: at("2026-11-20T00:00:00Z"), externalId: "vid70",
+                positionMs: 60_000, watchStep: .init(value1: 5), lastPlayedAt: at("2026-11-20T00:00:00Z"),
+                externalId: "vid70",
                 sourceUrl: "https://www.youtube.com/watch?v=vid70", addedAt: at("2026-11-14T06:12:00Z")))
         let other = try await model(library(), 2).video(70).video
         XCTAssertEqual([other.positionMs], [0], "Robin’s own state")
@@ -155,7 +156,7 @@ final class YouTubeModelTests: XCTestCase {
             channels[2],
             YouTubeChannel(
                 id: 60, libraryId: 4, title: "Workbench Weekly", overview: "Shop talk.", videoCount: 3,
-                unwatchedCount: 2, lastVideoOn: "2026-11-14", externalId: "UCwork",
+                unwatchedCount: 2, watchStep: .init(value1: 35), lastVideoOn: "2026-11-14", externalId: "UCwork",
                 sourceUrl: "https://www.youtube.com/channel/UCwork", audience: .init(value1: .adults),
                 shownAudience: .init(value1: .adults), addedAt: at("2026-01-01T00:00:00Z")))
         XCTAssertEqual(channels[1].sourceUrl, "https://www.youtube.com/playlist?list=PLabc")

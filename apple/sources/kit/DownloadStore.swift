@@ -200,7 +200,8 @@ public final class DownloadStore {
     func watchState(_ itemId: UID, profile: UID) async -> WatchState? {
         try? await replica?.read { db in
             try Row.fetchOne(
-                db, sql: "SELECT * FROM watch_state WHERE account_id = ? AND item_id = ?", arguments: [profile, itemId]
+                db, sql: "SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ? AND item_id = ?",
+                arguments: [profile, itemId]
             ).map(ReplicaRows.watchState)
         } ?? nil
     }

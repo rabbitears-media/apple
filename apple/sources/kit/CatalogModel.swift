@@ -133,7 +133,7 @@ public final class CatalogModel {
         try Row.fetchAll(
             db,
             sql: """
-                SELECT * FROM watch_state
+                SELECT * FROM \(ReplicaRows.watchStateTable)
                 WHERE account_id = ? AND item_id IN (SELECT item_id FROM profile_item WHERE account_id = ?)
                 """ + (items == nil ? "" : " AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))"),
             arguments: [profile, profile] + (items.map { [ReplicaRows.json(Array($0))] } ?? [])
@@ -246,7 +246,7 @@ public final class CatalogModel {
                 try Row.fetchOne(
                     db,
                     sql: """
-                        SELECT * FROM watch_state WHERE account_id = ? AND item_id = ?
+                        SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ? AND item_id = ?
                             AND item_id IN (SELECT item_id FROM profile_item_open WHERE account_id = ?)
                         """, arguments: [profile, id, profile]
                 ).map(ReplicaRows.watchState)
