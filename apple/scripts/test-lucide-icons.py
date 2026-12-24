@@ -90,20 +90,52 @@ class FormTest(unittest.TestCase):
         inside = text[text.index("<g ") : text.index("</g>")]
         self.assertIn('fill="currentColor"', inside)
 
+    def pie(self, step):
+        return load_script().form_svg(self.RING, False, False, step)
+
+    RING = svg('<circle cx="12" cy="12" r="10" />')
+
+    def test_pie_keeps_the_ring_and_adds_an_unstroked_wedge(self):
+        ring, wedge = drawn(self.pie(40))
+        self.assertEqual(ring, '<circle cx="12" cy="12" r="10" />')
+        self.assertEqual(
+            wedge, '<path d="M12 12L17.878 20.090A10 10 0 1 1 12 2Z" fill="currentColor" stroke="none" />'
+        )
+
+    def test_pie_clears_clockwise_from_twelve_and_takes_the_short_arc_from_half(self):
+        def d(step):
+            return drawn(self.pie(step))[1].split('"')[1]
+
+        self.assertEqual(d(5), "M12 12L15.090 2.489A10 10 0 1 1 12 2Z")
+        self.assertEqual(d(25), "M12 12L22.000 12.000A10 10 0 1 1 12 2Z")
+        self.assertEqual(d(50), "M12 12L12.000 22.000A10 10 0 0 1 12 2Z")
+        self.assertEqual(d(75), "M12 12L2.000 12.000A10 10 0 0 1 12 2Z")
+        self.assertEqual(d(95), "M12 12L8.910 2.489A10 10 0 0 1 12 2Z")
+
+    def test_pie_keeps_the_header(self):
+        self.assertTrue(self.pie(5).startswith("<!-- @license lucide-static v1.95.0 - ISC -->\n<svg"))
+
     def test_entries_name_their_forms(self):
         script = load_script()
-        self.assertEqual(script.parse("play"), ("play", False, False))
-        self.assertEqual(script.parse("play:filled"), ("play", True, False))
-        self.assertEqual(script.parse("contrast:filled:mirrored"), ("contrast", True, True))
+        self.assertEqual(script.parse("play"), ("play", False, False, None))
+        self.assertEqual(script.parse("play:filled"), ("play", True, False, None))
+        self.assertEqual(script.parse("contrast:filled:mirrored"), ("contrast", True, True, None))
+        self.assertEqual(script.parse("circle:pie-5"), ("circle", False, False, 5))
+        self.assertEqual(script.parse("circle:pie-95"), ("circle", False, False, 95))
+        self.assertEqual(script.asset_name("circle:pie-45"), "circle-pie-45")
         self.assertEqual(script.asset_name("play"), "play")
         self.assertEqual(script.asset_name("play:filled"), "play-filled")
         self.assertEqual(script.asset_name("contrast:filled:mirrored"), "contrast-filled-mirrored")
-        for entry in ("play:solid", "contrast:mirrored:filled", "play:filled:filled"):
+        for entry in (
+            "play:solid", "contrast:mirrored:filled", "play:filled:filled", "circle:pie-0", "circle:pie-100",
+            "circle:pie-7", "circle:pie-05", "circle:filled:pie-5", "circle:pie-5:pie-10",
+        ):
             with self.subTest(entry), self.assertRaises(ValueError):
                 script.parse(entry)
 
     def test_swift_names_escape_keywords_and_join_forms(self):
-        source = load_script().swift_source(["contrast:filled:mirrored", "repeat", "repeat-1", "x"])
+        source = load_script().swift_source(["circle:pie-5", "contrast:filled:mirrored", "repeat", "repeat-1", "x"])
+        self.assertIn('case circlePie5 = "lucide-circle-pie-5"', source)
         self.assertIn('case contrastFilledMirrored = "lucide-contrast-filled-mirrored"', source)
         self.assertIn('case `repeat` = "lucide-repeat"', source)
         self.assertIn('case repeat1 = "lucide-repeat-1"', source)

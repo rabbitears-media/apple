@@ -1,11 +1,14 @@
 """Lucide icons from resources/lucide-icons.json, run from apple/.
 
-A list entry is a Lucide name, or name:filled, name:filled:mirrored. The filled
+A list entry is a Lucide name, or name:filled, name:filled:mirrored, or
+name:pie-N for N a multiple of 5 from 5 to 95. The filled
 form fills every closed shape of the icon with its stroke color, keeping the
 stroke, except an outline that encloses another closed shape, which is what the
 fill shows against. An open shape inside a filled one is cut out of it, so a
 tick or arrow still shows. The mirrored form flips the icon left to right about
-x=12. Each form is its own image set: lucide-<name>, then -filled and -mirrored.
+x=12. The pie-N form adds a filled wedge of radius 10 about the center for the
+share left after N percent is cleared clockwise from 12 o'clock. Each form is
+its own image set: lucide-<name>, then -filled and -mirrored, or -pie-N.
 
 generate: writes one template image set per listed icon into
 resources/Lucide.xcassets, from lucide-static at the list's version, the
@@ -15,6 +18,7 @@ check: fails when that output is stale against the list, or when Swift
 anywhere in the repository names a "lucide-" asset the list lacks. --unused
 also fails on a listed icon nothing references."""
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -38,6 +42,7 @@ SHAPE = re.compile(r"<(path|circle|ellipse|rect|polygon|polyline|line)\b([^>]*?)
 SVG_OPEN = re.compile(r"<svg\b[^>]*>")
 ATTRIBUTE = re.compile(r'([\w-]+)="([^"]*)"')
 MIRROR = "matrix(-1 0 0 1 24 0)"
+PIE = re.compile(r"pie-(\d+)")
 
 
 def imageset_contents(name):
@@ -49,16 +54,22 @@ def imageset_contents(name):
 
 
 def parse(entry):
-    """(name, filled, mirrored) of a list entry."""
+    """(name, filled, mirrored, pie) of a list entry; pie is the percent cleared, or None."""
     name, *forms = entry.split(":")
+    pies = [m for m in map(PIE.fullmatch, forms) if m]
+    if len(forms) == 1 and pies:
+        step = int(pies[0].group(1))
+        if str(step) != pies[0].group(1) or step % 5 or not 5 <= step <= 95:
+            raise ValueError(f"{entry}: a pie is a multiple of 5 from 5 to 95")
+        return name, False, False, step
     if not name or forms != [f for f in FORMS if f in forms]:
-        raise ValueError(f"{entry}: forms must be filled, then mirrored, each at most once")
-    return name, "filled" in forms, "mirrored" in forms
+        raise ValueError(f"{entry}: forms must be filled, then mirrored, each at most once, or one pie")
+    return name, "filled" in forms, "mirrored" in forms, None
 
 
 def asset_name(entry):
-    name, filled, mirrored = parse(entry)
-    return name + "-filled" * filled + "-mirrored" * mirrored
+    name, filled, mirrored, pie = parse(entry)
+    return name + "-filled" * filled + "-mirrored" * mirrored + (f"-pie-{pie}" if pie else "")
 
 
 def dumps(value):
@@ -143,8 +154,20 @@ def element(tag, attributes, extra=""):
     return f"<{tag}{joined}{extra} />"
 
 
-def form_svg(svg, filled, mirrored):
+def wedge(step):
+    """The pie form's wedge: what is left of a disc of radius 10 once step percent is cleared clockwise from 12."""
+    angle = 2 * math.pi * step / 100
+    x, y = 12 + 10 * math.sin(angle), 12 - 10 * math.cos(angle)
+    return element("path", {"d": f"M12 12L{x:.3f} {y:.3f}A10 10 0 {1 if step < 50 else 0} 1 12 2Z"},
+                   ' fill="currentColor" stroke="none"')
+
+
+def form_svg(svg, filled, mirrored, pie=None):
     """The SVG of a list entry's form, from the plain lucide-static SVG."""
+    if pie:
+        opening = SVG_OPEN.search(svg)
+        lines = [element(tag, attributes) for tag, attributes in shapes(svg)] + [wedge(pie)]
+        return svg[: opening.end()] + "\n" + "".join(f"  {line}\n" for line in lines) + "</svg>\n"
     if not (filled or mirrored):
         return svg
     opening = SVG_OPEN.search(svg)
@@ -193,11 +216,11 @@ def generate(svgs, icons, license_text):
     CATALOG.mkdir(parents=True)
     (CATALOG / "Contents.json").write_text(dumps(CATALOG_CONTENTS))
     for entry in icons:
-        name, filled, mirrored = parse(entry)
+        name, filled, mirrored, pie = parse(entry)
         asset = asset_name(entry)
         imageset = CATALOG / f"{PREFIX}{asset}.imageset"
         imageset.mkdir()
-        svg = form_svg((svgs / f"{name}.svg").read_text(), filled, mirrored)
+        svg = form_svg((svgs / f"{name}.svg").read_text(), filled, mirrored, pie)
         (imageset / f"{asset}.svg").write_text(svg)
         (imageset / "Contents.json").write_text(dumps(imageset_contents(asset)))
     SWIFT.write_text(swift_source(icons))
