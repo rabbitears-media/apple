@@ -1,3 +1,4 @@
+import Foundation
 import RabbitEarsAPI
 import XCTest
 
@@ -100,6 +101,19 @@ final class WatchStepTests: XCTestCase {
         }
     }
 
+    func testTheServersSharedCasesStepAsTheServerDoes() throws {
+        let cases = try JSONDecoder().decode(WatchStepFixture.self, from: Data(WatchStepCases.json.utf8))
+        XCTAssertFalse(cases.titles.isEmpty)
+        XCTAssertFalse(cases.containers.isEmpty)
+        for given in cases.titles {
+            XCTAssertEqual(title(given.watched, given.positionMs, of: given.durationMs), given.step, given.name)
+        }
+        for given in cases.containers {
+            XCTAssertEqual(
+                container(given.watched, of: given.total, started: given.started), given.step, given.name)
+        }
+    }
+
     func testEveryStepHasItsOwnMark() {
         let started = stride(from: 5, through: 95, by: 5).map {
             WatchStep.title(watched: false, positionMs: Int64($0), durationMs: 100).icon
@@ -189,4 +203,24 @@ final class WatchStepTests: XCTestCase {
             id: UID.n(50), libraryId: UID.n(4), channelId: UID.n(51), channelTitle: "Channel", title: "Video",
             durationMs: duration, watched: watched, positionMs: position, addedAt: .now)
     }
+}
+
+/// The shape of the server's fixtures/watch-step.json.
+private struct WatchStepFixture: Decodable {
+    struct Title: Decodable {
+        let name: String
+        let watched: Bool
+        let positionMs: Int64
+        let durationMs: Int64?
+        let step: Int
+    }
+    struct Container: Decodable {
+        let name: String
+        let total: Int
+        let watched: Int
+        let started: Bool
+        let step: Int
+    }
+    let titles: [Title]
+    let containers: [Container]
 }
