@@ -32,7 +32,7 @@ extension SyncEndToEndTests {
         try await device.engine.catchUp()
         let mine = try await device.replica.read { db in
             try Row.fetchOne(
-                db, sql: "SELECT * FROM watch_state WHERE account_id = ? AND item_id = ?",
+                db, sql: "SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ? AND item_id = ?",
                 arguments: [adult.id, movie]
             ).map(ReplicaRows.watchState)
         }

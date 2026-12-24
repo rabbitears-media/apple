@@ -243,15 +243,14 @@ public final class HomeModel {
                     }
                 } else if let id = entry.video?.id {
                     guard seen.contains(id) else { return nil }
-                    if let state = states[id] {
-                        entry.video?.watched = state.watched
-                        entry.video?.positionMs = state.positionMs
-                        entry.video?.lastPlayedAt = state.lastPlayedAt
-                        entry.video?.watchStep = entry.video.map { video in
-                            let step = WatchStep.title(
-                                watched: video.watched, positionMs: video.positionMs, durationMs: video.durationMs)
-                            return Components.Schemas.YouTubeVideo.WatchStepPayload(value1: step.percent)
-                        }
+                    if let state = states[id], var video = entry.video {
+                        video.watched = state.watched
+                        video.positionMs = state.positionMs
+                        video.lastPlayedAt = state.lastPlayedAt
+                        let step = WatchStep.title(
+                            watched: video.watched, positionMs: video.positionMs, durationMs: video.durationMs)
+                        video.setWatchStep(percent: step.percent)
+                        entry.video = video
                     }
                 }
                 return entry

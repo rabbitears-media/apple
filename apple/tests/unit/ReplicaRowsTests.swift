@@ -282,7 +282,7 @@ final class ReplicaRowsTests: XCTestCase {
         }
         let states = try await replica.read { db in
             try Row.fetchAll(
-                db, sql: "SELECT * FROM watch_state WHERE account_id IN (?, ?) ORDER BY item_id",
+                db, sql: "SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id IN (?, ?) ORDER BY item_id",
                 arguments: [UID.n(101), UID.n(103)]
             ).map(ReplicaRows.watchState)
         }

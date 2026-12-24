@@ -103,7 +103,7 @@ extension SyncEndToEndTests {
         let adult = server.adult
         let states = try await Served.watchStates(adult.rest, adult.id)
         let mine = try await device.replica.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM watch_state WHERE account_id = ?", arguments: [adult.id])
+            try Row.fetchAll(db, sql: "SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ?", arguments: [adult.id])
                 .map(ReplicaRows.watchState)
         }
         Parity.list(mine.sorted { $0.itemId < $1.itemId }, states.sorted { $0.itemId < $1.itemId }, "watch states")
@@ -287,7 +287,7 @@ extension SyncEndToEndTests {
         try await device.engine.catchUp()
         let mine = try await device.replica.read { db in
             try Row.fetchOne(
-                db, sql: "SELECT * FROM watch_state WHERE account_id = ? AND item_id = ?",
+                db, sql: "SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ? AND item_id = ?",
                 arguments: [adult.id, movie]
             ).map(ReplicaRows.watchState)
         }
