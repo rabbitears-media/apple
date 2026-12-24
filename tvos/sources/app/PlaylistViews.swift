@@ -38,6 +38,7 @@ struct PlaylistTile: View {
                     id: playlist.artItemId ?? playlist.id, aspect: playlist.kind.aspect,
                     url: playlist.imageUrl, placeholder: .playlist
                 )
+                .overlay(alignment: .topTrailing) { catalog.catalog.watchStep(playlist).map { WatchDot(step: $0) } }
                 .overlay(alignment: .bottomTrailing) {
                     StatusRow(marks: StatusMark.outward(shared: playlist.isShared, smart: playlist.marksSmart))
                 }
@@ -172,7 +173,6 @@ struct PlaylistView: View {
     private func controls(_ playlist: Playlist, _ order: PlayOrderRows) -> some View {
         let music = playlist.kind == .music
         let button = ContainerPlay(place: place, titles: order.titles)
-        let status = order.watchStatus(catalog.catalog)
         return HStack(spacing: 20) {
             if music || !order.rows.isEmpty {
                 let play = {
@@ -195,9 +195,9 @@ struct PlaylistView: View {
                         await player.play(rows.songs, source: playlist.name, playlistId: playlist.id, shuffled: true)
                     }
                 }
-            } else {
+            } else if let status = catalog.catalog.watchStep(playlist) {
                 ShuffleButton(items: order.items, browser: browser, app: app, profile: catalog.profileId)
-                WatchedButton(status: status) {
+                WatchedButton(step: status) {
                     Task {
                         await catalog.setWatched(status.toggled, for: order.items)
                         await load()
@@ -271,9 +271,7 @@ struct PlaylistView: View {
                     )
                     .frame(width: music ? 72 : wide ? 128 : 56)
                     .overlay(alignment: .topTrailing) {
-                        if let status = catalog.catalog.watchStatus(entry) ?? entry.video?.watchStatus {
-                            WatchDot(status: status)
-                        }
+                        if let step = catalog.catalog.watchStep(entry) { WatchDot(step: step) }
                     }
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.catalog.resumeProgress(entry) ?? entry.video?.progress {

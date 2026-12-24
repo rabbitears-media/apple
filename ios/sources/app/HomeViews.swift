@@ -250,13 +250,13 @@ struct Tile: View {
         // Offline, a title not on this device opens its details, which read from the replica.
         let plays = self.plays && !app.needsServer(.play, item.id)
         // A show's status walks every episode under it; once per render.
-        let status = catalog.watchStatus(item.id)
+        let status = catalog.watchStep(item.id)
         Button {
             if plays { play(catalog) } else { browser.open(item) }
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 ArtBlock(item: item, aspect: wide ? 16 / 9 : 2 / 3)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: status) }
                     .overlay { if plays { PlayBadge() } }
                     .overlay(alignment: .bottomLeading) {
                         if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress) }

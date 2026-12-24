@@ -12,8 +12,8 @@ struct DetailControls: View {
     var startOver: (() -> Void)?
 
     var body: some View {
-        let status = model.catalog.watchStatus(item.id)
-        WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
+        let status = model.catalog.watchStep(item.id)
+        WatchedButton(step: status) { Task { await model.setWatched(status.toggled, for: item) } }
         FavoriteButton(id: item.id)
         MoreButton {
             TitleMenu(

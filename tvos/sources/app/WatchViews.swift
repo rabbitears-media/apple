@@ -2,39 +2,18 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-/// A tile's or row's corner mark: a full dot while unwatched, a half dot while partly watched, none once watched.
-struct WatchDot: View {
-    let status: WatchStatus
-
-    var body: some View {
-        if let icon = status.dotIcon, let label = status.dotLabel {
-            Image(lucide: icon)
-                .resizable().foregroundStyle(Theme.amber).frame(width: 22, height: 22)
-                .overlay(Circle().stroke(.black.opacity(0.35), lineWidth: 3)).padding(14)
-                .accessibilityLabel(label)
-        }
-    }
+extension WatchDot {
+    init(step: WatchStep) { self.init(step: step, glyph: 22, side: 22, outline: 3, inset: 14) }
 }
 
-/// A details screen's watched toggle, beside the star: a ring once watched, which unwatches it.
+/// A details screen's watched toggle, beside the star; watched, it unwatches.
 struct WatchedButton: View {
-    let status: WatchStatus
+    let step: WatchStep
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Mark(status: status) }
+        Button(action: action) { WatchToggleFace(step: step, size: 30, yieldsToFocus: true) }
             .buttonStyle(TVButtonStyle())
-    }
-
-    /// Amber, except under focus, where FocusLift's dark text reads on its light fill.
-    private struct Mark: View {
-        @Environment(\.isFocused) private var focused
-        let status: WatchStatus
-
-        var body: some View {
-            let label = LucideGlyph(status.buttonIcon, size: 30).accessibilityLabel(status.buttonLabel)
-            if focused { label } else { label.foregroundStyle(Theme.amber) }
-        }
     }
 }
 
@@ -44,7 +23,7 @@ struct ItemWatchedButton: View {
     let item: Item
 
     var body: some View {
-        let status = model.catalog.watchStatus(item.id)
-        WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
+        let step = model.catalog.watchStep(item.id)
+        WatchedButton(step: step) { Task { await model.setWatched(step.toggled, for: item) } }
     }
 }

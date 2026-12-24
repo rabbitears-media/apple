@@ -34,9 +34,13 @@ public struct Catalog: Sendable {
     /// Kids' titles an adult hiding them reads for the Kids pill. They open and play like any
     /// title, and appear in no list but that pill's.
     private var apart: Set<Item.ID> = []
+    /// Each channel's videos and each video playlist's play-order rows the profile may see, which their
+    /// watch steps count.
+    private var titlesIn: [UID: [Item.ID]] = [:]
 
-    public init(items: [Item] = [], watch: [WatchState] = []) {
+    public init(items: [Item] = [], watch: [WatchState] = [], members: [UID: [Item.ID]] = [:]) {
         for state in watch { self.watch[state.itemId] = state }
+        titlesIn = members
         add(items)
     }
 
@@ -61,6 +65,12 @@ public struct Catalog: Sendable {
     }
 
     public mutating func record(_ state: WatchState) { watch[state.itemId] = state }
+
+    /// Takes every channel's and video playlist's titles anew, as after a playlist changed.
+    mutating func replaceMembers(_ members: [UID: [Item.ID]]) { titlesIn = members }
+
+    /// The titles of a channel or video playlist; none for one the catalog does not hold.
+    public func members(of id: UID) -> [Item.ID] { titlesIn[id] ?? [] }
 
     public mutating func forget(_ id: Item.ID) { watch[id] = nil }
 

@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ChannelScreen: View {
     @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
     let id: UID
     @State private var sort = YouTubeVideoSort.newest
@@ -62,6 +63,7 @@ struct ChannelScreen: View {
     private func header(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
         let video = detail.play
+        let step = catalog.catalog.watchStep(channel: channel.id)
         return HStack(alignment: .top, spacing: 24) {
             Art(id: channel.id, circle: true, placeholder: .channel).frame(width: 130)
             VStack(alignment: .leading, spacing: 14) {
@@ -78,11 +80,10 @@ struct ChannelScreen: View {
                         label: (video?.positionMs ?? 0) > 0 ? "Resume" : "Play", playId: video?.id,
                         play: { if let video { browser.play(video) } },
                         shuffle: detail.videos.isEmpty ? nil : { shuffle(detail.videos) }, together: together)
-                    WatchedButton(status: channel.watchStatus) {
+                    WatchedButton(step: step) {
                         Task {
                             do {
-                                try await app.youtubeModel?.setWatched(
-                                    channel.watchStatus.toggled, channel: channel.id)
+                                try await app.youtubeModel?.setWatched(step.toggled, channel: channel.id)
                             } catch {
                                 app.live.say(error.localizedDescription)
                             }

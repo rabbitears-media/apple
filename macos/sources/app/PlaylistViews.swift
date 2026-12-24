@@ -97,7 +97,7 @@ struct PlaylistTile: View {
                     badges: StatusBadges(
                         id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart)
                 )
-                .overlay(alignment: .topTrailing) { playlist.watchStatus.map { WatchDot(status: $0) } }
+                .overlay(alignment: .topTrailing) { catalog?.catalog.watchStep(playlist).map { WatchDot(step: $0) } }
                 Text(playlist.name).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 Text(PlaylistText.summary(playlist)).font(.system(size: 11)).foregroundStyle(Theme.secondary)
                 if let shared = playlist.sharedBy {
@@ -198,8 +198,8 @@ struct PlaylistScreen: View {
                         play: { player.play(playlist, at: play?.index ?? 0) },
                         shuffle: entries?.isEmpty == false ? { player.play(playlist, shuffled: true) } : nil,
                         together: together)
-                    if let status = playlist.watchStatus {
-                        WatchedButton(status: status) {
+                    if let status = catalog.catalog.watchStep(playlist) {
+                        WatchedButton(step: status) {
                             player.setWatched(status.toggled, playlist, catalog: catalog)
                         }
                     }
@@ -298,7 +298,7 @@ struct PlaylistEntryList: View {
                 badges: entry.song.map { StatusBadges(id: $0.id) }
             )
             .frame(width: video ? 64 : 36)
-            .overlay(alignment: .topTrailing) { watchStatus(entry).map { WatchDot(status: $0) } }
+            .overlay(alignment: .topTrailing) { catalog.catalog.watchStep(entry).map { WatchDot(step: $0) } }
             .overlay(alignment: .bottom) {
                 if let progress = progress(entry) { ProgressBar(value: progress) }
             }
@@ -315,11 +315,6 @@ struct PlaylistEntryList: View {
             }
             if let song = entry.song { SongStar(id: song.id) }
         }
-    }
-
-    /// The row's own watch mark, as a season's episodes show theirs.
-    private func watchStatus(_ entry: PlaylistEntry) -> WatchStatus? {
-        entry.video?.watchStatus ?? entry.channel?.watchStatus ?? catalog.catalog.watchStatus(entry)
     }
 
     private func progress(_ entry: PlaylistEntry) -> Double? {

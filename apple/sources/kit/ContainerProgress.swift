@@ -108,7 +108,7 @@ extension Catalog {
         guard let target = resumeTarget(for: id) else { return nil }
         let code = "S\(target.seasonNumber ?? 0) E\(target.episodeNumber ?? 0)"
         return ContainerPlay(
-            resume: watchStatus(id) == .partial,
+            resume: watchStep(id).isPartial,
             span: [code, Format.episodeTitle(target)].compactMap { $0 }.joined(separator: " · "))
     }
 }

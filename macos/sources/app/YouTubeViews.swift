@@ -161,7 +161,7 @@ struct VideoTile: View {
                     id: video.id, aspect: 16 / 9, placeholder: .video,
                     badges: StatusBadges(id: video.id, overBar: progress != nil)
                 )
-                .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                .overlay(alignment: .topTrailing) { WatchDot(step: video.watchStep) }
                 .overlay(alignment: .bottom) {
                     if let progress { ProgressBar(value: progress).padding(6) }
                 }
@@ -213,7 +213,7 @@ struct InProgressVideoRow: View {
         Button(action: play) {
             HStack(spacing: 10) {
                 Art(id: video.id, aspect: 16 / 9, radius: 4, placeholder: .video).frame(width: 88)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: video.watchStep) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(video.channelTitle).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                     Text("\(video.title) · \(left)").font(.system(size: 11)).foregroundStyle(Theme.secondary)
@@ -236,6 +236,7 @@ struct InProgressVideoRow: View {
 
 struct ChannelTile: View {
     @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
     let channel: YouTubeChannel
     /// A Search result, whose Play plays its video with nothing after.
@@ -249,7 +250,7 @@ struct ChannelTile: View {
         } label: {
             VStack(spacing: 6) {
                 Art(id: channel.id, circle: true, placeholder: .channel).frame(width: 110)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: channel.watchStatus) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: catalog.catalog.watchStep(channel: channel.id)) }
                 Text(channel.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 Text("\(channel.videoCount) videos")
                     .font(.system(size: 11)).foregroundStyle(Theme.secondary)

@@ -24,7 +24,7 @@ final class LucideIconTests: XCTestCase {
 
     func testAFormIsItsOwnAssetNamedForItsForms() {
         XCTAssertEqual(LucideIcon.playFilled.rawValue, "lucide-play-filled")
-        XCTAssertEqual(LucideIcon.contrastFilledMirrored.rawValue, "lucide-contrast-filled-mirrored")
+        XCTAssertEqual(LucideIcon.circlePie45.rawValue, "lucide-circle-pie-45")
         XCTAssertEqual(LucideIcon.repeat.rawValue, "lucide-repeat")
     }
 }

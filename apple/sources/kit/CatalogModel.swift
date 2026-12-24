@@ -114,7 +114,8 @@ public final class CatalogModel {
     private nonisolated static func catalog(_ profile: UID, _ db: Database) throws -> Catalog {
         let browsed = "i.id IN (SELECT item_id FROM profile_item WHERE account_id = ?)"
         var catalog = Catalog(
-            items: try ReplicaRows.items(db, browsed, [profile], for: profile), watch: try watch(profile, db))
+            items: try ReplicaRows.items(db, browsed, [profile], for: profile), watch: try watch(profile, db),
+            members: try members(profile, db))
         catalog.hold(
             try ReplicaRows.items(
                 db,
@@ -137,6 +138,27 @@ public final class CatalogModel {
                 """ + (items == nil ? "" : " AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))"),
             arguments: [profile, profile] + (items.map { [ReplicaRows.json(Array($0))] } ?? [])
         ).map(ReplicaRows.watchState)
+    }
+
+    /// Each channel's videos and each video playlist's play-order rows the
+    /// profile browses, in play order: what their watch steps count.
+    nonisolated static func members(_ profile: UID, _ db: Database) throws -> [UID: [Item.ID]] {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT v.parent_id AS owner, 0 AS seq, v.id AS item_id FROM item v
+                WHERE v.kind = 'video' AND v.id IN (SELECT item_id FROM profile_item WHERE account_id = :me)
+                UNION ALL
+                SELECT r.playlist_id, r.seq, r.item_id
+                FROM \(PlaylistRows.orderTable) r JOIN playlist p ON p.id = r.playlist_id
+                WHERE p.kind <> 'music'
+                    AND (p.owner_id = :me OR p.id IN (SELECT playlist_id FROM profile_playlist WHERE account_id = :me))
+                    AND r.item_id IN (SELECT item_id FROM profile_item WHERE account_id = :me)
+                ORDER BY owner, seq, item_id
+                """, arguments: ["me": profile])
+        var members: [UID: [Item.ID]] = [:]
+        for row in rows { members[row["owner"], default: []].append(row["item_id"]) }
+        return members
     }
 
     /// Takes the profile's Hide setting as the server now has it, as after a change on another
@@ -221,7 +243,8 @@ public final class CatalogModel {
     }
 
     /// Takes what a commit to the replica changed: the watch states it
-    /// names, all of them for everything, or the whole catalog when the
+    /// names, all of them for everything, the channels' and playlists'
+    /// titles when playlists changed, or the whole catalog when the
     /// library or the profiles changed.
     public func heard(_ change: Replica.Change) async {
         switch change.group {
@@ -235,7 +258,13 @@ public final class CatalogModel {
             for id in items ?? Set(next.watch.keys) where !kept.contains(id) { next.forget(id) }
             for state in fresh { next.record(state) }
             catalog = next
-        case .playlists, .stations, .favorites: break
+        case .playlists:
+            guard let members = try? await replica.read({ [profileId] in try Self.members(profileId, $0) })
+            else { return }
+            var next = catalog
+            next.replaceMembers(members)
+            catalog = next
+        case .stations, .favorites: break
         }
     }
 

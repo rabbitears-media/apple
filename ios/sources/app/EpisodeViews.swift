@@ -7,13 +7,13 @@ struct SeasonTile: View {
     let item: Item
 
     var body: some View {
-        let status = model.catalog.watchStatus(item.id)
+        let status = model.catalog.watchStep(item.id)
         Button {
             browser.open(item)
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 ArtBlock(item: item).frame(width: 110)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: status) }
                     .overlay(alignment: .bottom) {
                         if let progress = model.catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
                     }
@@ -64,7 +64,7 @@ struct EpisodeRow: View {
                     .overlay(alignment: .bottomLeading) {
                         if let progress = catalog.progress(item.id) { ProgressBar(value: progress) }
                     }
-                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: catalog.watchStep(item.id)) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(numbered ? "\(item.episodeNumber ?? 0). \(Catalog.title(item))" : Catalog.title(item))
                         .font(.system(size: layout.wide ? 16 : 14, weight: .semibold))

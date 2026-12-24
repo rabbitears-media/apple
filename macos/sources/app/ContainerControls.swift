@@ -226,11 +226,6 @@ extension Playlist {
         default: 2 / 3
         }
     }
-
-    /// Video playlists carry watch marks: watched once every row the profile sees is.
-    var watchStatus: WatchStatus? {
-        kind == .music ? nil : WatchStatus(unwatched: unwatchedCount ?? 0, of: itemCount)
-    }
 }
 
 /// A playlist's More, its owner's section last; with `tile`, a tile's right-click menu.
@@ -246,19 +241,19 @@ struct PlaylistMore: View {
     var together: WatchTogetherModel?
 
     var body: some View {
-        let status = playlist.watchStatus
+        let status = catalog.catalog.watchStep(playlist)
         let menu = MoreMenu(
             subject: .playlist(playlist.kind), adult: app.isAdult, hasProgress: order?.place?.resumes == true,
             downloads: app.downloads != nil, owner: PlaylistOwnerActions(playlist),
             tile: tile
                 ? MenuTile(
-                    resume: order?.play.resume == true, watched: status.map { $0 == .watched },
+                    resume: order?.play.resume == true, watched: status?.isWatched,
                     favorite: app.favorites.contains(playlist.id)) : nil,
             watchTogether: together?.canOpen == true)
         MenuSections(menu: menu, actions: actions(status))
     }
 
-    private func actions(_ status: WatchStatus?) -> MenuActions {
+    private func actions(_ status: WatchStep?) -> MenuActions {
         let player = PlaylistPlayer(playlists: playlists, browser: browser, music: music, app: app)
         var actions = MenuActions(
             play: { player.play(playlist, at: order?.play.index ?? 0) }, favoriteId: playlist.id,
@@ -312,19 +307,19 @@ struct CollectionMore: View {
     var together: WatchTogetherModel?
 
     var body: some View {
-        let status = catalog.catalog.watchStatus(ofMovies: movies.map(\.id))
+        let status = catalog.catalog.watchStep(ofTitles: movies.map(\.id))
         let menu = MoreMenu(
             subject: .collection, adult: app.isAdult, hasProgress: order?.place?.resumes == true,
             downloads: app.downloads != nil,
             tile: tile
                 ? MenuTile(
-                    resume: order?.play.resume == true, watched: status == .watched,
+                    resume: order?.play.resume == true, watched: status.isWatched,
                     favorite: app.favorites.contains(collection.id)) : nil,
             watchTogether: together?.canOpen == true)
         MenuSections(menu: menu, actions: actions(status))
     }
 
-    private func actions(_ status: WatchStatus) -> MenuActions {
+    private func actions(_ status: WatchStep) -> MenuActions {
         var actions = MenuActions(
             play: { play(at: order?.play.index ?? 0) },
             markWatched: { Task { await catalog.setWatched(status.toggled, for: movies) } },

@@ -104,7 +104,7 @@ struct VideoScreen: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .needsServer(.play, video.id)
-            WatchedButton(status: video.watchStatus) {
+            WatchedButton(step: video.watchStep) {
                 Task {
                     await catalog.setWatched(!video.watched, for: Item(video: video))
                     browser.revision += 1
@@ -161,7 +161,7 @@ struct VideoRow: View {
             HStack(alignment: .top, spacing: 14) {
                 Art(id: video.id, aspect: 16 / 9, placeholder: .video).frame(width: 160)
                     .overlay(alignment: .bottom) { if let progress = video.progress { ProgressBar(value: progress) } }
-                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: video.watchStep) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(video.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                     Text(Format.video(video, inChannel: true)).font(.system(size: 13))

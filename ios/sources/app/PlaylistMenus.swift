@@ -37,7 +37,7 @@ struct PlaylistMenu: View {
             tile: tile
                 ? MenuTile(
                     resume: place?.resumes == true,
-                    watched: playlist.kind == .music ? nil : playlist.unwatchedCount == 0 && playlist.itemCount > 0,
+                    watched: catalog.catalog.watchStep(playlist)?.isWatched,
                     favorite: app.favorites.contains(playlist.id))
                 : nil,
             watchTogether: together.map { $0.current == nil && $0.invite == nil } ?? false)

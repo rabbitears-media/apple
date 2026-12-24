@@ -24,7 +24,7 @@ struct CollectionsGrid: View {
                                 badges: StatusBadges(id: collection.id, scope: .collection)
                             )
                             .overlay(alignment: .topTrailing) {
-                                WatchDot(status: catalog.catalog.watchStatus(ofMovies: ids))
+                                WatchDot(step: catalog.catalog.watchStep(ofTitles: ids))
                             }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(collection.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
@@ -136,7 +136,7 @@ struct CollectionView: View {
 
     private func controls(_ collection: MovieCollection, _ movies: [Item], _ play: ContainerPlay) -> some View {
         let shared = together.synced
-        let status = catalog.catalog.watchStatus(ofMovies: movies.map(\.id))
+        let status = catalog.catalog.watchStep(ofTitles: movies.map(\.id))
         return ControlRow(span: play.span) {
             if together?.inLobby != true {
                 PlayButton(label: together.playLabel(play.label), id: movies[play.index].id) {
@@ -151,7 +151,7 @@ struct CollectionView: View {
             if movies.contains(where: VideoQueue.shuffles) {
                 ShuffleButton { browser.shuffle(movies, downloads: app.downloads, profile: catalog.profileId) }
             }
-            WatchedButton(status: status) { Task { await catalog.setWatched(status.toggled, for: movies) } }
+            WatchedButton(step: status) { Task { await catalog.setWatched(status.toggled, for: movies) } }
             FavoriteButton(id: collection.id).buttonStyle(.icon)
             MoreButton {
                 CollectionMenu(
@@ -203,13 +203,13 @@ struct CollectionMenu: View {
     var target: Binding<PlaylistTarget?>?
 
     var body: some View {
-        let status = catalog.catalog.watchStatus(ofMovies: movies.map(\.id))
+        let status = catalog.catalog.watchStep(ofTitles: movies.map(\.id))
         let menu = MoreMenu(
             subject: .collection, adult: app.activeProfile?.kind == .adult, hasProgress: place?.resumes == true,
             downloads: app.downloads != nil,
             tile: tile
                 ? MenuTile(
-                    resume: place?.resumes == true, watched: status == .watched,
+                    resume: place?.resumes == true, watched: status.isWatched,
                     favorite: app.favorites.contains(collection.id))
                 : nil,
             watchTogether: together.map { $0.current == nil && $0.invite == nil } ?? false)
@@ -277,7 +277,7 @@ struct ContainerItemRow: View {
                 play?()
             } label: {
                 ArtBlock(item: item, radius: 6).frame(width: 44)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: catalog.watchStep(item.id)) }
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.resumeProgress(item.id) { ProgressBar(value: progress) }
                     }

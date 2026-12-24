@@ -34,7 +34,7 @@ struct CollectionTile: View {
                 ArtBlock(id: collection.id, aspect: 2 / 3, collection: true, placeholder: .collection)
                     .overlay(alignment: .topTrailing) {
                         WatchDot(
-                            status: catalog.catalog.watchStatus(ofMovies: collections.movieIds[collection.id] ?? []))
+                            step: catalog.catalog.watchStep(ofTitles: collections.movieIds[collection.id] ?? []))
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(collection.name).font(.system(size: 28, weight: .semibold)).lineLimit(2)
@@ -146,7 +146,7 @@ struct CollectionView: View {
 
     private func controls(_ collection: MovieCollection, _ movies: [Item]) -> some View {
         let button = ContainerPlay(place: place, titles: movies.map(Catalog.title))
-        let status = model.catalog.watchStatus(ofMovies: movies.map(\.id))
+        let status = model.catalog.watchStep(ofTitles: movies.map(\.id))
         return HStack(spacing: 20) {
             if !movies.isEmpty {
                 Button {
@@ -159,7 +159,7 @@ struct CollectionView: View {
                 PlaySpan(text: button.span)
             }
             ShuffleButton(items: movies, browser: browser, app: app, profile: model.profileId)
-            WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: movies) } }
+            WatchedButton(step: status) { Task { await model.setWatched(status.toggled, for: movies) } }
             FavoriteButton(id: collection.id)
             MoreButton(
                 menu: MoreMenu(

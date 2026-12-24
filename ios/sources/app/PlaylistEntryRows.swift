@@ -130,11 +130,6 @@ struct PlaylistEntryRows: View {
         }
     }
 
-    /// A title's, video's or channel's watch mark; a song, album, artist or collection row carries none.
-    private static func status(_ entry: PlaylistEntry, _ catalog: Catalog) -> WatchStatus? {
-        catalog.watchStatus(entry) ?? entry.video?.watchStatus ?? entry.channel?.watchStatus
-    }
-
     private func art(_ entry: PlaylistEntry) -> some View {
         let music = entry.song != nil || entry.album != nil || entry.artist != nil
         return ArtSquare(
@@ -144,7 +139,7 @@ struct PlaylistEntryRows: View {
         )
         .frame(width: 44)
         .overlay(alignment: .topTrailing) {
-            if let status = Self.status(entry, catalog.catalog) { WatchDot(status: status) }
+            if let step = catalog.catalog.watchStep(entry) { WatchDot(step: step) }
         }
         .overlay(alignment: .bottom) {
             if let progress = catalog.catalog.resumeProgress(entry) { ProgressBar(value: progress) }

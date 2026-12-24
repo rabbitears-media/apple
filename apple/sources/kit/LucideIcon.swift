@@ -44,7 +44,6 @@ public enum LucideIcon: String, CaseIterable, Sendable {
     case circlePie90 = "lucide-circle-pie-90"
     case circlePie95 = "lucide-circle-pie-95"
     case clock = "lucide-clock"
-    case contrastFilledMirrored = "lucide-contrast-filled-mirrored"
     case delete = "lucide-delete"
     case disc = "lucide-disc"
     case download = "lucide-download"

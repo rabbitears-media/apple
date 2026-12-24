@@ -79,7 +79,7 @@ struct ChannelView: View {
     /// Play plays the channel's `play`, as Watch together does.
     private func controls(_ detail: ChannelDetail) -> some View {
         let channel = detail.channel
-        let status = channel.watchStatus
+        let status = catalog.catalog.watchStep(channel: channel.id)
         let shared = together.synced
         return ControlRow {
             if let video = detail.play, together?.inLobby != true {
@@ -96,7 +96,7 @@ struct ChannelView: View {
             if videos.contains(where: VideoQueue.shuffles) {
                 ShuffleButton { browser.shuffle(videos, downloads: app.downloads, profile: catalog.profileId) }
             }
-            WatchedButton(status: status) {
+            WatchedButton(step: status) {
                 Task {
                     do { try await services.youtube.setWatched(status.toggled, channel: channel.id) } catch {
                         app.live.say(error.localizedDescription)
@@ -253,7 +253,7 @@ struct VideoView: View {
                 }
             }
         } icons: {
-            WatchedButton(status: video.watchStatus) {
+            WatchedButton(step: video.watchStep) {
                 Task {
                     await catalog.setWatched(!video.watched, for: stand)
                     await load()
@@ -306,7 +306,7 @@ struct VideoRow: View {
                 ArtSquare(id: video.id, aspect: 16 / 9, radius: 6, placeholder: .video)
                     .frame(width: layout.wide ? 220 : 120)
                     .overlay(alignment: .bottom) { if let progress = video.progress { ProgressBar(value: progress) } }
-                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: video.watchStep) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(video.title).font(.system(size: layout.wide ? 16 : 14, weight: .semibold))
                         .foregroundStyle(Theme.primary).lineLimit(2).multilineTextAlignment(.leading)

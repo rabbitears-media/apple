@@ -55,7 +55,7 @@ struct CollectionTile: View {
                     badges: StatusBadges(id: collection.id, scope: .collection)
                 )
                 .overlay(alignment: .topTrailing) {
-                    WatchDot(status: catalog.catalog.watchStatus(ofMovies: collections.movieIds[collection.id] ?? []))
+                    WatchDot(step: catalog.catalog.watchStep(ofTitles: collections.movieIds[collection.id] ?? []))
                 }
                 Text(collection.name).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                 Text(collection.summary).font(.system(size: 11)).foregroundStyle(Theme.secondary)
@@ -134,7 +134,7 @@ struct CollectionScreen: View {
 
     private func header(_ collection: MovieCollection) -> some View {
         let movies = movies ?? []
-        let status = catalog.catalog.watchStatus(ofMovies: movies.map(\.id))
+        let status = catalog.catalog.watchStep(ofTitles: movies.map(\.id))
         let play = order?.play
         return HStack(alignment: .top, spacing: 24) {
             Art(
@@ -153,7 +153,7 @@ struct CollectionScreen: View {
                         shuffle: movies.contains(where: VideoQueue.shuffles)
                             ? { browser.shuffle(movies, downloads: app.downloads, profile: catalog.profileId) } : nil,
                         together: together)
-                    WatchedButton(status: status) { Task { await catalog.setWatched(status.toggled, for: movies) } }
+                    WatchedButton(step: status) { Task { await catalog.setWatched(status.toggled, for: movies) } }
                     FavoriteButton(id: collection.id)
                     MoreButton {
                         CollectionMore(collection: collection, movies: movies, order: order, together: together)
@@ -175,7 +175,7 @@ struct CollectionScreen: View {
         return NumberedRow(number: index + 1, current: current) {
             HStack(spacing: 12) {
                 ArtBlock(item: movie, aspect: 2 / 3).frame(width: 36)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(movie.id)) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: catalog.watchStep(movie.id)) }
                     .overlay(alignment: .bottom) {
                         if let progress = catalog.resumeProgress(movie.id) { ProgressBar(value: progress) }
                     }

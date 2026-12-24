@@ -158,7 +158,7 @@ struct PlayableDetail: View {
         let shared = together.synced
         let sent = cuts.sent(together: together?.current != nil)
         let audio = cuts.sentAudio(together: together?.current != nil)
-        let status = catalog.watchStatus(item.id)
+        let status = catalog.watchStep(item.id)
         return ControlRow(leading: true) {
             // The lobby card has Play Together.
             if together?.inLobby != true {
@@ -172,7 +172,7 @@ struct PlayableDetail: View {
                 }
             }
         } icons: {
-            WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
+            WatchedButton(step: status) { Task { await model.setWatched(status.toggled, for: item) } }
             FavoriteButton(id: item.id).buttonStyle(.icon)
             MoreButton {
                 TitleMenu(
@@ -281,7 +281,7 @@ struct GroupDetail: View {
         let play = catalog.containerPlay(item.id)
         let shared = together.synced
         let episodes = catalog.episodes(under: item.id)
-        let status = catalog.watchStatus(item.id)
+        let status = catalog.watchStep(item.id)
         return ControlRow(span: play?.span, leading: true) {
             if let play, let target, together?.inLobby != true {
                 PlayButton(label: together.playLabel(play.label), id: target.id) {
@@ -296,7 +296,7 @@ struct GroupDetail: View {
             if target != nil, episodes.contains(where: VideoQueue.shuffles) {
                 ShuffleButton { browser.shuffle(episodes, downloads: app.downloads, profile: model.profileId) }
             }
-            WatchedButton(status: status) { Task { await model.setWatched(status.toggled, for: item) } }
+            WatchedButton(step: status) { Task { await model.setWatched(status.toggled, for: item) } }
             FavoriteButton(id: item.id).buttonStyle(.icon)
             MoreButton { TitleMenu(item: item, together: together, target: $addTarget) }
         }

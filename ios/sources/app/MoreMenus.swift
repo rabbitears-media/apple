@@ -128,7 +128,7 @@ struct TitleMenu: View {
             tile: tile
                 ? MenuTile(
                     resume: single ? catalog.isInProgress(item.id) : catalog.containerPlay(item.id)?.resume == true,
-                    watched: catalog.watchStatus(item.id) == .watched, favorite: app.favorites.contains(item.id))
+                    watched: catalog.watchStep(item.id).isWatched, favorite: app.favorites.contains(item.id))
                 : nil,
             watchTogether: together.map { $0.current == nil && $0.invite == nil } ?? false)
         MenuSections(
@@ -255,7 +255,7 @@ struct ChannelMenu: View {
             audience: channel.audience?.value1,
             tile: tile
                 ? MenuTile(
-                    resume: resume, watched: channel.watchStatus == .watched,
+                    resume: resume, watched: catalog.catalog.watchStep(channel: channel.id).isWatched,
                     favorite: app.favorites.contains(channel.id))
                 : nil,
             watchTogether: together.map { $0.current == nil && $0.invite == nil } ?? false)

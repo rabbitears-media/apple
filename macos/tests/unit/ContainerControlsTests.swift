@@ -61,12 +61,11 @@ final class ContainerControlsTests: XCTestCase {
     }
 
     private func playlist(
-        _ access: Components.Schemas.PlaylistAccess, smart: Bool = false, kind: PlaylistKind = .movies,
-        unwatched: Int? = nil
+        _ access: Components.Schemas.PlaylistAccess, smart: Bool = false, kind: PlaylistKind = .movies
     ) -> Playlist {
         Playlist(
             id: 1, profileId: 2, name: "List", access: access, smart: smart, kind: kind, itemCount: 3,
-            unwatchedCount: unwatched, durationMs: 0, createdAt: .now, modifiedAt: .now)
+            durationMs: 0, createdAt: .now, modifiedAt: .now)
     }
 
     func testOnlyTheOwnerHasTheOwnerSectionAndOnlyASmartOneEditsRules() {
@@ -78,12 +77,5 @@ final class ContainerControlsTests: XCTestCase {
             PlaylistOwnerActions(share: true, editRules: false, rename: true, delete: true))
         XCTAssertNil(PlaylistOwnerActions(playlist(.write)))
         XCTAssertNil(PlaylistOwnerActions(playlist(.read)))
-    }
-
-    func testVideoPlaylistsCarryAWatchMarkAndMusicNone() {
-        XCTAssertNil(playlist(.owner, kind: .music, unwatched: 3).watchStatus)
-        XCTAssertEqual(playlist(.owner, kind: .youtube, unwatched: 0).watchStatus, .watched)
-        XCTAssertEqual(playlist(.owner, kind: .tv, unwatched: 2).watchStatus, .partial)
-        XCTAssertEqual(playlist(.owner, kind: .movies, unwatched: 3).watchStatus, .unwatched)
     }
 }

@@ -143,7 +143,7 @@ struct VideoTile: View {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(id: video.id, aspect: 16 / 9, placeholder: .video)
                     .overlay(alignment: .topTrailing) {
-                        WatchDot(status: video.watchStatus)
+                        WatchDot(step: video.watchStep)
                     }
                     .overlay(alignment: .bottom) {
                         if let progress = video.progress { ProgressBar(value: progress).padding(14) }
@@ -184,6 +184,7 @@ struct VideoTile: View {
 struct ChannelTile: View {
     @Environment(Browser.self) private var browser
     @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
     let channel: YouTubeChannel
     /// A Search result, whose Play plays its video with nothing after.
     var alone = false
@@ -194,7 +195,7 @@ struct ChannelTile: View {
         } label: {
             VStack(spacing: 14) {
                 ArtBlock(id: channel.id, radius: 130, placeholder: .channel).frame(width: 220)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: channel.watchStatus) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: catalog.catalog.watchStep(channel: channel.id)) }
                 Text(channel.title).font(.system(size: 28, weight: .semibold)).lineLimit(1)
                 Text("\(channel.videoCount) videos")
                     .font(.system(size: 26)).foregroundStyle(.secondary)
@@ -295,10 +296,11 @@ extension ChannelView {
             }
             ShuffleButton(
                 items: detail.videos.map(Item.init(video:)), browser: browser, app: app, profile: catalog.profileId)
-            WatchedButton(status: channel.watchStatus) {
+            let step = catalog.catalog.watchStep(channel: channel.id)
+            WatchedButton(step: step) {
                 Task {
                     do {
-                        try await app.youTubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                        try await app.youTubeModel?.setWatched(step.toggled, channel: channel.id)
                     } catch {
                         app.live.say(error.localizedDescription)
                     }

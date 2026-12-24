@@ -127,7 +127,7 @@ struct VideoDetailView: View {
             .playsOnPlayKey(play)
             .buttonStyle(TVButtonStyle(primary: true))
             .focused($playFocused)
-            WatchedButton(status: video.watchStatus) {
+            WatchedButton(step: video.watchStep) {
                 Task {
                     await catalog.setWatched(!video.watched, for: Item(video: video))
                     detail = try? await app.youTubeModel?.video(id)
@@ -163,7 +163,7 @@ struct VideoRow: View {
                     .overlay(alignment: .bottom) {
                         if let progress = video.progress { ProgressBar(value: progress, height: 6) }
                     }
-                    .overlay(alignment: .topTrailing) { WatchDot(status: video.watchStatus) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: video.watchStep) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(video.title).font(.system(size: 32, weight: .bold)).lineLimit(1)
                     Text(Format.video(video, inChannel: true)).font(.system(size: 26)).foregroundStyle(.secondary)

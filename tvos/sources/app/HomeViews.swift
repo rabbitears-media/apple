@@ -250,13 +250,13 @@ struct Tile: View {
         let catalog = model.catalog
         let menu = TitleMenu(model: model, app: app, browser: browser, item: item)
         // A show's status walks every episode under it; once per render.
-        let status = catalog.watchStatus(item.id)
+        let status = catalog.watchStep(item.id)
         Button {
             browser.open(item)
         } label: {
             VStack(alignment: .leading, spacing: 14) {
                 ArtBlock(item: item, aspect: wide ? 16 / 9 : 2 / 3)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: status) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: status) }
                     .overlay(alignment: .topLeading) {
                         if current {
                             LucideGlyph(.playFilled, size: 26)

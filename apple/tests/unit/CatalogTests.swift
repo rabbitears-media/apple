@@ -143,10 +143,21 @@ final class CatalogTests: XCTestCase {
                     1, position: 0, kind: kind, itemId: item,
                     objects: #""item":\#(Fixtures.item(item, kind, "Item"))"#))
         }
-        XCTAssertEqual(catalog.watchStatus(entry("movie", 20)), .watched)
-        XCTAssertEqual(catalog.watchStatus(entry("episode", 102)), .partial)
-        XCTAssertEqual(catalog.watchStatus(entry("movie", 21)), .unwatched)
-        XCTAssertEqual(catalog.watchStatus(entry("show", 10)), .partial)
+        XCTAssertEqual(catalog.watchStep(entry("movie", 20)), .watched)
+        XCTAssertEqual(catalog.watchStep(entry("episode", 102))?.percent, 5)
+        XCTAssertEqual(catalog.watchStep(entry("movie", 21)), .unwatched)
+        XCTAssertEqual(catalog.watchStep(entry("show", 10))?.percent, 5)
+        let video = Fixtures.entry(
+            2, position: 1, kind: "video", itemId: 70,
+            objects: #""video":\#(Fixtures.video(70, "Lathe", durationMs: 100_000, position: 41_000))"#)
+        XCTAssertEqual(catalog.watchStep(Fixtures.decode(video, as: PlaylistEntry.self))?.percent, 45)
+        let channel = Fixtures.entry(
+            3, position: 2, kind: "channel", itemId: 60, objects: #""channel":\#(Fixtures.channel(60, "Workbench"))"#)
+        XCTAssertEqual(
+            catalog.watchStep(Fixtures.decode(channel, as: PlaylistEntry.self)), .watched,
+            "a channel row by the videos the profile may see, here none")
+        let song = Fixtures.entry(4, position: 3, song: 90)
+        XCTAssertNil(catalog.watchStep(Fixtures.decode(song, as: PlaylistEntry.self)))
     }
 
     func testAVideoResumesOnlyFromAPosition() {

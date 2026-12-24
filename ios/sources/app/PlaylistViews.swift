@@ -5,6 +5,7 @@ import SwiftUI
 /// The profile's playlists of one kind and those shared with it.
 struct PlaylistsList: View {
     @Environment(Services.self) private var services
+    @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
     let kind: PlaylistKind
     @State private var naming = false
@@ -30,15 +31,20 @@ struct PlaylistsList: View {
                     browser.open(.playlist(playlist.id))
                 } label: {
                     HStack(spacing: 12) {
-                        if playlist.imageUrl != nil || playlist.artItemId != nil {
-                            ArtSquare(
-                                id: playlist.artItemId ?? playlist.id, radius: 6, url: playlist.imageUrl,
-                                placeholder: .playlist, badged: false
-                            )
-                            .frame(width: 48)
-                        } else {
-                            LucideGlyph(PlaylistsList.icon(kind), size: 17)
-                                .frame(width: 48, height: 48).background(Theme.raised, in: .rect(cornerRadius: 6))
+                        Group {
+                            if playlist.imageUrl != nil || playlist.artItemId != nil {
+                                ArtSquare(
+                                    id: playlist.artItemId ?? playlist.id, radius: 6, url: playlist.imageUrl,
+                                    placeholder: .playlist, badged: false
+                                )
+                                .frame(width: 48)
+                            } else {
+                                LucideGlyph(PlaylistsList.icon(kind), size: 17)
+                                    .frame(width: 48, height: 48).background(Theme.raised, in: .rect(cornerRadius: 6))
+                            }
+                        }
+                        .overlay(alignment: .topTrailing) {
+                            if let step = catalog.catalog.watchStep(playlist) { WatchDot(step: step) }
                         }
                         VStack(alignment: .leading, spacing: 1) {
                             HStack(spacing: 5) {
@@ -247,7 +253,7 @@ struct PlaylistView: View {
     private func controls(_ playlist: Playlist, _ entries: [PlaylistEntry], _ play: ContainerPlay) -> some View {
         let shared = together.synced
         let video = playlist.kind != .music
-        let status = WatchStatus(unwatched: playlist.unwatchedCount ?? 0, of: playlist.itemCount)
+        let status = catalog.catalog.watchStep(playlist)
         return ControlRow(span: video ? play.span : nil, leading: true) {
             if together?.inLobby != true {
                 PlayButton(label: together.playLabel(play.label), id: rows[play.index].itemId) {
@@ -260,8 +266,8 @@ struct PlaylistView: View {
             }
         } icons: {
             ShuffleButton { self.play(playlist, row: 0, shuffled: true) }
-            if video {
-                WatchedButton(status: status) {
+            if let status {
+                WatchedButton(step: status) {
                     Task {
                         await catalog.setWatched(status.toggled, for: rows.compactMap(\.stand))
                         await services.playlists.load()

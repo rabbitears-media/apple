@@ -81,15 +81,13 @@ final class CollectionsModelTests: XCTestCase {
         }
         await model.load()
         let found = Dictionary(uniqueKeysWithValues: model.collections.map { ($0.id, $0) })
-        func dot(_ id: UID) -> WatchStatus? {
-            found[id].map { WatchStatus(unwatched: $0.unwatchedCount, of: $0.movieCount, inProgress: $0.inProgress) }
-        }
+        func dot(_ id: UID) -> WatchStep? { found[id].map(step) }
         XCTAssertEqual(found[6]?.unwatchedCount, 2)
         XCTAssertEqual(found[6]?.inProgress, true)
-        XCTAssertEqual(dot(6), .partial, "one watched, one in progress")
+        XCTAssertEqual(dot(6)?.percent, 35, "one of three watched, one in progress")
         XCTAssertEqual(found[8]?.unwatchedCount, 1, "Puddles watched, Comet II not")
         XCTAssertEqual(found[8]?.inProgress, false)
-        XCTAssertEqual(dot(8), .partial)
+        XCTAssertEqual(dot(8)?.percent, 50)
         XCTAssertEqual(found[9]?.unwatchedCount, 2, "another profile’s watch is not this one’s")
         XCTAssertEqual(dot(9), .unwatched)
 
@@ -104,9 +102,13 @@ final class CollectionsModelTests: XCTestCase {
         }
         await model.load()
         XCTAssertEqual(
-            model.collections.first { $0.id == 8 }.map {
-                WatchStatus(unwatched: $0.unwatchedCount, of: $0.movieCount, inProgress: $0.inProgress)
-            }, .watched, "every movie watched shows no mark")
+            model.collections.first { $0.id == 8 }.map(step), .watched, "every movie watched shows no mark")
+    }
+
+    private func step(_ collection: MovieCollection) -> WatchStep {
+        WatchStep.container(
+            total: collection.movieCount, watched: collection.movieCount - collection.unwatchedCount,
+            started: collection.inProgress)
     }
 
     func testMoviesComeInReleaseOrderAndOnlyThoseTheProfileMaySee() async throws {

@@ -354,4 +354,45 @@ extension CatalogModelTests {
         await model.refreshWatchState(20)
         XCTAssertEqual(model.marks, 4)
     }
+
+    /// A channel counts its videos the profile browses; a playlist its play order's rows the profile
+    /// browses, a show expanded to its episodes; one started is 5 even with nothing watched.
+    func testChannelsAndPlaylistsStepByTheTitlesTheProfileBrowses() async throws {
+        let replica = try household { db in
+            try db.channel(60, "Kids Channel", audience: .kids)
+            try db.video(61, "One", channel: 60)
+            try db.video(62, "Two", channel: 60)
+            try db.channel(70, "Grown-up Channel")
+            try db.video(71, "Late", channel: 70)
+            try db.watch(61, for: 3, position: 1000)
+            try db.watch(61, for: 1, watched: true)
+            try db.watch(71, for: 3, watched: true)
+            for id in [12, 20, 32, 61, 62, 71] as [UID] { try db.playable(id) }
+            try db.playlist(80, "Mix")
+            try db.entry(81, in: 80, item: 20, rank: "a0")
+            try db.entry(82, in: 80, item: 30, rank: "a1")
+            try db.entry(83, in: 80, item: 10, rank: "a2")
+            try db.share(80, with: 3, "read")
+            try db.playlist(90, "Songs", kind: "music")
+            try db.watch(20, for: 1, watched: true)
+            try db.watch(32, for: 3, position: 5000)
+        }
+        let avery = await loaded(replica, 1)
+        XCTAssertEqual(avery.catalog.members(of: 60), [61, 62])
+        XCTAssertEqual(avery.catalog.watchStep(channel: 60).percent, 50)
+        XCTAssertEqual(avery.catalog.members(of: 80), [20, 32, 12])
+        XCTAssertEqual(avery.catalog.members(of: 90), [], "a music playlist has no step")
+
+        let kit = await loaded(replica, 3)
+        XCTAssertEqual(kit.catalog.members(of: 70), [], "a video Kit may not browse is not counted")
+        XCTAssertEqual(kit.catalog.watchStep(channel: 70), .watched)
+        XCTAssertEqual(kit.catalog.watchStep(channel: 60).percent, 5, "started, none watched")
+        XCTAssertEqual(kit.catalog.members(of: 80), [32], "only Bluey's episode is Kit's to see")
+        XCTAssertEqual(kit.catalog.watchStep(channel: 80).percent, 5)
+
+        try await replica.seed { try $0.entry(84, in: 80, item: 2, rank: "a3") }
+        try await replica.seed { try $0.playable(2) }
+        await kit.heard(Replica.Change(group: .playlists, scope: .all))
+        XCTAssertEqual(kit.catalog.members(of: 80), [32, 2], "a playlist change rereads the titles")
+    }
 }

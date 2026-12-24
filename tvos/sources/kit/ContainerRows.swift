@@ -21,11 +21,4 @@ public struct PlayOrderRows: Sendable {
         guard let index, rows.indices.contains(index) else { return nil }
         return rows[index].entryId
     }
-
-    /// A video by its own mark, a title by the catalog's.
-    public func watchStatus(_ catalog: Catalog) -> WatchStatus {
-        let unwatched = rows.filter { !($0.video?.watched ?? catalog.isWatched($0.itemId)) }.count
-        let inProgress = rows.contains { ($0.video?.positionMs ?? 0) > 0 || catalog.isInProgress($0.itemId) }
-        return WatchStatus(unwatched: unwatched, of: rows.count, inProgress: inProgress)
-    }
 }

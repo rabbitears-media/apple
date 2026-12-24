@@ -27,7 +27,7 @@ struct TitleMenu {
                 ? MenuTile(
                     resume: item.kind == .movie || item.kind == .episode
                         ? catalog.isInProgress(item.id) : catalog.containerPlay(item.id)?.resume == true,
-                    watched: catalog.watchStatus(item.id) == .watched, favorite: app.favorites.contains(item.id))
+                    watched: catalog.watchStep(item.id).isWatched, favorite: app.favorites.contains(item.id))
                 : nil,
             watchTogether: together
         ).sections

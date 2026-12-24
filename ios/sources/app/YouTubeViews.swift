@@ -153,7 +153,7 @@ struct VideoTile: View {
             VStack(alignment: .leading, spacing: 5) {
                 ArtSquare(id: video.id, aspect: 16 / 9, placeholder: .video)
                     .overlay(alignment: .topTrailing) {
-                        WatchDot(status: video.watchStatus)
+                        WatchDot(step: video.watchStep)
                     }
                     .overlay(alignment: .bottom) {
                         if let progress = video.progress { ProgressBar(value: progress, height: 4) }
@@ -215,6 +215,7 @@ private struct VideoTileMenu: ViewModifier {
 
 struct ChannelsGrid: View {
     @Environment(Browser.self) private var browser
+    @Environment(CatalogModel.self) private var catalog
     @Environment(Services.self) private var services
     let channels: [YouTubeChannel]?
     /// Search results, whose Play plays a video with nothing after.
@@ -232,7 +233,9 @@ struct ChannelsGrid: View {
                     } label: {
                         VStack(spacing: 6) {
                             ArtSquare(id: channel.id, round: true, placeholder: .channel)
-                                .overlay(alignment: .topTrailing) { WatchDot(status: channel.watchStatus) }
+                                .overlay(alignment: .topTrailing) {
+                                    WatchDot(step: catalog.catalog.watchStep(channel: channel.id))
+                                }
                             Text(channel.title).font(.system(size: 12, weight: .semibold)).lineLimit(2)
                                 .multilineTextAlignment(.center)
                         }

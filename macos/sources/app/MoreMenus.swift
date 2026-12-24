@@ -157,7 +157,7 @@ struct TitleMenu: View {
         let catalog = model.catalog
         // A tile holds the item as it was listed; the catalog holds it as changed since.
         let current = catalog.item(item.id) ?? item
-        let status = catalog.watchStatus(item.id)
+        let status = catalog.watchStep(item.id)
         let group = item.kind == .show || item.kind == .season
         let inProgress = group ? false : self.inProgress ?? catalog.isInProgress(item.id)
         let resume = group ? catalog.containerPlay(item.id)?.resume == true : inProgress
@@ -165,13 +165,13 @@ struct TitleMenu: View {
             subject: subject, adult: app.isAdult, inProgress: inProgress,
             downloads: app.downloads != nil, here: here, audience: model.forMark(of: current),
             tile: tile
-                ? MenuTile(resume: resume, watched: status == .watched, favorite: app.favorites.contains(item.id))
+                ? MenuTile(resume: resume, watched: status.isWatched, favorite: app.favorites.contains(item.id))
                 : nil,
             watchTogether: together?.canOpen == true)
         MenuSections(menu: menu, actions: actions(current, status: status))
     }
 
-    private func actions(_ item: Item, status: WatchStatus) -> MenuActions {
+    private func actions(_ item: Item, status: WatchStep) -> MenuActions {
         let catalog = model.catalog
         var actions = MenuActions(
             play: play ?? { browser.play(item, in: catalog) }, playId: item.id,
@@ -256,6 +256,7 @@ func setAudience(_ choice: ForChoice, channel: UID, app: AppModel, browser: Brow
 /// A YouTube channel's More; with `tile`, its tile's right-click menu.
 struct ChannelMenu: View {
     @Environment(AppModel.self) private var app
+    @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
     let channel: YouTubeChannel
     var tile = false
@@ -266,12 +267,13 @@ struct ChannelMenu: View {
     var play: (() -> Void)?
 
     var body: some View {
+        let step = catalog.catalog.watchStep(channel: channel.id)
         let menu = MoreMenu(
             subject: .channel, adult: app.isAdult, downloads: app.downloads != nil,
             audience: channel.shownAudience.value1,
             tile: tile
                 ? MenuTile(
-                    resume: resume, watched: channel.watchStatus == .watched,
+                    resume: resume, watched: step.isWatched,
                     favorite: app.favorites.contains(channel.id))
                 : nil,
             watchTogether: together?.canOpen == true)
@@ -282,7 +284,7 @@ struct ChannelMenu: View {
                 markWatched: {
                     Task {
                         do {
-                            try await app.youtubeModel?.setWatched(channel.watchStatus.toggled, channel: channel.id)
+                            try await app.youtubeModel?.setWatched(step.toggled, channel: channel.id)
                         } catch {
                             app.live.say(error.localizedDescription)
                         }

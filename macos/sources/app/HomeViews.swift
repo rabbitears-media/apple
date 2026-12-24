@@ -189,7 +189,7 @@ struct InProgressRow: View {
         Button(action: play) {
             HStack(spacing: 10) {
                 ArtBlock(item: item, aspect: 16 / 9).frame(width: 88)
-                    .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
+                    .overlay(alignment: .topTrailing) { WatchDot(step: catalog.watchStep(item.id)) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Catalog.title(catalog.show(of: item) ?? item)).font(.system(size: 12, weight: .semibold))
                     Text(EpisodeText.line(item, catalog)).font(.system(size: 11)).foregroundStyle(Theme.secondary)
@@ -290,7 +290,7 @@ struct Tile: View {
                     item: item, aspect: wide ? 16 / 9 : 2 / 3,
                     badges: StatusBadges(id: item.id, overBar: progress != nil)
                 )
-                .overlay(alignment: .topTrailing) { WatchDot(status: catalog.watchStatus(item.id)) }
+                .overlay(alignment: .topTrailing) { WatchDot(step: catalog.watchStep(item.id)) }
                 .overlay { if plays { PlayBadge() } }
                 .overlay(alignment: .bottom) {
                     if let progress { ProgressBar(value: progress).padding(6) }
