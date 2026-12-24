@@ -119,6 +119,48 @@ struct ReplicaFixture {
         return replica
     }
 
+    /// Triggers that keep the shown_* tables what the server would sync for
+    /// the rows a test writes: the deprecated views' answer, which the
+    /// server's shown_* tables hold. An item's metadata, genres and
+    /// keywords follow its own rows; credits and a settings change redo all.
+    static let serverShows: String = {
+        let metadata = """
+            item_id, provider, provider_id, status, title, overview, release_date, runtime_minutes, content_rating,
+                poster_path, backdrop_path, external_id, poster_from, backdrop_from
+            """
+        func item(_ key: String?) -> String {
+            let only = key.map { " WHERE item_id = \($0)" } ?? ""
+            return """
+                DELETE FROM shown_metadata\(only);
+                INSERT INTO shown_metadata SELECT \(metadata) FROM item_shown\(only);
+                DELETE FROM shown_genre\(only);
+                INSERT INTO shown_genre SELECT item_id, genre_id FROM item_genre_shown\(only);
+                DELETE FROM shown_keyword\(only);
+                INSERT INTO shown_keyword SELECT item_id, keyword_id FROM item_keyword_shown\(only);
+                """
+        }
+        let credits = "DELETE FROM shown_credit; INSERT INTO shown_credit SELECT id FROM credit_shown;"
+        let keyed = [
+            ("item", "id"), ("item_metadata", "item_id"), ("item_genre", "item_id"), ("item_keyword", "item_id"),
+        ]
+        var triggers = keyed.flatMap { table, key in
+            [
+                "CREATE TRIGGER shows_\(table)_insert AFTER INSERT ON \(table) BEGIN \(item("NEW.\(key)")) END;",
+                "CREATE TRIGGER shows_\(table)_delete AFTER DELETE ON \(table) BEGIN \(item("OLD.\(key)")) END;",
+                """
+                CREATE TRIGGER shows_\(table)_update AFTER UPDATE ON \(table)
+                BEGIN \(item("OLD.\(key)")) \(item("NEW.\(key)")) END;
+                """,
+            ]
+        }
+        for op in ["INSERT", "DELETE", "UPDATE"] {
+            triggers.append("CREATE TRIGGER shows_credit_\(op) AFTER \(op) ON credit BEGIN \(credits) END;")
+            triggers.append(
+                "CREATE TRIGGER shows_server_info_\(op) AFTER \(op) ON server_info BEGIN \(item(nil)) \(credits) END;")
+        }
+        return triggers.joined(separator: "\n")
+    }()
+
     /// The snapshot `v1` adopts, at version 1, as the server serves it.
     func v1File(sample: Bool = false, _ rows: (Database) throws -> Void = { _ in }) throws -> URL {
         try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
@@ -132,6 +174,7 @@ struct ReplicaFixture {
                     INSERT INTO replica_meta VALUES (1, 1, \(sqlID(7)));
                     INSERT INTO server_info VALUES (1, 'Home', 'remote', 'only');
                     """)
+            try db.execute(sql: Self.serverShows)
             try rows(db)
         }
         return file

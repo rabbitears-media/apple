@@ -16,7 +16,7 @@ public enum ReplicaSearch {
 
     private static let indexItems = """
         INSERT INTO fts_item(item_id, parsed_title, title)
-        SELECT i.id, i.parsed_title, s.title FROM item i LEFT JOIN item_shown s ON s.item_id = i.id
+        SELECT i.id, i.parsed_title, s.title FROM item i LEFT JOIN shown_metadata s ON s.item_id = i.id
         WHERE i.kind IN ('movie', 'show', 'episode')
         """
 
@@ -39,7 +39,8 @@ public enum ReplicaSearch {
         if changed["server_info"] != nil {
             try db.execute(sql: "DELETE FROM fts_item; \(indexItems)")
         } else {
-            for ids in chunks(Set((changed["item"] ?? []) + (changed["item_metadata"] ?? []))) {
+            let items = ["item", "shown_metadata"].flatMap { changed[$0] ?? [] }
+            for ids in chunks(Set(items)) {
                 let list = databaseQuestionMarks(count: ids.count)
                 try db.execute(sql: "DELETE FROM fts_item WHERE item_id IN (\(list))", arguments: .init(ids))
                 try db.execute(sql: "\(indexItems) AND i.id IN (\(list))", arguments: .init(ids))
@@ -64,7 +65,7 @@ public enum ReplicaSearch {
         try UID.fetchAll(
             db,
             sql: """
-                SELECT i.id FROM item i LEFT JOIN item_shown s ON s.item_id = i.id
+                SELECT i.id FROM item i LEFT JOIN shown_metadata s ON s.item_id = i.id
                 WHERE \(candidates("fts_item", "item_id", "i.id", query)) (:q = ''
                     OR i.kind IN ('movie', 'show') AND instr(lower(i.parsed_title), lower(:q)) > 0
                     OR i.kind IN ('movie', 'show', 'episode') AND instr(lower(s.title), lower(:q)) > 0)

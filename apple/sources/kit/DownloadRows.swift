@@ -104,7 +104,7 @@ enum DownloadRows {
     private static let collection = """
         SELECT item.id AS item_id FROM collection_movie cm JOIN item ON item.id = cm.item_id
         WHERE cm.collection_id = :id AND item.id IN (\(open("")))
-        ORDER BY COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id),
+        ORDER BY COALESCE((SELECT md.release_date FROM shown_metadata md WHERE md.item_id = item.id),
             CAST(item.parsed_year AS TEXT), '~'), item.sort_title COLLATE NOCASE, item.id
         """
 }

@@ -180,7 +180,7 @@ enum MusicRows {
         try Row.fetchAll(
             db,
             sql: """
-                SELECT DISTINCT g.id, g.name, g.tmdb_id FROM genre g JOIN item_genre_shown ig ON ig.genre_id = g.id
+                SELECT DISTINCT g.id, g.name, g.tmdb_id FROM genre g JOIN shown_genre ig ON ig.genre_id = g.id
                     JOIN item i ON i.id = ig.item_id JOIN library l ON l.id = i.library_id
                 WHERE l.kind = 'music' AND i.id IN (SELECT item_id FROM profile_item WHERE account_id = ?)
                 """, arguments: [profile]
@@ -275,7 +275,7 @@ enum MusicRows {
     private static func common(_ alias: String, _ album: String) -> String {
         """
         \(alias).id IN (SELECT item_id FROM profile_item WHERE account_id = :me)
-            AND (:genre IS NULL OR EXISTS (SELECT 1 FROM item_genre_shown ig
+            AND (:genre IS NULL OR EXISTS (SELECT 1 FROM shown_genre ig
                 WHERE ig.item_id IN (\(alias).id, \(album).id) AND ig.genre_id = :genre))
             AND (:letter IS NULL OR \(letterOf(alias)) = :letter)
             AND (:q IS NULL OR instr(lower(\(alias).parsed_title), lower(:q)) > 0)
@@ -331,7 +331,7 @@ enum MusicRows {
         for row in try Row.fetchAll(
             db,
             sql: """
-                SELECT item_id, overview, status, external_id FROM item_shown
+                SELECT item_id, overview, status, external_id FROM shown_metadata
                 WHERE item_id IN (SELECT unhex(value, '-') FROM json_each(?))
                 """, arguments: [ids])
         {
@@ -344,7 +344,7 @@ enum MusicRows {
         for row in try Row.fetchAll(
             db,
             sql: """
-                SELECT ig.item_id, g.id, g.name, g.tmdb_id FROM genre g JOIN item_genre_shown ig ON ig.genre_id = g.id
+                SELECT ig.item_id, g.id, g.name, g.tmdb_id FROM genre g JOIN shown_genre ig ON ig.genre_id = g.id
                 WHERE ig.item_id IN (SELECT unhex(value, '-') FROM json_each(?)) ORDER BY g.name
                 """, arguments: [ids])
         {

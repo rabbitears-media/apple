@@ -100,6 +100,23 @@ final class ReplicaChangesTests: XCTestCase {
             ], "the identical rows and the tombstone of a row not held change nothing")
     }
 
+    func testAPageOfShownMetadataReportsTheLibraryAndReindexesSearch() async throws {
+        let replica = try synced()
+        var changes = replica.changes.makeAsyncIterator()
+        _ = try await replica.emitted(&changes)
+        let id = SyncFixture.id
+        page(
+            SyncFixture.diff(
+                version: 8, tables: [.init("shown_metadata", #"["item_id","title"]"#, #"[[\#(id(2)),"Cable"]]"#)]))
+
+        try await engine(replica).catchUp()
+
+        let emitted = try await replica.emitted(&changes)
+        XCTAssertEqual(emitted, [rows(.library, ["shown_metadata": [key(2)]])])
+        let found = try await replica.read { try ReplicaSearch.items(matching: "cable", in: $0) }
+        XCTAssertEqual(found, [UID.n(2)], "the title the server shows is searchable")
+    }
+
     func testAPageOfRowsAsTheyAreStoredReportsNothingAndStillMovesTheVersion() async throws {
         let replica = try synced()
         var changes = replica.changes.makeAsyncIterator()

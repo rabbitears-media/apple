@@ -10,7 +10,8 @@ extension Replica {
             "library", "item", "item_metadata", "item_genre", "genre", "person", "credit", "item_keyword", "edition",
             "edition_file", "media_file", "track", "chapter", "occasion", "occasion_keyword", "occasion_item",
             "occasion_exclusion", "occasion_phrase", "server_info", "collection", "collection_movie", "account_allow",
-            "holiday", "holiday_date", "holiday_color", "smart_list",
+            "holiday", "holiday_date", "holiday_color", "smart_list", "shown_metadata", "shown_genre", "shown_credit",
+            "shown_keyword",
         ],
         .watched: ["watch_state", "playlist_progress", "collection_progress"],
         .playlists: [

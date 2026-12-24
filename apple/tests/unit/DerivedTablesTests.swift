@@ -5,8 +5,8 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// The kit's own definitions of what the server's replica views derive read, on the server's seeded test
-/// fixture, exactly the rows the shipped views do; the views still ship for older apps.
+/// The kit's own definitions of what the server's deprecated replica views derive read, on the server's
+/// seeded test fixture, exactly the rows the shipped views do; the views still ship for older apps.
 final class DerivedTablesTests: XCTestCase {
     private var db: DatabaseQueue!
 
@@ -87,6 +87,33 @@ final class DerivedTablesTests: XCTestCase {
         try same(
             "playlist_row", PlaylistRows.orderTable,
             columns: "playlist_id, seq, entry_id, item_id, edition_id, runtime_ms", order: "1, 2")
+    }
+
+    func testWhetherTheServerShowsTMDBsMetadataForEverySetting() throws {
+        let sources: [String?] = ["local", "remote", nil]
+        let modes: [String?] = ["only", "preferred", nil]
+        for source in sources {
+            for mode in modes {
+                let (shipped, ours) = try db.write { db in
+                    try db.execute(
+                        sql: "UPDATE server_info SET metadata_source = ?, metadata_mode = ? WHERE id = 1",
+                        arguments: [source, mode])
+                    return (
+                        try Bool.fetchOne(db, sql: "SELECT use_remote FROM metadata_setting"),
+                        try Bool.fetchOne(db, sql: "SELECT \(ReplicaRows.usesRemote)")
+                    )
+                }
+                XCTAssertEqual(ours, shipped, "\(source ?? "nil") \(mode ?? "nil")")
+            }
+        }
+        let (shipped, ours) = try db.write { db in
+            try db.execute(sql: "DELETE FROM server_info")
+            return (
+                try Bool.fetchOne(db, sql: "SELECT use_remote FROM metadata_setting"),
+                try Bool.fetchOne(db, sql: "SELECT \(ReplicaRows.usesRemote)")
+            )
+        }
+        XCTAssertEqual(ours, shipped, "a server that names no setting")
     }
 
     func testHomeRowsOfEveryProfile() throws {

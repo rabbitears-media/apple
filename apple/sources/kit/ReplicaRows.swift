@@ -12,6 +12,25 @@ enum ReplicaRows {
             JOIN edition_file fef ON fef.edition_id = fe.id)
         """
 
+    /// Whether the server shows TMDB's metadata, as its metadata source and mode in `server_info` say: all
+    /// but local metadata only, the default of a server that names neither.
+    static let usesRemote = """
+        (SELECT NOT (COALESCE(s.metadata_source, 'local') = 'local' AND COALESCE(s.metadata_mode, 'only') = 'only')
+            FROM (SELECT 1) LEFT JOIN server_info s ON s.id = 1)
+        """
+
+    /// Each credit the server shows, with the columns of `credit`: a table to read FROM under an alias.
+    static let shownCredits = "(SELECT c.* FROM credit c JOIN shown_credit sc ON sc.credit_id = c.id)"
+
+    /// When the metadata shown for item `key` was fetched: TMDB's while the server shows it, else the
+    /// local one's.
+    static func fetchedAt(_ key: String) -> String {
+        """
+        (SELECT fm.fetched_at FROM item_metadata fm WHERE fm.item_id = \(key)
+            AND fm.source = CASE WHEN \(usesRemote) THEN 'remote' ELSE 'local' END)
+        """
+    }
+
     /// The `column` profile_art names for item `key` as the profile bound at `me` is shown it.
     static func art(_ column: String, _ key: String, _ me: String) -> String {
         "(SELECT \(column) FROM profile_art WHERE account_id = \(me) AND item_id = \(key))"
@@ -46,14 +65,15 @@ enum ReplicaRows {
             i.id, i.library_id, i.parent_id, i.kind, i.parsed_title, i.sort_title, i.parsed_year, i.season_number,
             i.episode_number, i.added_at, i.audience, i.shown_audience, m.item_id IS NOT NULL AS described,
             m.provider, m.provider_id, m.status, m.title, m.overview, m.release_date, m.runtime_minutes,
-            m.content_rating, m.poster_path, m.backdrop_path, m.fetched_at, sh.id AS show_id,
+            m.content_rating, m.poster_path, m.backdrop_path,
+            CASE WHEN m.item_id IS NOT NULL THEN \(fetchedAt("i.id")) END AS fetched_at, sh.id AS show_id,
             COALESCE(NULLIF(sm.title, ''), sh.parsed_title) AS show_title,
             (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM \(ReplicaRows.itemFile) ux
                 JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = i.id) AS unavailable
-        FROM item i LEFT JOIN item_shown m ON m.item_id = i.id
+        FROM item i LEFT JOIN shown_metadata m ON m.item_id = i.id
             LEFT JOIN item sp ON sp.id = i.parent_id AND i.kind = 'episode'
             LEFT JOIN item sh ON sh.id = CASE i.kind WHEN 'season' THEN i.parent_id WHEN 'episode' THEN sp.parent_id END
-            LEFT JOIN item_shown sm ON sm.item_id = sh.id
+            LEFT JOIN shown_metadata sm ON sm.item_id = sh.id
         WHERE i.kind IN ('movie', 'show', 'season', 'episode')
         """
 
@@ -132,7 +152,7 @@ enum ReplicaRows {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT ig.item_id, g.id, g.name, g.tmdb_id FROM genre g JOIN item_genre_shown ig ON ig.genre_id = g.id
+                SELECT ig.item_id, g.id, g.name, g.tmdb_id FROM genre g JOIN shown_genre ig ON ig.genre_id = g.id
                 WHERE ig.item_id IN (SELECT unhex(value, '-') FROM json_each(?)) ORDER BY g.name
                 """, arguments: [json(ids)])
         return Dictionary(grouping: rows) { $0["item_id"] as UID }

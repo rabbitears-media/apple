@@ -101,7 +101,7 @@ extension ActionQueue {
                     CASE kind WHEN 'channel' THEN 'adults' ELSE (
                         SELECT CASE WHEN s.content_rating IN ('G', 'TV-Y', 'TV-Y7', 'TV-G') THEN 'kids'
                             WHEN s.content_rating IN ('PG', 'PG-13', 'TV-PG', 'TV-14') THEN 'everyone'
-                            ELSE 'adults' END FROM item_shown s WHERE s.item_id = item.id) END)
+                            ELSE 'adults' END FROM shown_metadata s WHERE s.item_id = item.id) END)
                 WHERE id IN \(ids)
                 """)
     }

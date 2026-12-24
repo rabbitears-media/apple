@@ -19,7 +19,7 @@ extension ReplicaRows {
     static func sortTitle(_ alias: String) -> String {
         """
         CASE WHEN \(alias).kind IN ('movie', 'show') THEN COALESCE(\(alias).sort_title,
-            (SELECT st.title FROM item_shown st WHERE st.item_id = \(alias).id), \(alias).parsed_title)
+            (SELECT st.title FROM shown_metadata st WHERE st.item_id = \(alias).id), \(alias).parsed_title)
             ELSE \(alias).parsed_title END
         """
     }
@@ -36,7 +36,7 @@ extension ReplicaRows {
     static let franchise = """
         FROM collection_movie cm JOIN item ON item.id = cm.item_id
         WHERE cm.collection_id = (SELECT x.collection_id FROM collection_movie x
-            WHERE x.item_id = ?1 AND (SELECT use_remote FROM metadata_setting))
+            WHERE x.item_id = ?1 AND \(ReplicaRows.usesRemote))
         """
 
     /// An episode's show's episodes, as item.episodes.

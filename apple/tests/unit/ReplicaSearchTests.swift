@@ -21,8 +21,7 @@ final class ReplicaSearchTests: XCTestCase {
                 arguments: [id, kind, parsed, season, episode])
             if let shown {
                 try db.execute(
-                    sql: "INSERT INTO item_metadata(item_id, source, title) VALUES (?, 'remote', ?)",
-                    arguments: [id, shown])
+                    sql: "INSERT INTO shown_metadata(item_id, title) VALUES (?, ?)", arguments: [id, shown])
             }
         }
     }
@@ -97,8 +96,7 @@ final class ReplicaSearchTests: XCTestCase {
         try db.write { db in
             try db.execute(sql: "UPDATE item SET parsed_title = 'Cable' WHERE id = \(sqlID(1))")
             try db.execute(
-                sql: "INSERT INTO item_metadata(item_id, source, title) VALUES (?, 'remote', 'Cabled')",
-                arguments: [UID.n(2)])
+                sql: "INSERT INTO shown_metadata(item_id, title) VALUES (?, 'Cabled')", arguments: [UID.n(2)])
             try db.execute(sql: "INSERT INTO item(id, kind, parsed_title) VALUES (\(sqlID(3)), 'movie', 'Cables')")
             try db.execute(sql: "UPDATE person SET name = 'Robin' WHERE id = \(sqlID(7))")
         }
@@ -110,7 +108,7 @@ final class ReplicaSearchTests: XCTestCase {
                 in: db,
                 changed: [
                     "item": [UID.n(1).databaseValue, UID.n(3).databaseValue],
-                    "item_metadata": [UID.n(2).databaseValue], "person": [UID.n(7).databaseValue],
+                    "shown_metadata": [UID.n(2).databaseValue], "person": [UID.n(7).databaseValue],
                 ])
         }
 
@@ -138,11 +136,14 @@ final class ReplicaSearchTests: XCTestCase {
     func testAChangedServerSettingReindexesEveryTitle() throws {
         try item(1, "movie", "Antenna", shown: "Cable")
         try build()
-        try db.write { try $0.execute(sql: "UPDATE server_info SET metadata_mode = 'local'") }
+        try db.write { db in
+            try db.execute(sql: "UPDATE server_info SET metadata_mode = 'local'")
+            try db.execute(sql: "DELETE FROM shown_metadata")
+        }
 
         try db.write { try ReplicaSearch.update(in: $0, changed: ["server_info": [1.databaseValue]]) }
 
-        XCTAssertEqual(try items("cable"), [], "item_shown no longer shows the remote title")
+        XCTAssertEqual(try items("cable"), [], "the server no longer shows the remote title")
         XCTAssertEqual(try items("antenna"), [1])
     }
 }

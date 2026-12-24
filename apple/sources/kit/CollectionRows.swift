@@ -11,7 +11,7 @@ enum CollectionRows {
         \(released) IS NULL, \(released), \(ReplicaRows.sortTitle("item")) COLLATE NOCASE, item.id
         """
     private static let released =
-        "COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id),"
+        "COALESCE((SELECT md.release_date FROM shown_metadata md WHERE md.item_id = item.id),"
         + " CAST(item.parsed_year AS TEXT))"
 
     /// The `column` profile_collection_art names for collection `c` as the profile `me` is shown it.
@@ -47,7 +47,7 @@ enum CollectionRows {
                 SELECT c.*, \(seen) AS movie_count, \(progress(":profile")),
                     \(art("poster_url", ":profile")) AS poster_url, \(art("backdrop_url", ":profile")) AS backdrop_url
                 FROM collection c, (SELECT browse_mode AS mode FROM profile_audience WHERE account_id = :profile) a
-                WHERE (SELECT use_remote FROM metadata_setting)
+                WHERE \(ReplicaRows.usesRemote)
                     AND (SELECT COUNT(*) FROM collection_movie n WHERE n.collection_id = c.id) >= 2
                     AND (a.mode = 0 OR \(seen) > 0)
                     AND (:id IS NULL OR c.id = :id)

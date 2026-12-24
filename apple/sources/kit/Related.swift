@@ -68,7 +68,7 @@ extension CatalogModel {
         let rows = try Row.fetchAll(
             db,
             sql: ReplicaRows.collectionSQL + """
-                 WHERE (SELECT use_remote FROM metadata_setting)
+                 WHERE \(ReplicaRows.usesRemote)
                     AND (SELECT COUNT(*) FROM collection_movie n WHERE n.collection_id = c.id) >= 2
                     AND (a.browse_mode = 0 OR movie_count > 0)
                     AND EXISTS (SELECT 1 FROM collection_movie x WHERE x.collection_id = c.id AND x.item_id = ?)

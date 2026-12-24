@@ -288,7 +288,7 @@ public final class CatalogModel {
                 db,
                 sql: """
                     SELECT c.person_id, p.name, p.profile_path, p.headshot_url, c.kind, c.character, c.job, c.department
-                    FROM credit_shown c JOIN person p ON p.id = c.person_id
+                    FROM \(ReplicaRows.shownCredits) c JOIN person p ON p.id = c.person_id
                     WHERE c.item_id = ? ORDER BY c.kind, c.position
                     """, arguments: [id])
             {
@@ -361,9 +361,9 @@ public final class CatalogModel {
     /// those credited on what they browse.
     private nonisolated static let peopleSQL = """
         SELECT p.id, p.name, p.tmdb_id, p.profile_path, p.headshot_url FROM person p
-            CROSS JOIN metadata_setting z JOIN profile_audience a ON a.account_id = ?
-        WHERE (a.browse_mode = 0 AND (p.tmdb_id IS NULL OR z.use_remote)
-            OR EXISTS (SELECT 1 FROM credit_shown c JOIN profile_item v ON v.item_id = c.item_id
+            JOIN profile_audience a ON a.account_id = ?
+        WHERE (a.browse_mode = 0 AND (p.tmdb_id IS NULL OR \(ReplicaRows.usesRemote))
+            OR EXISTS (SELECT 1 FROM \(ReplicaRows.shownCredits) c JOIN profile_item v ON v.item_id = c.item_id
                 AND v.account_id = a.account_id WHERE c.person_id = p.id))
         """
 
@@ -374,7 +374,7 @@ public final class CatalogModel {
             else { return nil }
             let items = try ReplicaRows.items(
                 db,
-                "EXISTS (SELECT 1 FROM credit_shown c WHERE c.item_id = i.id AND c.person_id = ?)"
+                "EXISTS (SELECT 1 FROM \(ReplicaRows.shownCredits) c WHERE c.item_id = i.id AND c.person_id = ?)"
                     + " AND i.id \(ReplicaRows.browsedBy) ORDER BY \(ReplicaRows.titleOrder)", [id, profileId],
                 for: profileId)
             return (ReplicaRows.person(person), items)

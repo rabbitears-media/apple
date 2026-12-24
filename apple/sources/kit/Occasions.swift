@@ -34,7 +34,7 @@ enum OccasionsModel {
         WHERE m.kind IN ('movie', 'show')
             AND m.id NOT IN (SELECT ox.item_id FROM occasion_exclusion ox WHERE ox.occasion_id = o.id)
             AND (m.id IN (SELECT oa.item_id FROM occasion_item oa WHERE oa.occasion_id = o.id)
-                OR m.id IN (SELECT ik.item_id FROM item_keyword_shown ik
+                OR m.id IN (SELECT ik.item_id FROM shown_keyword ik
                     JOIN occasion_keyword ok ON ok.keyword_id = ik.keyword_id WHERE ok.occasion_id = o.id)))
         """
 

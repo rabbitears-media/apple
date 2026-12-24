@@ -69,7 +69,7 @@ enum PlaylistRows {
                 CROSS JOIN item al ON al.id = s.parent_id AND al.parent_id != e.item_id
             UNION ALL
             SELECT e.id, e.rank, item.id, \(defaultEdition("item.id")), 0, 0,
-                COALESCE((SELECT md.release_date FROM item_shown md WHERE md.item_id = item.id),
+                COALESCE((SELECT md.release_date FROM shown_metadata md WHERE md.item_id = item.id),
                     CAST(item.parsed_year AS TEXT), '~'), 0, 0, 0, 0, item.sort_title
             FROM playlist_entry e CROSS JOIN collection_movie cm ON cm.collection_id = e.collection_id
                 CROSS JOIN item ON item.id = cm.item_id)

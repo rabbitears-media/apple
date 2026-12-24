@@ -10,7 +10,8 @@ import XCTest
 /// Snapshots and change pages shaped as the server's: a few tables of the
 /// v1 projection with their real keys and declared types, ids BLOB, among
 /// them 2- and 3-part ones with text parts, server_info's integer key,
-/// untyped columns and a reduced `item_shown`.
+/// untyped columns, a reduced `shown_metadata` and the reduced view it
+/// replaces, `item_shown`.
 enum SyncFixture {
     static let schema = """
         CREATE TABLE server_info(id INTEGER PRIMARY KEY, name TEXT NOT NULL, metadata_source TEXT NOT NULL,
@@ -32,6 +33,7 @@ enum SyncFixture {
             PRIMARY KEY (profile_id, account_id));
         CREATE TABLE watch_state(account_id BLOB NOT NULL, item_id BLOB NOT NULL, position_ms INTEGER NOT NULL,
             watched INTEGER NOT NULL, changed_at INTEGER NOT NULL, PRIMARY KEY (account_id, item_id));
+        CREATE TABLE shown_metadata(item_id BLOB PRIMARY KEY, title TEXT);
         CREATE VIEW item_shown AS SELECT i.id AS item_id,
             CASE WHEN s.metadata_mode = 'local' THEN l.title ELSE COALESCE(r.title, l.title) END AS title
             FROM item i CROSS JOIN server_info s
