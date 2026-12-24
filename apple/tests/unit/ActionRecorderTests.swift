@@ -148,6 +148,12 @@ final class ActionRecorderTests: ActionQueueCase {
         XCTAssertEqual(ActionQueue.apiVersion, String(version))
     }
 
+    func testTheReplayVersionIsNoNewerThanTheSpecs() {
+        let number = { (version: String) in version.split(separator: ".").map { Int($0) ?? -1 } }
+        XCTAssertEqual(number(ActionQueue.replayVersion).count, 3)
+        XCTAssertFalse(number(ActionQueue.apiVersion).lexicographicallyPrecedes(number(ActionQueue.replayVersion)))
+    }
+
     func testTheTouchedLimitIsTheSpecs() throws {
         let text = try String(contentsOf: Self.spec, encoding: .utf8)
         let schema = try XCTUnwrap(text.range(of: "\n    SyncAction:\n"))

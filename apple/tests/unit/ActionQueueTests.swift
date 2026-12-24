@@ -84,7 +84,7 @@ final class ActionQueueTests: ActionQueueCase {
             batches().map { $0.actions.map(\.path) },
             [(40...42).map { "/profiles/\(UID.n(1))/watch-state/\(UID.n($0))" }])
         let batch = try XCTUnwrap(batches().first)
-        XCTAssertEqual(batch.apiVersion, ActionQueue.apiVersion)
+        XCTAssertEqual(batch.apiVersion, ActionQueue.replayVersion)
         XCTAssertEqual(batch.actions.map(\.actingProfileId), [1, 1, 1])
         XCTAssertEqual(batch.actions.map(\.at), Array(repeating: Self.now, count: 3))
         XCTAssertEqual(

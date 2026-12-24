@@ -28,6 +28,13 @@ public actor ActionQueue {
 
     /// The spec's info.version this build was generated from; ActionQueueTests holds it to openapi.yaml.
     static let apiVersion = "0.59.0"
+    /// The oldest server release whose replayed requests this build's queue builds alike, which every batch
+    /// is stamped with, so a server from it on replays them. Set by hand, never by `make spec`; it is raised
+    /// to the spec's version whenever `replayFingerprint` no longer matches the spec.
+    static let replayVersion = "0.58.0"
+    /// apple/tools' replay-fingerprint of the spec at `replayVersion`; apple/scripts/test-replay-version.sh
+    /// holds the committed spec to it.
+    static let replayFingerprint = "99c0cb011b6a08d3cc312a00435ab133cf9a1ec694c828091675fdc37a41fef5"
     /// SyncActionBatch's maxItems.
     static let batchLimit = 100
     /// SyncAction's touched maxItems; ActionRecorderTests holds it to openapi.yaml.
@@ -181,7 +188,7 @@ public actor ActionQueue {
                 let results: [Components.Schemas.SyncActionResult]
                 do {
                     results = try await client.replaySyncActions(
-                        body: .json(.init(apiVersion: Self.apiVersion, actions: batch))
+                        body: .json(.init(apiVersion: Self.replayVersion, actions: batch))
                     ).ok.body.json.results
                 } catch let error where [400, 413].contains(APIError.from(error)?.status) {
                     guard batch.count == 1 else {
@@ -220,7 +227,7 @@ public actor ActionQueue {
     /// Whether the batch's request body, as the client encodes it, is over `bodyLimit`.
     private func oversized(_ batch: [Components.Schemas.SyncAction]) async -> Bool {
         do {
-            _ = try await measurer.replaySyncActions(body: .json(.init(apiVersion: Self.apiVersion, actions: batch)))
+            _ = try await measurer.replaySyncActions(body: .json(.init(apiVersion: Self.replayVersion, actions: batch)))
         } catch let error as ClientError {
             return !(error.underlyingError is ActionRecorder.Recorded)
         } catch {}
