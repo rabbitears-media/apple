@@ -131,16 +131,20 @@ public final class ServerRoute: Sendable {
     }
 
     /// Whether `base` is this server: its Health answers the server's id.
-    /// A verdict stands for `rest`, and a check under way is joined. Nil,
-    /// unasked, before a session knows the server's id and key.
-    func proves(at base: URL) async -> Bool? {
+    /// A verdict stands for `rest`, and a check under way is joined; but a
+    /// call not `answered` at all asks again after a proof, as the server
+    /// may have left since. Nil, unasked, before a session knows the
+    /// server's id and key.
+    func proves(at base: URL, answered: Bool) async -> Bool? {
         enum Next {
             case known(Bool?)
             case ask(Task<Bool, Never>)
         }
         let next: Next = state.withLock { state in
             guard state.prepared, let id = state.serverId, state.pin != nil else { return .known(nil) }
-            if let verdict = state.verdicts[base], ContinuousClock.now - verdict.at < Self.rest {
+            if let verdict = state.verdicts[base], ContinuousClock.now - verdict.at < Self.rest,
+                answered || !verdict.proved
+            {
                 return .known(verdict.proved)
             }
             if let running = state.proving[base] { return .ask(running) }

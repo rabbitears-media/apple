@@ -99,9 +99,7 @@ final class RediscoveryTests: XCTestCase {
         _ = try? await client.lockDevice().noContent
         transport.hold = { if $0.baseURL.host() == "192.168.1.20" { throw URLError(.timedOut) } }
         network.found = [KeyFixture.found("192.168.1.40", id: KeyFixture.serverId)]
-        // The first session's proof of .20 stands for the rest period; this one has none.
-        let moved = endpoint("http://192.168.1.20:8477").client(token: "t", transport: transport)
-        _ = try await moved.lockDevice().noContent
+        _ = try await client.lockDevice().noContent
         XCTAssertEqual(
             asked.filter { $0.hasSuffix("/me/lock") }.compactMap { URL(string: $0)?.host() },
             ["192.168.1.20", "192.168.1.20", "192.168.1.40"])

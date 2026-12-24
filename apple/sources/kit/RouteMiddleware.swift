@@ -64,7 +64,7 @@ struct RouteMiddleware: ClientMiddleware {
         }
         if Self.cancelled(nil) { return true }
         // Before the server's id and key are known, every answer stands as it came.
-        guard await route.proves(at: base) != false else { return false }
+        guard await route.proves(at: base, answered: true) != false else { return false }
         await reached?()
         return true
     }
@@ -73,7 +73,7 @@ struct RouteMiddleware: ClientMiddleware {
     /// server's, which is lost at `base`. `reached` runs for a server's error answer.
     private func standing(_ error: any Error, at base: URL, refusedBefore: Int) async -> (any Error)? {
         if Self.cancelled(error) { return error }
-        let proved = await route.proves(at: base)
+        let proved = await route.proves(at: base, answered: APIError.from(error) != nil)
         if proved == true, APIError.from(error) != nil { await reached?() }
         guard proved != false else { return nil }
         return Self.untrusted(at: base, refusedBefore: refusedBefore, route) ?? error
