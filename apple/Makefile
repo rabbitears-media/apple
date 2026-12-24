@@ -45,7 +45,7 @@ build: ## Compile check of the API package
 test: test-unit test-integration ## Every tier
 
 # The kit's tests run in each app's suite.
-test-unit: ## Release, simulator runner, screenshot, open-enums, Lucide icon and open-source list script tests
+test-unit: ## Release, simulator runner, screenshot, open-enums, Lucide icon, open-source list and replay version script tests
 	scripts/test-release-scripts.sh
 	python3 scripts/test-app-store-submit.py
 	scripts/test-simulator-ui-runner.sh
@@ -53,6 +53,7 @@ test-unit: ## Release, simulator runner, screenshot, open-enums, Lucide icon and
 	scripts/test-open-enums.sh
 	python3 scripts/test-lucide-icons.py
 	python3 scripts/test-open-source.py
+	scripts/test-replay-version.sh
 
 test-integration: server-deps ## The demo server the UI tests use, against a real server at openapi.yaml's version
 	python3 ../scripts/tests/demo-server-test.py
