@@ -32,50 +32,41 @@ struct SettingsCreditsView: View {
     }
 
     private func list(_ credits: CreditsModel) -> some View {
-        SettingsPage(title: "Credits", icon: PreferencesSection.credits.icon) {
+        SettingsScreen(title: PreferencesSection.credits.title) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                SettingsPanel {
                     if !credits.sources.isEmpty {
-                        heading("Data and services")
-                        SettingsCard {
-                            ForEach(credits.sources, id: \.name) { source in
-                                SettingsRow {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(source.name)
-                                        Text(source.notice).font(.system(size: 22, weight: .regular))
-                                            .foregroundStyle(Theme.secondary)
-                                    }
-                                    .padding(.vertical, 18)
-                                    Spacer()
-                                    Text(source.host).font(.system(size: 24, weight: .regular))
-                                        .foregroundStyle(Theme.secondary)
-                                }
-                                .accessibilityElement(children: .combine)
+                        SettingsCaption(text: "Data and services")
+                        ForEach(credits.sources, id: \.name) { source in
+                            SettingsRow(label: source.name, detail: source.notice) {
+                                EmptyView()
+                            } trailing: {
+                                Text(source.host).font(.system(size: 24)).foregroundStyle(Theme.secondary)
                             }
+                            .accessibilityElement(children: .combine)
                         }
                     }
+                    if !credits.sources.isEmpty, !credits.packages.isEmpty { SettingsRule() }
                     if !credits.packages.isEmpty {
-                        heading("Open-source software")
-                        SettingsCard {
-                            ForEach(credits.packages) { package in
-                                Button {
-                                    last = package.id
-                                    credits.open(package)
-                                } label: {
-                                    SettingsRow {
-                                        Text(package.name)
-                                        Spacer()
-                                        Text(package.license).fontWeight(.regular).foregroundStyle(Theme.secondary)
-                                        LucideGlyph(.chevronRight, size: 26).foregroundStyle(Theme.secondary)
-                                    }
+                        SettingsCaption(text: "Open-source software")
+                        ForEach(credits.packages) { package in
+                            Button {
+                                last = package.id
+                                credits.open(package)
+                            } label: {
+                                SettingsRow(label: package.name) {
+                                    EmptyView()
+                                } trailing: {
+                                    Text(package.license).font(.system(size: 26)).foregroundStyle(Theme.secondary)
+                                    LucideGlyph(.chevronRight, size: 26).foregroundStyle(Theme.secondary)
                                 }
-                                .buttonStyle(RowButtonStyle(radius: 22))
-                                .focused($focus, equals: package.id)
                             }
+                            .buttonStyle(RowButtonStyle(radius: 16))
+                            .focused($focus, equals: package.id)
                         }
                     }
                     if let error = credits.error {
-                        Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber)
+                        Text(error).font(.system(size: 28)).foregroundStyle(Theme.amber).padding(22)
                     }
                 }
                 .padding(.vertical, 12)
@@ -86,16 +77,9 @@ struct SettingsCreditsView: View {
     }
 
     private func license(_ package: OpenSourcePackage, _ credits: CreditsModel) -> some View {
-        SettingsPage(title: package.name, icon: PreferencesSection.credits.icon) {
-            Text("Version \(package.version) \u{00B7} \(package.license)")
-                .font(.system(size: 28)).foregroundStyle(Theme.secondary)
+        SettingsScreen(title: package.name, detail: "Version \(package.version) \u{00B7} \(package.license)") {
             LicenseText(text: package.text)
-            Button("Back") { credits.back() }.buttonStyle(TVButtonStyle())
         }
-    }
-
-    private func heading(_ title: String) -> some View {
-        Text(title).font(.system(size: 22, weight: .semibold)).textCase(.uppercase).foregroundStyle(Theme.secondary)
     }
 
     /// Takes the remote's focus, so a swipe scrolls the license.

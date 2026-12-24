@@ -3,7 +3,7 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// Settings as Roku lays it out: the sections, a section's settings, a setting's choices.
+/// Settings as Roku lays it out: the sections, a section'tv settings, a setting'tv choices.
 final class SettingsLevelsTests: XCTestCase {
     private let adult = Fixtures.decode(Fixtures.adult, as: Account.self)
     private let kid = Fixtures.decode(Fixtures.kid, as: Account.self)
@@ -51,7 +51,8 @@ final class SettingsLevelsTests: XCTestCase {
         XCTAssertEqual(settings().rows(.account), [.monogramColor])
         var on = adult
         on.useGravatar = true
-        XCTAssertEqual(settings(avatar: AvatarSettings(profile: on, serverGravatar: true)).rows(.account), [.useGravatar])
+        XCTAssertEqual(
+            settings(avatar: AvatarSettings(profile: on, serverGravatar: true)).rows(.account), [.useGravatar])
         on.useGravatar = false
         XCTAssertEqual(
             settings(avatar: AvatarSettings(profile: on, serverGravatar: true)).rows(.account),
@@ -66,12 +67,12 @@ final class SettingsLevelsTests: XCTestCase {
     // MARK: What each setting opens
 
     func testABoxOpensNothingAndAChoiceRowItsList() {
-        let s = settings(remember: true, household: true)
+        let tv = settings(remember: true, household: true)
         for box in [TVSetting.hideKidsContent, .autoplay, .useGravatar, .rememberProfile, .skipPin, .householdName] {
-            XCTAssertEqual(s.choices(box), [], "\(box)")
+            XCTAssertEqual(tv.choices(box), [], "\(box)")
         }
-        XCTAssertEqual(s.choices(.skipForward).map(\.label), ["10 seconds", "20 seconds", "30 seconds", "60 seconds"])
-        XCTAssertEqual(s.choices(.skipForward).map(\.checked), [false, false, true, false])
+        XCTAssertEqual(tv.choices(.skipForward).map(\.label), ["10 seconds", "20 seconds", "30 seconds", "60 seconds"])
+        XCTAssertEqual(tv.choices(.skipForward).map(\.checked), [false, false, true, false])
     }
 
     func testALanguageListsDefaultThenTheLibrarysCheckingTheProfilesIgnoringCase() {
@@ -83,11 +84,11 @@ final class SettingsLevelsTests: XCTestCase {
     }
 
     func testAHomeRowOffersItsBoxAndTheMovesItCanMake() {
-        let s = settings()
-        XCTAssertEqual(s.choices(.homeRow(.nextUp)).map(\.value), [.home(.show), .home(.moveUp), .home(.moveDown)])
-        XCTAssertEqual(s.choices(.homeRow(.nextUp)).map(\.enabled), [true, false, true])
-        XCTAssertEqual(s.choices(.homeRow(.onNow)).map(\.checked), [false, false, false])
-        XCTAssertEqual(s.choices(.homeRow(.recentlyAdded)).map(\.enabled), [true, true, false])
+        let tv = settings()
+        XCTAssertEqual(tv.choices(.homeRow(.nextUp)).map(\.value), [.home(.show), .home(.moveUp), .home(.moveDown)])
+        XCTAssertEqual(tv.choices(.homeRow(.nextUp)).map(\.enabled), [true, false, true])
+        XCTAssertEqual(tv.choices(.homeRow(.onNow)).map(\.checked), [false, false, false])
+        XCTAssertEqual(tv.choices(.homeRow(.recentlyAdded)).map(\.enabled), [true, true, false])
     }
 
     func testAHomeActionChangesTheRows() {
@@ -111,11 +112,11 @@ final class SettingsLevelsTests: XCTestCase {
     // MARK: Moving between the levels
 
     func testRightOnASectionMovesInToItsFirstRowAndBackReturnsToTheSection() {
-        let s = settings()
+        let tv = settings()
         var levels = SettingsLevels()
         levels.focused(.section(.playback))
-        XCTAssertEqual(levels.right(s), .rows(.playback))
-        XCTAssertEqual(levels.enter(s), .moved)
+        XCTAssertEqual(levels.right(tv), .rows(.playback))
+        XCTAssertEqual(levels.enter(tv), .moved)
         XCTAssertEqual(levels.level, .rows)
         XCTAssertEqual(levels.focus, .row(.autoplay))
         XCTAssertEqual(levels.left, .rows(.playback))
@@ -127,30 +128,30 @@ final class SettingsLevelsTests: XCTestCase {
     }
 
     func testCreditsWhatsNewAndTroubleshootingOpenAViewOfTheirOwnWithNoPreview() {
-        let s = settings()
+        let tv = settings()
         for section in [PreferencesSection.credits, .troubleshooting, .whatsNew] {
             var levels = SettingsLevels()
             levels.focused(.section(section))
-            XCTAssertNil(levels.right(s), "\(section)")
-            XCTAssertEqual(levels.enter(s), .opens(section))
+            XCTAssertNil(levels.right(tv), "\(section)")
+            XCTAssertEqual(levels.enter(tv), .opens(section))
             XCTAssertEqual(levels.level, .sections)
-            XCTAssertEqual(levels.move(.right, s), .opens(section))
+            XCTAssertEqual(levels.move(.right, tv), .opens(section))
         }
     }
 
     func testTheRightPanelPreviewsTheFocusedSectionThenTheFocusedRowsChoices() {
-        let s = settings()
+        let tv = settings()
         var levels = SettingsLevels()
-        XCTAssertEqual(levels.right(s), .rows(.browsing))
+        XCTAssertEqual(levels.right(tv), .rows(.browsing))
         XCTAssertFalse(levels.rightActive)
         levels.focused(.section(.playback))
-        _ = levels.enter(s)
-        XCTAssertNil(levels.right(s), "Autoplay is a box")
+        _ = levels.enter(tv)
+        XCTAssertNil(levels.right(tv), "Autoplay is a box")
         levels.focused(.row(.skipForward))
-        XCTAssertEqual(levels.right(s), .choices(.skipForward))
+        XCTAssertEqual(levels.right(tv), .choices(.skipForward))
         XCTAssertFalse(levels.rightActive)
-        XCTAssertEqual(levels.enter(s), .moved)
-        XCTAssertEqual(levels.right(s), .choices(.skipForward))
+        XCTAssertEqual(levels.enter(tv), .moved)
+        XCTAssertEqual(levels.right(tv), .choices(.skipForward))
         XCTAssertTrue(levels.rightActive)
         XCTAssertEqual(levels.left, .rows(.playback))
     }
@@ -163,84 +164,84 @@ final class SettingsLevelsTests: XCTestCase {
     }
 
     func testABoxRowStaysAndAChoiceOpensOnTheCheckedOneAndBackReturnsToTheRow() {
-        let s = settings()
+        let tv = settings()
         var levels = SettingsLevels()
         levels.focused(.section(.playback))
-        _ = levels.enter(s)
-        XCTAssertEqual(levels.enter(s), .stayed)
-        XCTAssertEqual(levels.move(.right, s), .stayed)
+        _ = levels.enter(tv)
+        XCTAssertEqual(levels.enter(tv), .stayed)
+        XCTAssertEqual(levels.move(.right, tv), .stayed)
         XCTAssertEqual(levels.level, .rows)
         levels.focused(.row(.skipForward))
-        XCTAssertEqual(levels.move(.right, s), .moved)
+        XCTAssertEqual(levels.move(.right, tv), .moved)
         XCTAssertEqual(levels.focus, .choice(2))
         levels.focused(.choice(0))
         XCTAssertEqual(levels.focus, .choice(0))
-        XCTAssertEqual(levels.enter(s), .stayed, "nothing deeper")
-        XCTAssertEqual(levels.move(.left, s), .moved)
+        XCTAssertEqual(levels.enter(tv), .stayed, "nothing deeper")
+        XCTAssertEqual(levels.move(.left, tv), .moved)
         XCTAssertEqual(levels.level, .rows)
         XCTAssertEqual(levels.focus, .row(.skipForward))
-        XCTAssertEqual(levels.move(.left, s), .moved)
+        XCTAssertEqual(levels.move(.left, tv), .moved)
         XCTAssertEqual(levels.focus, .section(.playback))
-        XCTAssertEqual(levels.move(.left, s), .stayed, "Left at the sections goes nowhere")
+        XCTAssertEqual(levels.move(.left, tv), .stayed, "Left at the sections goes nowhere")
         XCTAssertEqual(levels.level, .sections)
     }
 
     func testAListWithNothingCheckedOpensOnItsFirstEnabledChoice() {
-        let s = settings()
+        let tv = settings()
         var levels = SettingsLevels()
-        _ = levels.enter(s)
+        _ = levels.enter(tv)
         levels.focused(.row(.homeRow(.nextUp)))
-        _ = levels.enter(s)
+        _ = levels.enter(tv)
         XCTAssertEqual(levels.focus, .choice(0))
     }
 
     func testTheBreadcrumbNamesTheWayIn() {
-        let s = settings()
+        let tv = settings()
         var levels = SettingsLevels()
-        XCTAssertEqual(levels.crumbs(s), ["Settings"])
+        XCTAssertEqual(levels.crumbs(tv), ["Settings"])
         levels.focused(.section(.playback))
-        _ = levels.enter(s)
-        XCTAssertEqual(levels.crumbs(s), ["Settings", "Playback"])
+        _ = levels.enter(tv)
+        XCTAssertEqual(levels.crumbs(tv), ["Settings", "Playback"])
         levels.focused(.row(.skipForward))
-        _ = levels.enter(s)
-        XCTAssertEqual(levels.crumbs(s), ["Settings", "Playback", "Skip forward"])
+        _ = levels.enter(tv)
+        XCTAssertEqual(levels.crumbs(tv), ["Settings", "Playback", "Skip forward"])
     }
 
     func testARowThatGoesAwayLeavesFocusOnTheSectionsLastAndAMoveFollowsItsRow() {
-        var s = settings(remember: true)
+        var tv = settings(remember: true)
         var levels = SettingsLevels()
         levels.focused(.section(.device))
-        _ = levels.enter(s)
+        _ = levels.enter(tv)
         levels.focused(.row(.skipPin))
-        s.remember.remember = false
-        levels.refresh(s)
+        tv.remember.remember = false
+        levels.refresh(tv)
         XCTAssertEqual(levels.focus, .row(.rememberProfile))
 
-        s = settings()
+        tv = settings()
         levels = SettingsLevels()
-        _ = levels.enter(s)
+        _ = levels.enter(tv)
         levels.focused(.row(.homeRow(.onNow)))
-        _ = levels.enter(s)
+        _ = levels.enter(tv)
         levels.focused(.choice(1))
-        HomeRowAction.moveUp.apply(to: &s.homeRows, at: 1)
-        levels.refresh(s)
+        HomeRowAction.moveUp.apply(to: &tv.homeRows, at: 1)
+        levels.refresh(tv)
         XCTAssertEqual(levels.focus, .choice(0), "Move up is off at the top, so focus goes to the first enabled")
-        XCTAssertEqual(levels.crumbs(s), ["Settings", "Browsing", "On now"])
+        XCTAssertEqual(levels.crumbs(tv), ["Settings", "Browsing", "On now"])
     }
 
     func testAChoiceListThatEmptiesMovesOutToItsRow() {
         var on = adult
         on.useGravatar = false
-        var s = settings(avatar: AvatarSettings(profile: on, serverGravatar: true))
+        var tv = settings(avatar: AvatarSettings(profile: on, serverGravatar: true))
         var levels = SettingsLevels()
         levels.focused(.section(.account))
-        _ = levels.enter(s)
+        _ = levels.enter(tv)
         XCTAssertEqual(levels.focus, .row(.useGravatar))
         levels.focused(.row(.monogramColor))
-        _ = levels.enter(s)
+        _ = levels.enter(tv)
         on.useGravatar = true
-        s.avatar = AvatarSettings(profile: on, serverGravatar: true)
-        levels.refresh(s)
+        tv.avatar = AvatarSettings(profile: on, serverGravatar: true)
+        levels.refresh(tv)
         XCTAssertEqual(levels.level, .rows)
         XCTAssertEqual(levels.focus, .row(.useGravatar))
     }
@@ -248,12 +249,12 @@ final class SettingsLevelsTests: XCTestCase {
     // MARK: The color grid
 
     private func grid(at index: Int, color: String? = nil) -> (SettingsLevels, TVSettings) {
-        let s = settings(color: color ?? ProfilePalette.colors[index])
+        let tv = settings(color: color ?? ProfilePalette.colors[index])
         var levels = SettingsLevels()
         levels.focused(.section(.account))
-        _ = levels.enter(s)
-        _ = levels.enter(s)
-        return (levels, s)
+        _ = levels.enter(tv)
+        _ = levels.enter(tv)
+        return (levels, tv)
     }
 
     func testTheGridOpensOnTheCurrentColor() {
@@ -264,14 +265,23 @@ final class SettingsLevelsTests: XCTestCase {
     }
 
     func testTheGridMovesInTwoDimensionsAndStopsAtItsEdges() {
-        let cases: [(from: Int, SettingsLevels.Direction, to: Int)] = [
-            (0, .right, 1), (1, .left, 0), (3, .right, 3), (7, .right, 7), (1, .down, 5), (5, .up, 1),
-            (2, .up, 2), (6, .down, 6), (5, .left, 4),
+        struct Move {
+            let from: Int
+            let direction: SettingsLevels.Direction
+            let to: Int
+            init(_ from: Int, _ direction: SettingsLevels.Direction, _ to: Int) {
+                (self.from, self.direction, self.to) = (from, direction, to)
+            }
+        }
+        let cases: [Move] = [
+            Move(0, .right, 1), Move(1, .left, 0), Move(3, .right, 3), Move(7, .right, 7), Move(1, .down, 5),
+            Move(5, .up, 1), Move(2, .up, 2), Move(6, .down, 6), Move(5, .left, 4),
         ]
-        for (from, direction, to) in cases {
-            let (start, s) = grid(at: from)
+        for move in cases {
+            let (from, direction, to) = (move.from, move.direction, move.to)
+            let (start, tv) = grid(at: from)
             var levels = start
-            XCTAssertEqual(levels.move(direction, s), .stayed, "\(from) \(direction)")
+            XCTAssertEqual(levels.move(direction, tv), .stayed, "\(from) \(direction)")
             XCTAssertEqual(levels.choice, to, "\(from) \(direction)")
             XCTAssertEqual(levels.level, .choices)
         }
@@ -279,9 +289,9 @@ final class SettingsLevelsTests: XCTestCase {
 
     func testLeftFromTheFirstColumnMovesOutToTheRow() {
         for from in [0, 4] {
-            let (start, s) = grid(at: from)
+            let (start, tv) = grid(at: from)
             var levels = start
-            XCTAssertEqual(levels.move(.left, s), .moved)
+            XCTAssertEqual(levels.move(.left, tv), .moved)
             XCTAssertEqual(levels.level, .rows)
             XCTAssertEqual(levels.focus, .row(.monogramColor))
         }
@@ -296,9 +306,9 @@ final class SettingsLevelsTests: XCTestCase {
     }
 
     func testAListLeavesUpAndDownToTheFocusEngine() {
-        let s = settings()
+        let tv = settings()
         var levels = SettingsLevels()
-        XCTAssertEqual(levels.move(.down, s), .stayed)
+        XCTAssertEqual(levels.move(.down, tv), .stayed)
         XCTAssertEqual(levels.focus, .section(.browsing))
     }
 }

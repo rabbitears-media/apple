@@ -2,12 +2,14 @@ import RabbitEarsAPI
 
 /// A row of a section of Settings on Apple TV.
 public enum TVSetting: Hashable, Sendable {
-    case hideKidsContent, homeRow(HomeRowSetting.KindPayload)
+    case hideKidsContent
+    case homeRow(HomeRowSetting.KindPayload)
     case autoplay, skipForward, skipBack, audioLanguage, subtitleLanguage
     case useGravatar, monogramColor
     case rememberProfile, skipPin
     /// Household's rows, which only list.
-    case householdName, member(UID)
+    case householdName
+    case member(UID)
 
     /// Its choices are discs in rows of `SettingsLevels.columns`, not a list.
     public var isGrid: Bool { self == .monogramColor }
@@ -97,15 +99,7 @@ public struct TVSettings: Equatable, Sendable {
         case .skipBack: return skips(skipBack)
         case .audioLanguage: return languages(audioLanguage, audioLanguages)
         case .subtitleLanguage: return languages(subtitleLanguage, subtitleLanguages)
-        case .homeRow(let kind):
-            guard let index = homeRows.firstIndex(where: { $0.kind == kind }) else { return [] }
-            return [
-                TVChoice(value: .home(.show), label: HomeRowAction.show.label, checked: homeRows[index].enabled),
-                TVChoice(value: .home(.moveUp), label: HomeRowAction.moveUp.label, checked: false, enabled: index > 0),
-                TVChoice(
-                    value: .home(.moveDown), label: HomeRowAction.moveDown.label, checked: false,
-                    enabled: index < homeRows.count - 1),
-            ]
+        case .homeRow(let kind): return homeActions(kind)
         case .monogramColor:
             return ProfilePalette.colors.enumerated().map { index, hex in
                 TVChoice(value: .color(hex), label: "Color \(index + 1)", checked: color?.uppercased() == hex)
@@ -116,20 +110,29 @@ public struct TVSettings: Equatable, Sendable {
 
     public func label(_ setting: TVSetting) -> String {
         switch setting {
-        case .hideKidsContent: "Hide kids\u{2019} content"
         case .homeRow(let kind): kind.label
-        case .autoplay: "Autoplay"
-        case .skipForward: "Skip forward"
-        case .skipBack: "Skip back"
-        case .audioLanguage: "Audio language"
-        case .subtitleLanguage: "Subtitle language"
-        case .useGravatar: "Use Gravatar"
-        case .monogramColor: "Monogram color"
-        case .rememberProfile: "Remember profile"
-        case .skipPin: "Skip PIN"
         case .householdName: household?.name ?? ""
         case .member(let id): household.flatMap { ($0.adults + $0.kids).first { $0.id == id }?.name } ?? ""
+        default: Self.titles[setting] ?? ""
         }
+    }
+
+    private static let titles: [TVSetting: String] = [
+        .hideKidsContent: "Hide kids\u{2019} content", .autoplay: "Autoplay", .skipForward: "Skip forward",
+        .skipBack: "Skip back", .audioLanguage: "Audio language", .subtitleLanguage: "Subtitle language",
+        .useGravatar: "Use Gravatar", .monogramColor: "Monogram color", .rememberProfile: "Remember profile",
+        .skipPin: "Skip PIN",
+    ]
+
+    private func homeActions(_ kind: HomeRowSetting.KindPayload) -> [TVChoice] {
+        guard let index = homeRows.firstIndex(where: { $0.kind == kind }) else { return [] }
+        return [
+            TVChoice(value: .home(.show), label: HomeRowAction.show.label, checked: homeRows[index].enabled),
+            TVChoice(value: .home(.moveUp), label: HomeRowAction.moveUp.label, checked: false, enabled: index > 0),
+            TVChoice(
+                value: .home(.moveDown), label: HomeRowAction.moveDown.label, checked: false,
+                enabled: index < homeRows.count - 1),
+        ]
     }
 
     private func skips(_ current: SkipSeconds) -> [TVChoice] {
@@ -151,8 +154,17 @@ public struct TVSettings: Equatable, Sendable {
 public struct SettingsLevels: Equatable, Sendable {
     public enum Level: Int, Sendable { case sections, rows, choices }
     /// What has the remote's focus; `grid` is the color grid, one control whose disc is `choice`.
-    public enum Focus: Hashable, Sendable { case section(PreferencesSection), row(TVSetting), choice(Int), grid }
-    public enum Panel: Equatable, Sendable { case sections, rows(PreferencesSection), choices(TVSetting) }
+    public enum Focus: Hashable, Sendable {
+        case section(PreferencesSection)
+        case row(TVSetting)
+        case choice(Int)
+        case grid
+    }
+    public enum Panel: Equatable, Sendable {
+        case sections
+        case rows(PreferencesSection)
+        case choices(TVSetting)
+    }
     public enum Entry: Equatable, Sendable {
         case moved
         /// A section shown by a view of its own, which the caller opens.
