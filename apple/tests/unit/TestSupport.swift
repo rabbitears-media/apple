@@ -81,6 +81,8 @@ final class RoutingTransport: ClientTransport, @unchecked Sendable {
     /// Awaited before each answer, for an address that never replies.
     var hold: (@Sendable (Sent) async throws -> Void)?
     var failure: (any Error)?
+    /// Consulted before the usual Content-Type, as for a proxy's page in the server's place.
+    var contentType: ((Sent) -> String?)?
     /// Added to every answer.
     var headers = HTTPFields()
     /// Requests arrive off the main actor and may overlap, so the record is locked.
@@ -133,7 +135,8 @@ final class RoutingTransport: ClientTransport, @unchecked Sendable {
         try Task.checkCancellation()
         var response = HTTPResponse(status: status)
         response.headerFields = headers
-        response.headerFields[.contentType] = path.contains("/artwork/") ? "image/jpeg" : "application/json"
+        response.headerFields[.contentType] =
+            contentType?(record) ?? (path.contains("/artwork/") ? "image/jpeg" : "application/json")
         return (response, reply.isEmpty ? nil : HTTPBody(reply))
     }
 }

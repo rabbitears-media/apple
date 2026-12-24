@@ -49,7 +49,9 @@ struct LocalAnswer: Sendable {
 
 /// Plays a title kept on the device from its file when the profile prefers
 /// local copies or the server cannot be reached; while it cannot, answers
-/// kept artwork and a lock.
+/// kept artwork and a lock. It sits above `RouteMiddleware`, which turns
+/// an answer that is not the server's into no answer, and which alone
+/// tells the store the server is reached.
 public struct OfflineMiddleware: ClientMiddleware {
     let store: DownloadStore
 
@@ -64,9 +66,7 @@ public struct OfflineMiddleware: ClientMiddleware {
         let call = LocalCall(operation: operationID, path: request.path ?? "", body: data)
         if let answer = await store.answerFirst(call) { return Self.response(answer) }
         do {
-            let answer = try await next(request, data.map { HTTPBody($0) }, baseURL)
-            await store.reached()
-            return answer
+            return try await next(request, data.map { HTTPBody($0) }, baseURL)
         } catch {
             guard Self.unreachable(error) else { throw error }
             if let answer = await store.answerOffline(call) { return Self.response(answer) }

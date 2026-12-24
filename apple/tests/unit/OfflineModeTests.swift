@@ -1,4 +1,5 @@
 import Foundation
+import HTTPTypes
 import RabbitEarsAPI
 import XCTest
 
@@ -21,6 +22,79 @@ final class OfflineModeTests: XCTestCase {
     private func goOffline() async {
         harness.goOffline()
         _ = try? await harness.client.getMe()
+    }
+
+    /// Signed in at the server's public address, with a title downloaded.
+    private func atPublicAddress() async throws {
+        harness = DownloadHarness(endpoint: ServerEndpoint(baseURL: URL(string: "https://media.example.com")!))
+        harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
+        try await harness.download(.title(20))
+    }
+
+    /// The session knows the server's id and key, and Bonjour finds `lan`.
+    private func keyed(lan: [FoundServer] = []) {
+        let network = FakeNetwork()
+        network.found = lan
+        harness.endpoint.route.adopt(pin: KeyFixture.pin, serverId: KeyFixture.serverId)
+        harness.endpoint.route.use(network: network.network, transport: harness.transport, changed: nil)
+        harness.objects["GET /health"] = KeyFixture.health(KeyFixture.serverId)
+    }
+
+    /// The public address answers every call itself, as a dead tunnel's proxy does.
+    private func proxyAtPublicAddress() {
+        let server = harness.transport.respond
+        let proxy = (HTTPResponse.Status(code: 530), "error code: 1033")
+        harness.transport.respond = { sent in
+            if sent.baseURL.host() == "media.example.com" { return proxy }
+            return server?(sent)
+        }
+        harness.transport.contentType = { $0.baseURL.host() == "media.example.com" ? "text/plain" : nil }
+    }
+
+    func testAProxyInTheServersPlaceWithNoServerOnTheLocalNetworkIsOffline() async throws {
+        try await atPublicAddress()
+        keyed()
+        proxyAtPublicAddress()
+        do {
+            _ = try await harness.client.getMe().ok
+            XCTFail("answered")
+        } catch {
+            XCTAssertTrue(OfflineMiddleware.unreachable(error))
+            XCTAssertEqual(AppError.from(error), .unreachable)
+        }
+        XCTAssertTrue(store.offline)
+        XCTAssertTrue(store.downloadedOnly)
+        XCTAssertEqual(ServerAction.allCases.filter { store.blocks($0, 30, profile: 1) }, ServerAction.allCases)
+        XCTAssertFalse(store.blocks(.play, 20, profile: 1), "a downloaded title still plays")
+    }
+
+    func testAProxyInTheServersPlaceWithTheServerOnTheLocalNetworkIsOnline() async throws {
+        try await atPublicAddress()
+        await goOffline()
+        XCTAssertTrue(store.offline)
+        harness.transport.failure = nil
+        keyed(lan: [KeyFixture.found("192.168.1.40", id: KeyFixture.serverId)])
+        harness.objects["GET /me"] = Fixtures.me
+        proxyAtPublicAddress()
+        _ = try await harness.client.getMe().ok
+        XCTAssertEqual(harness.transport.sent.last?.baseURL.absoluteString, "https://192.168.1.40:8477/api/v2")
+        XCTAssertFalse(store.offline)
+        XCTAssertFalse(store.downloadedOnly)
+    }
+
+    func testAnErrorHealthProvesIsTheServersAndLeavesItOnline() async throws {
+        try await atPublicAddress()
+        await goOffline()
+        harness.transport.failure = nil
+        keyed()
+        harness.transport.routes["GET /me"] = (.internalServerError, Fixtures.error("internal"))
+        do {
+            _ = try await harness.client.getMe().ok
+            XCTFail("answered")
+        } catch {
+            XCTAssertEqual(APIError.from(error)?.status, 500)
+        }
+        XCTAssertFalse(store.offline)
     }
 
     func testGoingOfflineSwitchesTheFilterOnOnceAndTheServersReturnOff() async {

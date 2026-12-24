@@ -158,15 +158,17 @@ extension ServerEndpoint {
     /// A generated API client for this server, signed in as the device when
     /// `token` is given. Error responses throw `APIError`, a device_locked
     /// one after `locked` has run. With `offline`, what is downloaded plays
-    /// from the device and answers while the server cannot be reached. Tests
-    /// pass their own transport.
+    /// from the device and answers while the server cannot be reached, and
+    /// each answer the route finds is the server's tells it the server is
+    /// reached. Tests pass their own transport.
     public func client(
         token: String?, transport: (any ClientTransport)? = nil, offline: DownloadStore? = nil,
         locked: (@MainActor @Sendable () -> Void)? = nil
     ) -> Client {
+        let reached: (@Sendable () async -> Void)? = offline.map { store in { @Sendable in await store.reached() } }
         let middlewares: [any ClientMiddleware] =
             (offline.map { [OfflineMiddleware(store: $0)] } ?? []) + [
-                RouteMiddleware(route: route), ErrorMiddleware(locked: locked),
+                RouteMiddleware(route: route, reached: reached), ErrorMiddleware(locked: locked),
             ] + (token.map { [bearer($0)] } ?? [])
         return Client.connect(
             to: baseURL, token: nil, transport: transport ?? Client.sharedTransport, middlewares: middlewares)

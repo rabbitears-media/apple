@@ -1,6 +1,5 @@
 import Foundation
 import HTTPTypes
-import Network
 import OpenAPIRuntime
 import RabbitEarsAPI
 import Synchronization
@@ -78,6 +77,11 @@ public final class ServerRoute: Sendable {
         var rediscovering: Task<URL?, Never>?
         var failedAt: ContinuousClock.Instant?
         var rechecking = false
+        /// Set once a session gives the route what it rediscovers with; sign-in and address checks never are.
+        var prepared = false
+        /// By base: whether its Health last answered the server's id, and when.
+        var verdicts: [URL: (proved: Bool, at: ContinuousClock.Instant)] = [:]
+        var proving: [URL: Task<Bool, Never>] = [:]
     }
 
     /// The address signed in at.
@@ -123,31 +127,48 @@ public final class ServerRoute: Sendable {
             $0.network = network
             $0.transport = transport
             $0.changed = changed
+            $0.prepared = true
         }
     }
 
-    /// Whether `error`, from a call sent at `base`, says the server is not
-    /// there: nothing answered, or the address presented another key than
-    /// the pin. An answer from the server, whatever its status, does not.
-    func lost(_ error: any Error, at base: URL, refusedBefore: Int) -> Bool {
-        if APIError.from(error) != nil || error is CancellationError { return false }
-        if trust.refusals(at: base) > refusedBefore { return true }
-        guard let code = ((error as? ClientError)?.underlyingError as? URLError ?? error as? URLError)?.code else {
-            return false
+    /// Whether `base` is this server: its Health answers the server's id.
+    /// A verdict stands for `rest`, and a check under way is joined. Nil,
+    /// unasked, before a session knows the server's id and key.
+    func proves(at base: URL) async -> Bool? {
+        enum Next {
+            case known(Bool?)
+            case ask(Task<Bool, Never>)
         }
-        if Self.unreachable.contains(code) { return true }
-        // At a pinned address, a handshake that fails is another machine's.
-        return base.scheme == "https" && trust.pin(at: base) != nil && Self.handshake.contains(code)
+        let next: Next = state.withLock { state in
+            guard state.prepared, let id = state.serverId, state.pin != nil else { return .known(nil) }
+            if let verdict = state.verdicts[base], ContinuousClock.now - verdict.at < Self.rest {
+                return .known(verdict.proved)
+            }
+            if let running = state.proving[base] { return .ask(running) }
+            let transport = state.transport
+            let check = Task { await Self.answers(id, at: base, transport: transport) }
+            state.proving[base] = check
+            return .ask(check)
+        }
+        switch next {
+        case .known(let proved): return proved
+        case .ask(let check):
+            let proved = await check.value
+            state.withLock { state in
+                guard state.proving[base] == check else { return }
+                state.proving[base] = nil
+                state.verdicts[base] = (proved, .now)
+            }
+            return proved
+        }
     }
 
-    private static let unreachable: Set<URLError.Code> = [
-        .cannotConnectToHost, .timedOut, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet,
-        .networkConnectionLost,
-    ]
-    private static let handshake: Set<URLError.Code> = [
-        .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
-        .serverCertificateHasBadDate, .serverCertificateNotYetValid,
-    ]
+    /// Whether Health at `base`, asked with no token past every middleware, answers `id`.
+    private static func answers(_ id: UID, at base: URL, transport: (any ClientTransport)?) async -> Bool {
+        let client = Client.connect(to: base, token: nil, transport: transport)
+        let health = try? await within(patience) { try await client.getHealth().ok.body.json }
+        return health?.serverId == id
+    }
 
     /// Looks for the server by its id on the local network, and moves to
     /// the first address that proves it. Joins a search under way; after
@@ -194,9 +215,7 @@ public final class ServerRoute: Sendable {
             let plain = candidate.endpoint.baseURL
             let secure = https(plain)
             trust.pin(pin, at: secure)
-            let client = Client.connect(to: secure, token: nil, transport: transport)
-            let health = try? await within(patience) { try await client.getHealth().ok.body.json }
-            if health?.serverId == id { return plain }
+            if await answers(id, at: secure, transport: transport) { return plain }
         }
         return nil
     }
@@ -212,11 +231,11 @@ public final class ServerRoute: Sendable {
         }
         guard let (id, transport) = asking else { return }
         let target = state.withLock { $0.hint ?? address }
-        let client = Client.connect(to: target, token: nil, transport: transport)
-        let health = try? await Self.within(Self.patience) { try await client.getHealth().ok.body.json }
+        let proved = await Self.answers(id, at: target, transport: transport)
         let changed: (@Sendable (Change) -> Void)?? = state.withLock { state in
             state.rechecking = false
-            guard health?.serverId == id, state.local != nil else { return nil }
+            state.verdicts[target] = (proved, .now)
+            guard proved, state.local != nil else { return nil }
             state.local = nil
             return .some(state.changed)
         }
@@ -257,13 +276,18 @@ public final class ServerRoute: Sendable {
     }
 }
 
-/// Sends each call to the route's base, beneath the offline layer: when
-/// the server is lost there, a rediscovery that finds it sends the call
-/// again at its new address, so only one that finds nothing is seen as
-/// the server not answering. A POST that timed out or lost its connection
-/// is sent again only to a server that moved.
+/// Sends each call to the route's base, beneath the offline layer, and
+/// decides whether what came back is the server's: an answer the caller
+/// can use is; anything else, short of the caller giving up, is only once
+/// Health at that base answers the server's id. One that is not means the
+/// server is lost there: a rediscovery that finds it sends the call again
+/// at its address, and one that finds nothing fails the call as the
+/// server not answering. A POST that timed out or lost its connection is
+/// sent again only to a server that moved. `reached` runs for each answer
+/// that is the server's.
 struct RouteMiddleware: ClientMiddleware {
     let route: ServerRoute
+    var reached: (@Sendable () async -> Void)?
 
     func intercept(
         _ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String,
@@ -276,18 +300,82 @@ struct RouteMiddleware: ClientMiddleware {
         }
         let base = route.apiBase
         let refused = route.trust.refusals(at: base)
+        let failure: any Error
         do {
-            return try await next(request, body, Self.rebase(baseURL, onto: base))
+            let answer = try await next(request, body, Self.rebase(baseURL, onto: base))
+            if await stands(answer.0, to: request, at: base) { return answer }
+            failure = URLError(.cannotConnectToHost)
         } catch {
-            guard route.lost(error, at: base, refusedBefore: refused) else { throw error }
-            guard await route.rediscover() else {
-                // A refused key cancels the handshake, which would read as the caller giving up.
-                throw route.trust.refusals(at: base) > refused ? URLError(.serverCertificateUntrusted) : error
-            }
-            // Found where it was, the server may have the first one still in hand.
-            if request.method == .post, route.apiBase == base, Self.mayHaveArrived(error) { throw error }
-            return try await next(request, body, Self.rebase(baseURL, onto: route.apiBase))
+            if let standing = await standing(error, at: base, refusedBefore: refused) { throw standing }
+            failure = error
         }
+        guard await route.rediscover() else {
+            // Not the server's answer: it reads as no answer, as offline does.
+            let unanswered: any Error = APIError.from(failure) == nil ? failure : URLError(.cannotConnectToHost)
+            throw Self.untrusted(at: base, refusedBefore: refused, route) ?? unanswered
+        }
+        // Found where it was, the server may have the first one still in hand.
+        if request.method == .post, route.apiBase == base, Self.mayHaveArrived(failure) { throw failure }
+        do {
+            let answer = try await next(request, body, Self.rebase(baseURL, onto: route.apiBase))
+            await reached?()
+            return answer
+        } catch {
+            if APIError.from(error) != nil { await reached?() }
+            throw error
+        }
+    }
+
+    /// Whether an answer is the server's: one the caller can use, or one
+    /// from an address Health proves. `reached` runs for each that is.
+    private func stands(_ response: HTTPResponse, to request: HTTPRequest, at base: URL) async -> Bool {
+        if Self.usable(response, to: request) {
+            await reached?()
+            return true
+        }
+        if Self.cancelled(nil) { return true }
+        // Before the server's id and key are known, every answer stands as it came.
+        guard await route.proves(at: base) != false else { return false }
+        await reached?()
+        return true
+    }
+
+    /// The error a call fails with when it stands; nil when it is not the
+    /// server's, which is lost at `base`. `reached` runs for a server's error answer.
+    private func standing(_ error: any Error, at base: URL, refusedBefore: Int) async -> (any Error)? {
+        if Self.cancelled(error) { return error }
+        let proved = await route.proves(at: base)
+        if proved == true, APIError.from(error) != nil { await reached?() }
+        guard proved != false else { return nil }
+        return Self.untrusted(at: base, refusedBefore: refusedBefore, route) ?? error
+    }
+
+    /// A refused key cancels the handshake, which would read as the caller giving up.
+    private static func untrusted(at base: URL, refusedBefore: Int, _ route: ServerRoute) -> URLError? {
+        route.trust.refusals(at: base) > refusedBefore ? URLError(.serverCertificateUntrusted) : nil
+    }
+
+    /// The caller gave up. A refused pin surfaces as `URLError.cancelled`, which is not this.
+    private static func cancelled(_ error: (any Error)?) -> Bool {
+        Task.isCancelled || error is CancellationError || (error as? ClientError)?.underlyingError is CancellationError
+    }
+
+    /// A 2xx whose Content-Type, when it names one, is one the request's
+    /// Accept, when it has one, takes; a proxy's or captive portal's page is not.
+    static func usable(_ response: HTTPResponse, to request: HTTPRequest) -> Bool {
+        guard response.status.kind == .successful else { return false }
+        guard let type = response.headerFields[.contentType].map({ mediaType($0) }),
+            let accept = request.headerFields[.accept]
+        else { return true }
+        return accept.split(separator: ",").map { mediaType($0) }.contains { range in
+            range == "*/*" || range == type || (range.hasSuffix("/*") && type.hasPrefix(range.dropLast()))
+        }
+    }
+
+    /// The type/subtype of a media type or range, without its parameters.
+    private static func mediaType(_ value: some StringProtocol) -> String {
+        (value.split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+            .trimmingCharacters(in: .whitespaces).lowercased()
     }
 
     private static func mayHaveArrived(_ error: any Error) -> Bool {
@@ -302,56 +390,5 @@ struct RouteMiddleware: ClientMiddleware {
         parts.host = base.host(percentEncoded: false)
         parts.port = base.port
         return parts.url ?? url
-    }
-}
-
-/// A TLS handshake alone, which accepts whatever key it is shown and reports its pin.
-enum TLSProbe {
-    private final class Box: @unchecked Sendable {
-        let lock = NSLock()
-        var pin: String?
-        var continuation: CheckedContinuation<String, any Error>?
-
-        func finish(_ result: Result<String, any Error>) {
-            let continuation = lock.withLock {
-                defer { self.continuation = nil }
-                return self.continuation
-            }
-            continuation?.resume(with: result)
-        }
-    }
-
-    static func presentedKey(host: String, port: Int) async throws -> String {
-        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { throw URLError(.badURL) }
-        let queue = DispatchQueue(label: "\(AppIdentifier.base).tls-probe")
-        let box = Box()
-        let tls = NWProtocolTLS.Options()
-        sec_protocol_options_set_verify_block(
-            tls.securityProtocolOptions,
-            { _, trust, complete in
-                let pin = ServerTrust.spkiSha256(sec_trust_copy_ref(trust).takeRetainedValue())
-                box.lock.withLock { box.pin = pin }
-                complete(pin != nil)
-            }, queue)
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: NWParameters(tls: tls))
-        defer { connection.cancel() }
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                box.lock.withLock { box.continuation = continuation }
-                connection.stateUpdateHandler = { state in
-                    switch state {
-                    case .ready:
-                        let pin = box.lock.withLock { box.pin }
-                        box.finish(pin.map { .success($0) } ?? .failure(URLError(.secureConnectionFailed)))
-                    case .failed(let error), .waiting(let error): box.finish(.failure(error))
-                    case .cancelled: box.finish(.failure(CancellationError()))
-                    default: break
-                    }
-                }
-                connection.start(queue: queue)
-            }
-        } onCancel: {
-            connection.cancel()
-        }
     }
 }
