@@ -23,9 +23,9 @@ public struct WatchStep: Hashable, Sendable {
     /// A show, season, collection, channel or playlist of `total` titles the profile may see, `watched` of
     /// them watched; `started` when any has a resume position. One with nothing to watch is watched.
     public static func container(total: Int, watched: Int, started: Bool) -> WatchStep {
-        if watched >= total { return .watched }
-        if watched == 0 && !started { return .unwatched }
-        return Self.started(Int64(watched), of: Int64(total))
+        if total <= 0 || watched >= total { return .watched }
+        if watched <= 0 && !started { return .unwatched }
+        return Self.started(Int64(max(watched, 0)), of: Int64(total))
     }
 
     /// `part` of `whole` rounded up to the next 5 percent, held within 5 through 95 so a started title

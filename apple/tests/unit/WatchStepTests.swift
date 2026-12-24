@@ -90,6 +90,9 @@ final class WatchStepTests: XCTestCase {
         let cases: [ContainerCase] = [
             ContainerCase(0, 0, false, 100),
             ContainerCase(0, 0, true, 100),
+            ContainerCase(-1, 0, true, 100),
+            ContainerCase(-2, 4, true, 5),
+            ContainerCase(-2, 4, false, 0),
             ContainerCase(3, 3, false, 100),
             ContainerCase(3, 3, true, 100),
             ContainerCase(0, 3, false, 0),
