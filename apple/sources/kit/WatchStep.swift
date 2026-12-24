@@ -79,14 +79,15 @@ extension WatchStep {
 }
 
 extension Catalog {
-    /// A show or season by its episodes; any other item by its own watch state and runtime.
+    /// A show or season by its episodes; any other item by its own watch state and the runtime the server
+    /// steps it by.
     public func watchStep(_ id: Item.ID) -> WatchStep {
         guard let item = item(id) else { return .watched }
         if item.kind == .show || item.kind == .season {
             return watchStep(ofTitles: episodes(under: id).map(\.id))
         }
         return WatchStep.title(
-            watched: isWatched(id), positionMs: watch[id]?.positionMs ?? 0, durationMs: durationMs(id))
+            watched: isWatched(id), positionMs: watch[id]?.positionMs ?? 0, durationMs: stepDurationMs(id))
     }
 
     /// A container by the titles in it the profile may see, a title listed twice counted twice.

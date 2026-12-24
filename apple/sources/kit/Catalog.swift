@@ -37,10 +37,15 @@ public struct Catalog: Sendable {
     /// Each channel's videos and each video playlist's play-order rows the profile may see, which their
     /// watch steps count.
     private var titlesIn: [UID: [Item.ID]] = [:]
+    private var editions = TitleEditions()
 
-    public init(items: [Item] = [], watch: [WatchState] = [], members: [UID: [Item.ID]] = [:]) {
+    public init(
+        items: [Item] = [], watch: [WatchState] = [], members: [UID: [Item.ID]] = [:],
+        editions: TitleEditions = TitleEditions()
+    ) {
         for state in watch { self.watch[state.itemId] = state }
         titlesIn = members
+        self.editions = editions
         add(items)
     }
 
@@ -129,6 +134,12 @@ public struct Catalog: Sendable {
 
     public func durationMs(_ id: Item.ID) -> Int64? {
         items[id]?.metadata?.runtimeMinutes.map { Int64($0) * 60_000 }
+    }
+
+    /// What a title's watch step is a share of, as the server's edition.ResumeRuntimeOf: the runtime of the
+    /// edition its watch state names, else of its default edition; nil when unknown.
+    public func stepDurationMs(_ id: Item.ID) -> Int64? {
+        (watch[id]?.editionId ?? editions.defaults[id]).flatMap { editions.runtimes[$0] }
     }
 
     public func progress(_ id: Item.ID) -> Double? {
@@ -305,5 +316,16 @@ public enum EpisodeText {
             parts.append(catalog.caption(item))
         }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+/// The editions of the titles a catalog holds: each one's runtime as edition.RuntimeOf reads it (its own,
+/// else its largest file's), and each title's default edition.
+public struct TitleEditions: Sendable {
+    public var runtimes: [UID: Int64]
+    public var defaults: [Item.ID: UID]
+
+    public init(runtimes: [UID: Int64] = [:], defaults: [Item.ID: UID] = [:]) {
+        (self.runtimes, self.defaults) = (runtimes, defaults)
     }
 }

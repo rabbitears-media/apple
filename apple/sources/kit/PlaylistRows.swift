@@ -14,17 +14,6 @@ enum PlaylistRows {
     private static let seenRows =
         "FROM \(PlaylistRows.orderTable) r WHERE r.playlist_id = p.id AND \(seen("r.item_id"))"
 
-    /// The edition item `id` plays when none is named: one with files, one with a file on disk first, then
-    /// an untagged one, then by id.
-    private static func defaultEdition(_ id: String) -> String {
-        """
-        (SELECT de.id FROM edition de WHERE de.item_id = \(id)
-            AND EXISTS (SELECT 1 FROM edition_file def WHERE def.edition_id = de.id)
-            ORDER BY NOT EXISTS (SELECT 1 FROM edition_file dp JOIN media_file dpf ON dpf.id = dp.media_file_id
-                WHERE dp.edition_id = de.id AND dpf.missing_at IS NULL), de.tag IS NOT NULL, de.id LIMIT 1)
-        """
-    }
-
     /// Every playlist's play order to everyone, before any profile's visibility, as columns `playlist_id`,
     /// `seq` (from 0 in each playlist), `entry_id`, `item_id`, `edition_id` and `runtime_ms`: a movie,
     /// episode, song or video plays itself in its entry's edition, else its default; a channel its videos
@@ -34,41 +23,42 @@ enum PlaylistRows {
     static let orderTable = """
         (WITH x AS (
             SELECT e.id AS entry_id, e.rank AS pos, i.id AS item_id,
-                COALESCE(e.edition_id, \(defaultEdition("i.id"))) AS edition_id,
+                COALESCE(e.edition_id, \(ActionQueue.defaultEdition("i.id"))) AS edition_id,
                 0 AS k1, 0 AS k2, '' AS k3, 0 AS k4, 0 AS k5, 0 AS k6, 0 AS k7, '' AS k8
             FROM playlist_entry e CROSS JOIN item i ON i.id = e.item_id
             WHERE i.kind IN ('movie', 'episode', 'song', 'video')
             UNION ALL
-            SELECT e.id, e.rank, v.id, \(defaultEdition("v.id")), yv.published_at IS NULL, COALESCE(yv.published_at, 0),
-                '', v.added_at, 0, 0, 0, ''
+            SELECT e.id, e.rank, v.id, \(ActionQueue.defaultEdition("v.id")), yv.published_at IS NULL,
+                COALESCE(yv.published_at, 0), '', v.added_at, 0, 0, 0, ''
             FROM playlist_entry e CROSS JOIN item v ON v.parent_id = e.item_id AND v.kind = 'video'
                 LEFT JOIN item_metadata yv ON yv.item_id = v.id
             UNION ALL
-            SELECT e.id, e.rank, ep.id, \(defaultEdition("ep.id")), COALESCE(se.season_number, 0) = 0,
+            SELECT e.id, e.rank, ep.id, \(ActionQueue.defaultEdition("ep.id")), COALESCE(se.season_number, 0) = 0,
                 se.season_number, '', se.id, 0, 0, ep.episode_number, ''
             FROM playlist_entry e CROSS JOIN item se ON se.parent_id = e.item_id AND se.kind = 'season'
                 CROSS JOIN item ep ON ep.parent_id = se.id AND ep.kind = 'episode'
             UNION ALL
-            SELECT e.id, e.rank, ep.id, \(defaultEdition("ep.id")), 0, 0, '', 0, 0, 0, ep.episode_number, ''
+            SELECT e.id, e.rank, ep.id, \(ActionQueue.defaultEdition("ep.id")), 0, 0, '', 0, 0, 0,
+                ep.episode_number, ''
             FROM playlist_entry e CROSS JOIN item ep ON ep.parent_id = e.item_id AND ep.kind = 'episode'
             UNION ALL
-            SELECT e.id, e.rank, s.id, \(defaultEdition("s.id")), 0, 0, '', 0, COALESCE(s.disc_number, 1),
+            SELECT e.id, e.rank, s.id, \(ActionQueue.defaultEdition("s.id")), 0, 0, '', 0, COALESCE(s.disc_number, 1),
                 s.track_number IS NULL, s.track_number, COALESCE(s.sort_title, s.parsed_title)
             FROM playlist_entry e CROSS JOIN item s ON s.parent_id = e.item_id AND s.kind = 'song'
             UNION ALL
-            SELECT e.id, e.rank, s.id, \(defaultEdition("s.id")), al.parsed_year IS NULL, -al.parsed_year,
+            SELECT e.id, e.rank, s.id, \(ActionQueue.defaultEdition("s.id")), al.parsed_year IS NULL, -al.parsed_year,
                 COALESCE(al.sort_title, al.parsed_title), al.id, COALESCE(s.disc_number, 1), s.track_number IS NULL,
                 s.track_number, COALESCE(s.sort_title, s.parsed_title)
             FROM playlist_entry e CROSS JOIN item al ON al.parent_id = e.item_id AND al.kind = 'album'
                 CROSS JOIN item s ON s.parent_id = al.id AND s.kind = 'song'
             UNION ALL
-            SELECT e.id, e.rank, s.id, \(defaultEdition("s.id")), al.parsed_year IS NULL, -al.parsed_year,
+            SELECT e.id, e.rank, s.id, \(ActionQueue.defaultEdition("s.id")), al.parsed_year IS NULL, -al.parsed_year,
                 COALESCE(al.sort_title, al.parsed_title), al.id, COALESCE(s.disc_number, 1), s.track_number IS NULL,
                 s.track_number, COALESCE(s.sort_title, s.parsed_title)
             FROM playlist_entry e CROSS JOIN item s ON s.artist_id = e.item_id AND +s.kind = 'song'
                 CROSS JOIN item al ON al.id = s.parent_id AND al.parent_id != e.item_id
             UNION ALL
-            SELECT e.id, e.rank, item.id, \(defaultEdition("item.id")), 0, 0,
+            SELECT e.id, e.rank, item.id, \(ActionQueue.defaultEdition("item.id")), 0, 0,
                 COALESCE((SELECT md.release_date FROM shown_metadata md WHERE md.item_id = item.id),
                     CAST(item.parsed_year AS TEXT), '~'), 0, 0, 0, 0, item.sort_title
             FROM playlist_entry e CROSS JOIN collection_movie cm ON cm.collection_id = e.collection_id
@@ -77,10 +67,7 @@ enum PlaylistRows {
             ROW_NUMBER() OVER (PARTITION BY pe.playlist_id ORDER BY x.pos, x.entry_id, x.k1, x.k2,
                 x.k3 COLLATE NOCASE, x.k4, x.k5, x.k6, x.k7, x.k8 COLLATE NOCASE, x.item_id) - 1 AS seq,
             x.entry_id, x.item_id, x.edition_id,
-            (SELECT COALESCE(re.runtime_ms, (SELECT f.duration_ms FROM edition_file rf
-                    JOIN media_file f ON f.id = rf.media_file_id
-                    WHERE rf.edition_id = re.id ORDER BY f.size_bytes DESC, f.id LIMIT 1))
-                FROM edition re WHERE re.id = x.edition_id) AS runtime_ms
+            \(ReplicaRows.runtime(ofEdition: "x.edition_id")) AS runtime_ms
         FROM x CROSS JOIN playlist_entry pe ON pe.id = x.entry_id
         WHERE x.edition_id IS NULL OR EXISTS (SELECT 1 FROM edition_file vf WHERE vf.edition_id = x.edition_id))
         """

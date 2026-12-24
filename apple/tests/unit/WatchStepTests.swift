@@ -5,13 +5,18 @@ import XCTest
 @testable import RabbitEarsKit
 
 final class WatchStepTests: XCTestCase {
-    private func catalog(_ items: [String], watch: [String] = [], members: [UID: [UID]] = [:]) -> Catalog {
+    private func catalog(
+        _ items: [String], watch: [String] = [], members: [UID: [UID]] = [:], editions: TitleEditions = .init()
+    ) -> Catalog {
         Catalog(
             items: items.map { Fixtures.decode($0, as: Item.self) },
-            watch: watch.map { Fixtures.decode($0, as: Components.Schemas.WatchState.self) }, members: members)
+            watch: watch.map { Fixtures.decode($0, as: Components.Schemas.WatchState.self) }, members: members,
+            editions: editions)
     }
 
-    /// Show 10 over seasons 11 and 12; episodes 101, 102 in 11 and 201 in 12; movie 20 of 100 minutes.
+    /// Show 10 over seasons 11 and 12; episodes 101, 102 in 11 and 201 in 12; movie 20, which TMDB says
+    /// runs 100 minutes, its default edition 2001 of 50 and edition 2002 of 120; episodes 101 and 102
+    /// in editions of 50 minutes, 201 in none.
     private func sample(watch: [String] = [], members: [UID: [UID]] = [:]) -> Catalog {
         catalog(
             [
@@ -23,7 +28,10 @@ final class WatchStepTests: XCTestCase {
                 Fixtures.item(201, "episode", "C", parent: 12, season: 2, episode: 1),
                 Fixtures.item(20, "movie", "Movie", runtime: 100),
                 Fixtures.item(13, "season", "Empty", parent: 10, season: 3),
-            ], watch: watch, members: members)
+            ], watch: watch, members: members,
+            editions: TitleEditions(
+                runtimes: [2001: 3_000_000, 2002: 7_200_000, 1011: 3_000_000, 1021: 3_000_000],
+                defaults: [20: 2001, 101: 1011, 102: 1021]))
     }
 
     private func title(_ watched: Bool = false, _ position: Int64, of duration: Int64?) -> Int {
@@ -142,9 +150,17 @@ final class WatchStepTests: XCTestCase {
         XCTAssertEqual([WatchStep.unwatched, started, .watched].map(\.tinted), [true, true, false])
     }
 
-    func testATitleInTheCatalogStepsByItsRuntime() {
+    func testATitleStepsByItsEditionsRuntimeAsTheServerDoesNotByTMDBs() {
         XCTAssertEqual(sample().watchStep(20), .unwatched)
-        XCTAssertEqual(sample(watch: [Fixtures.watch(20, position: 2_580_000)]).watchStep(20).percent, 45)
+        XCTAssertEqual(
+            sample(watch: [Fixtures.watch(20, position: 1_500_000)]).watchStep(20).percent, 50,
+            "25 minutes of the default edition's 50, not of TMDB's 100")
+        XCTAssertEqual(
+            sample(watch: [Fixtures.watch(20, position: 1_500_000, edition: 2002)]).watchStep(20).percent, 25,
+            "of the 120 minutes of the edition the watch state names")
+        XCTAssertEqual(
+            sample(watch: [Fixtures.watch(20, position: 1_500_000, edition: 2003)]).watchStep(20).percent, 5,
+            "an edition the replica lacks has no runtime, and is not the default's")
         XCTAssertEqual(sample(watch: [Fixtures.watch(20, watched: true)]).watchStep(20), .watched)
         XCTAssertEqual(sample(watch: [Fixtures.watch(20, position: 5, watched: true)]).watchStep(20), .watched)
         XCTAssertEqual(sample(watch: [Fixtures.watch(201, position: 600_000)]).watchStep(201).percent, 5)

@@ -115,7 +115,7 @@ public final class CatalogModel {
         let browsed = "i.id IN (SELECT item_id FROM profile_item WHERE account_id = ?)"
         var catalog = Catalog(
             items: try ReplicaRows.items(db, browsed, [profile], for: profile), watch: try watch(profile, db),
-            members: try members(profile, db))
+            members: try members(profile, db), editions: try editions(db))
         catalog.hold(
             try ReplicaRows.items(
                 db,
@@ -138,6 +138,23 @@ public final class CatalogModel {
                 """ + (items == nil ? "" : " AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))"),
             arguments: [profile, profile] + (items.map { [ReplicaRows.json(Array($0))] } ?? [])
         ).map(ReplicaRows.watchState)
+    }
+
+    /// Every movie's and episode's editions: their runtimes, and which is each title's default.
+    nonisolated static func editions(_ db: Database) throws -> TitleEditions {
+        var editions = TitleEditions()
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT e.id, e.item_id, \(ReplicaRows.runtime(ofEdition: "e.id")) AS runtime_ms,
+                    e.id IS \(ActionQueue.defaultEdition("e.item_id")) AS is_default
+                FROM edition e JOIN item i ON i.id = e.item_id WHERE i.kind IN ('movie', 'episode')
+                """)
+        for row in rows {
+            if let runtime: Int64 = row["runtime_ms"] { editions.runtimes[row["id"]] = runtime }
+            if row["is_default"] { editions.defaults[row["item_id"]] = row["id"] }
+        }
+        return editions
     }
 
     /// Each channel's videos and each video playlist's play-order rows the

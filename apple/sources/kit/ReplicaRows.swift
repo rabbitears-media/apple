@@ -19,6 +19,17 @@ enum ReplicaRows {
             FROM (SELECT 1) LEFT JOIN server_info s ON s.id = 1)
         """
 
+    /// edition.RuntimeOf: the runtime of the edition whose id is `id`, else its largest file's; NULL when
+    /// neither is known.
+    static func runtime(ofEdition id: String) -> String {
+        """
+        (SELECT COALESCE(re.runtime_ms, (SELECT rf.duration_ms FROM edition_file ref
+                JOIN media_file rf ON rf.id = ref.media_file_id
+                WHERE ref.edition_id = re.id ORDER BY rf.size_bytes DESC, rf.id LIMIT 1))
+            FROM edition re WHERE re.id = \(id))
+        """
+    }
+
     /// Each credit the server shows, with the columns of `credit`: a table to read FROM under an alias.
     static let shownCredits = "(SELECT c.* FROM credit c JOIN shown_credit sc ON sc.credit_id = c.id)"
 
