@@ -5,6 +5,13 @@ import RabbitEarsAPI
 /// Replica rows as the generated types the views read, field for field as
 /// the server's responses carry them for the same rows.
 enum ReplicaRows {
+    /// Each file of each edition of an item, as columns `item_id`, `edition_id` and `media_file_id`: a
+    /// table to read FROM under an alias.
+    static let itemFile = """
+        (SELECT fe.item_id, fef.edition_id, fef.media_file_id FROM edition fe
+            JOIN edition_file fef ON fef.edition_id = fe.id)
+        """
+
     /// The `column` profile_art names for item `key` as the profile bound at `me` is shown it.
     static func art(_ column: String, _ key: String, _ me: String) -> String {
         "(SELECT \(column) FROM profile_art WHERE account_id = \(me) AND item_id = \(key))"
@@ -41,7 +48,7 @@ enum ReplicaRows {
             m.provider, m.provider_id, m.status, m.title, m.overview, m.release_date, m.runtime_minutes,
             m.content_rating, m.poster_path, m.backdrop_path, m.fetched_at, sh.id AS show_id,
             COALESCE(NULLIF(sm.title, ''), sh.parsed_title) AS show_title,
-            (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
+            (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM \(ReplicaRows.itemFile) ux
                 JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = i.id) AS unavailable
         FROM item i LEFT JOIN item_shown m ON m.item_id = i.id
             LEFT JOIN item sp ON sp.id = i.parent_id AND i.kind = 'episode'

@@ -94,7 +94,19 @@ final class PeopleVisibilityTests: XCTestCase {
         "filter.audience.rawValue": [YouTubeRows.Audience.browse.rawValue, YouTubeRows.Audience.open.rawValue],
         // ReplicaSearch's trigram tables, which hold no one.
         "table": ["fts_item", "fts_person"],
+        // The kit's derived tables, by the tables their own SQL reads.
+        "ReplicaRows.itemFile": reads(ReplicaRows.itemFile),
+        "MusicRows.artistTable": reads(MusicRows.artistTable),
+        "MusicRows.albumTable": reads(MusicRows.albumTable),
+        "MusicRows.songTable": reads(MusicRows.songTable),
+        "PlaylistRows.orderTable": reads(PlaylistRows.orderTable),
+        "OccasionsModel.memberTable": reads(OccasionsModel.memberTable),
     ]
+
+    /// Every table `sql` reads FROM or JOINs.
+    private static func reads(_ sql: String) -> [String] {
+        sql.matches(of: #/\b(?:FROM|JOIN)\s+(\w+)/#.ignoresCase()).map { String($0.output.1).lowercased() }
+    }
 
     func testEverySQLReadOfPeopleGoesThroughAccountVisible() throws {
         let literal = try Regex(#""""(?s:.*?)"""|"(?:[^"\\\n]|\\.)*""#)

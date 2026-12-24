@@ -111,7 +111,8 @@ public final class UpNextModel {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT r.item_id, r.edition_id, \(ReplicaRows.unavailable("r.item_id")) AS gone FROM playlist_row r
+                SELECT r.item_id, r.edition_id, \(ReplicaRows.unavailable("r.item_id")) AS gone
+                FROM \(PlaylistRows.orderTable) r
                 WHERE r.playlist_id = ? AND r.item_id \(ReplicaRows.seenBy) ORDER BY r.seq
                 """, arguments: [queue.playlistId, profile])
         let ids = rows.map { $0["item_id"] as UID }
@@ -138,7 +139,7 @@ public final class UpNextModel {
             sql: """
                 SELECT v.id, v.library_id, v.parent_id, c.parsed_title AS channel, v.parsed_title, v.added_at,
                     (SELECT ms.overview FROM item_shown ms WHERE ms.item_id = v.id) AS overview,
-                    (SELECT f.duration_ms FROM item_file x JOIN media_file f ON f.id = x.media_file_id
+                    (SELECT f.duration_ms FROM \(ReplicaRows.itemFile) x JOIN media_file f ON f.id = x.media_file_id
                         WHERE x.item_id = v.id ORDER BY f.id LIMIT 1) AS duration_ms
                 FROM item v JOIN item c ON c.id = v.parent_id WHERE v.id = ? AND v.kind = 'video'
                 """, arguments: [id])

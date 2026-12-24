@@ -31,7 +31,7 @@ enum DownloadRows {
             ids = try Row.fetchAll(
                 db,
                 sql: """
-                    SELECT r.item_id, r.edition_id FROM playlist_row r
+                    SELECT r.item_id, r.edition_id FROM \(PlaylistRows.orderTable) r
                     WHERE r.playlist_id = :id AND r.item_id IN (\(open("")))
                     ORDER BY r.seq
                     """, arguments: arguments

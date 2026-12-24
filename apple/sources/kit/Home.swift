@@ -10,6 +10,37 @@ public typealias HomeRowKind = Components.Schemas.HomeRowKind
 public typealias HomeEntry = Components.Schemas.HomeEntry
 public typealias HomeRowSetting = Components.Schemas.HomeRowSetting
 
+extension HomeRowSetting {
+    /// Each of `profiles`' Home rows after Continue watching, in order: each kind the profile placed, by its
+    /// place, then each it placed none of, shown, in Home's own order. A profile the replica lacks has none.
+    static func read(_ db: Database, profiles: [UID]) throws -> [UID: [HomeRowSetting]] {
+        let ids = ReplicaRows.json(profiles)
+        let known = try UID.fetchAll(
+            db, sql: "SELECT id FROM account WHERE id IN (SELECT unhex(value, '-') FROM json_each(?))",
+            arguments: [ids])
+        var placed: [UID: [String: (position: Int, enabled: Bool)]] = [:]
+        for row in try Row.fetchAll(
+            db,
+            sql: """
+                SELECT account_id, kind, position, enabled FROM home_row
+                WHERE account_id IN (SELECT unhex(value, '-') FROM json_each(?))
+                """, arguments: [ids])
+        {
+            placed[row["account_id"], default: [:]][row["kind"]] = (row["position"], row["enabled"])
+        }
+        let kinds = KindPayload.allCases.map(\.rawValue)
+        return Dictionary(
+            known.map { id in
+                let rows = kinds.enumerated().map { rank, kind in
+                    let place = placed[id]?[kind]
+                    return (kind: kind, position: place?.position ?? 100 + rank, enabled: place?.enabled ?? true)
+                }
+                .sorted { ($0.position, $0.kind) < ($1.position, $1.kind) }
+                return (id, rows.map { HomeRowSetting(kind: .init(serverValue: $0.kind), enabled: $0.enabled) })
+            }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
 extension HomeRow {
     /// Unique among a Home's rows: one of each kind but occasion, one of those per occasion.
     public var key: String { "\(kind.rawValue) \(occasion?.id.description ?? "")" }
@@ -149,11 +180,8 @@ public final class HomeModel {
     /// default order when the replica cannot say.
     private static func order(_ profile: UID, _ replica: Replica) async -> [HomeRowKind] {
         let kinds =
-            (try? await replica.read { db in
-                try String.fetchAll(
-                    db, sql: "SELECT kind FROM profile_home_row WHERE account_id = ? ORDER BY position, kind",
-                    arguments: [profile])
-            }).map { $0.compactMap(HomeRowKind.init(rawValue:)) } ?? []
+            (try? await replica.read { db in try HomeRowSetting.read(db, profiles: [profile])[profile] ?? [] })
+            .map { $0.compactMap { HomeRowKind(rawValue: $0.kind.rawValue) } } ?? []
         return [.continueWatching]
             + (kinds.isEmpty
                 ? HomeRowSetting.KindPayload.allCases.compactMap { HomeRowKind(rawValue: $0.rawValue) } : kinds)
@@ -165,10 +193,7 @@ public final class HomeModel {
     private static func arranged(_ rows: [HomeRow], _ profile: UID, _ replica: Replica) async -> [HomeRow] {
         guard
             let settings = try? await replica.read({ db in
-                try Row.fetchAll(
-                    db, sql: "SELECT kind, enabled FROM profile_home_row WHERE account_id = ? ORDER BY position, kind",
-                    arguments: [profile]
-                ).map { ($0["kind"] as String, $0["enabled"] as Bool) }
+                (try HomeRowSetting.read(db, profiles: [profile])[profile] ?? []).map { ($0.kind.rawValue, $0.enabled) }
             })
         else { return rows }
         let place = Dictionary(settings.enumerated().map { ($1.0, $0) }) { first, _ in first }

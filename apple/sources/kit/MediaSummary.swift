@@ -143,7 +143,7 @@ extension CatalogModel {
             let first = try UID.fetchOne(
                 db,
                 sql: """
-                    SELECT f.id FROM item_file x JOIN media_file f ON f.id = x.media_file_id
+                    SELECT f.id FROM \(ReplicaRows.itemFile) x JOIN media_file f ON f.id = x.media_file_id
                     WHERE x.item_id = ? AND x.item_id \(ReplicaRows.seenBy)
                     ORDER BY f.size_bytes DESC, f.id LIMIT 1
                     """, arguments: [item, profileId])

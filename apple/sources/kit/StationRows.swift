@@ -188,14 +188,14 @@ enum StationRows {
         }
     }
 
-    /// Songs by id as the server's music views answer them.
+    /// Songs by id as the server's music listings answer them.
     private static func songs(_ db: Database, _ profile: UID, _ ids: [UID]) throws -> [UID: MusicSong] {
         guard !ids.isEmpty else { return [:] }
         let rows = try Row.fetchAll(
             db,
             sql: """
                 SELECT \(MusicRows.songColumns("?"))
-                FROM item s JOIN music_song m ON m.item_id = s.id
+                FROM item s JOIN \(MusicRows.songTable) m ON m.item_id = s.id
                 WHERE s.id IN (SELECT unhex(value, '-') FROM json_each(?))
                 """, arguments: [profile, ReplicaRows.json(ids)])
         return Dictionary(uniqueKeysWithValues: rows.map { ($0["id"], MusicRows.song($0)) })

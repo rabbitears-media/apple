@@ -54,15 +54,7 @@ extension AppModel {
         let ids = [me.account.id] + me.profiles.map(\.id)
         guard
             let (rows, homeRows) = try? await sync?.replica.read({ db in
-                let homeRows = try SQLRequest<Row>(
-                    literal: """
-                        SELECT account_id, kind, enabled FROM profile_home_row WHERE account_id IN \(ids)
-                        ORDER BY position, kind
-                        """
-                ).fetchAll(db).reduce(into: [UID: [HomeRowSetting]]()) { all, row in
-                    let kind = HomeRowSetting.KindPayload(serverValue: row["kind"])
-                    all[row["account_id"], default: []].append(.init(kind: kind, enabled: row["enabled"]))
-                }
+                let homeRows = try HomeRowSetting.read(db, profiles: ids)
                 return (
                     try SQLRequest<Row>(
                         literal: """

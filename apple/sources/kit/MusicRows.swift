@@ -3,8 +3,8 @@ import GRDB
 import RabbitEarsAPI
 
 /// The music listings as the server's item.Repo pages them (Artists,
-/// Albums, Songs, Letters) over the replica's music views, for one profile:
-/// what profile_item lets it hear, counted clean while it is a kid.
+/// Albums, Songs, Letters) over the replica, for one profile: what
+/// profile_item lets it hear, counted clean while it is a kid.
 enum MusicRows {
     /// item.MusicFilter: nil is no constraint, and a sort nil is the listing's default.
     struct Filter {
@@ -135,7 +135,7 @@ enum MusicRows {
         return (rows.0.map(song), rows.1)
     }
 
-    /// The columns a song row maps from, `s` the song's item and `m` its music_song, its art as the
+    /// The columns a song row maps from, `s` the song's item and `m` its row of `songTable`, its art as the
     /// profile bound at `me` is shown it.
     static func songColumns(_ me: String) -> String {
         """
@@ -249,14 +249,14 @@ enum MusicRows {
 
     private static func artistsFrom(_ filter: Filter) -> String {
         """
-        FROM item a JOIN music_artist m ON m.item_id = a.id JOIN profile_audience k ON k.account_id = :me
+        FROM item a JOIN \(MusicRows.artistTable) m ON m.item_id = a.id JOIN profile_audience k ON k.account_id = :me
         WHERE a.kind = 'artist' AND \(common("a", "a"))
         """
     }
 
     private static func albumsFrom(_ filter: Filter) -> String {
         """
-        FROM item al JOIN music_album m ON m.item_id = al.id JOIN item ar ON ar.id = al.parent_id
+        FROM item al JOIN \(MusicRows.albumTable) m ON m.item_id = al.id JOIN item ar ON ar.id = al.parent_id
             JOIN profile_audience k ON k.account_id = :me
         WHERE al.kind = 'album' AND (:artist IS NULL OR al.parent_id = :artist) AND \(common("al", "al"))
         """
@@ -264,7 +264,7 @@ enum MusicRows {
 
     private static func songsFrom(_ filter: Filter) -> String {
         """
-        FROM item s JOIN music_song m ON m.item_id = s.id JOIN item al ON al.id = s.parent_id
+        FROM item s JOIN \(MusicRows.songTable) m ON m.item_id = s.id JOIN item al ON al.id = s.parent_id
             JOIN item ar ON ar.id = al.parent_id LEFT JOIN item pa ON pa.id = s.artist_id
         WHERE s.kind = 'song' AND (:artist IS NULL OR al.parent_id = :artist OR s.artist_id = :artist)
             AND (:album IS NULL OR s.parent_id = :album) AND \(common("s", "al"))

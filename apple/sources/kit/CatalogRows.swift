@@ -27,7 +27,7 @@ extension ReplicaRows {
     /// Every file of the item `id` is marked missing.
     static func unavailable(_ id: String) -> String {
         """
-        (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
+        (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM \(ReplicaRows.itemFile) ux
             JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = \(id))
         """
     }

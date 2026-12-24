@@ -99,13 +99,13 @@ enum YouTubeRows {
                     \(ReplicaRows.art("poster_url", "c.id", ":me")) AS channel_poster_url,
                     (SELECT ms.overview FROM item_shown ms WHERE ms.item_id = v.id) AS overview,
                     (SELECT ms.external_id FROM item_shown ms WHERE ms.item_id = v.id) AS external_id, m.published_at,
-                    (SELECT f.duration_ms FROM item_file x JOIN media_file f ON f.id = x.media_file_id
+                    (SELECT f.duration_ms FROM \(ReplicaRows.itemFile) x JOIN media_file f ON f.id = x.media_file_id
                         WHERE x.item_id = v.id ORDER BY f.id LIMIT 1) AS dur,
-                    (SELECT t.height FROM item_file x JOIN track t ON t.media_file_id = x.media_file_id
+                    (SELECT t.height FROM \(ReplicaRows.itemFile) x JOIN track t ON t.media_file_id = x.media_file_id
                         WHERE x.item_id = v.id AND t.kind = 'video' ORDER BY x.media_file_id, t.stream_index LIMIT 1)
                         AS height,
                     COALESCE(w.watched, 0) AS watched, COALESCE(w.position_ms, 0) AS position_ms, w.last_played_at,
-                    (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM item_file ux
+                    (SELECT COUNT(*) > 0 AND COUNT(*) = COUNT(uf.missing_at) FROM \(ReplicaRows.itemFile) ux
                         JOIN media_file uf ON uf.id = ux.media_file_id WHERE ux.item_id = v.id) AS unavailable
                 \(videosFrom(filter)) ORDER BY \(filter.reversed ? ReplicaRows.reversed(by) : by)
                 LIMIT :limit OFFSET :offset

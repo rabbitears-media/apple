@@ -27,6 +27,17 @@ enum OccasionsModel {
     /// Titles in each occasion's row on a details page.
     static let shelfLimit = 20
 
+    /// Each occasion's movies and shows, as columns `occasion_id` and `item_id`: those added to it and those
+    /// carrying one of its keywords, less those excluded from it. A table to read FROM under an alias.
+    static let memberTable = """
+        (SELECT o.id AS occasion_id, m.id AS item_id FROM occasion o CROSS JOIN item m
+        WHERE m.kind IN ('movie', 'show')
+            AND m.id NOT IN (SELECT ox.item_id FROM occasion_exclusion ox WHERE ox.occasion_id = o.id)
+            AND (m.id IN (SELECT oa.item_id FROM occasion_item oa WHERE oa.occasion_id = o.id)
+                OR m.id IN (SELECT ik.item_id FROM item_keyword_shown ik
+                    JOIN occasion_keyword ok ON ok.keyword_id = ik.keyword_id WHERE ok.occasion_id = o.id)))
+        """
+
     /// A row of each occasion's first titles the profile browses but
     /// `excluding`, by title; one left with none is left out.
     static func shelves(
@@ -45,7 +56,8 @@ enum OccasionsModel {
     ) throws -> [Item] {
         try ReplicaRows.items(
             db,
-            "i.id IN (SELECT item_id FROM occasion_member WHERE occasion_id = ?) AND i.id \(ReplicaRows.browsedBy)"
+            "i.id IN (SELECT item_id FROM \(OccasionsModel.memberTable) WHERE occasion_id = ?)"
+                + " AND i.id \(ReplicaRows.browsedBy)"
                 + " ORDER BY \(ReplicaRows.titleOrder) LIMIT ? OFFSET ?", [occasion, profile, limit, offset],
             for: profile)
     }
@@ -77,7 +89,8 @@ enum OccasionsModel {
                 try Bool.fetchOne(
                     db,
                     sql: """
-                        SELECT 1 FROM occasion_member WHERE occasion_id = ? AND (?2 IS NULL OR item_id = ?2)
+                        SELECT 1 FROM \(OccasionsModel.memberTable)
+                        WHERE occasion_id = ? AND (?2 IS NULL OR item_id = ?2)
                             AND item_id \(ReplicaRows.browsedBy) LIMIT 1
                         """, arguments: [id, itemId, profile]) == true
             else { continue }
