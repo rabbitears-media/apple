@@ -144,6 +144,37 @@ final class RediscoveryTests: XCTestCase {
         try await assertServedLocally()
     }
 
+    /// Whatever answered a POST may have passed it on to the server, so it is not sent again where the server is found.
+    func testAPostAProxyAnsweredIsNotSentAgainOnceTheServerIsFound() async throws {
+        let client = endpoint("https://media.example.com").client(token: "t", transport: transport)
+        transport.routes["POST /me/lock"] = (.noContent, "")
+        publicAnswers(HTTPResponse.Status(code: 530), "text/plain", "error code: 1033")
+        network.found = [KeyFixture.found("192.168.1.40", id: KeyFixture.serverId)]
+        do {
+            _ = try await client.lockDevice().noContent
+            XCTFail("answered")
+        } catch {
+            let inner = (error as? ClientError)?.underlyingError ?? error
+            XCTAssertEqual((inner as? URLError)?.code, .cannotConnectToHost)
+        }
+        XCTAssertEqual(changes.all, [.local(URL(string: "http://192.168.1.40:8477")!)])
+        _ = try await client.getMe().ok
+        XCTAssertEqual(asked.filter { $0.hasSuffix("/me/lock") }, ["https://media.example.com/api/v2/me/lock"])
+        XCTAssertEqual(asked.last, "https://192.168.1.40:8477/api/v2/me")
+    }
+
+    func testAPostThatCouldNotConnectIsSentAgainWhereTheServerIsFound() async throws {
+        let client = endpoint("https://media.example.com").client(token: "t", transport: transport)
+        transport.routes["POST /me/lock"] = (.noContent, "")
+        unreachable("media.example.com")
+        network.found = [KeyFixture.found("192.168.1.40", id: KeyFixture.serverId)]
+        _ = try await client.lockDevice().noContent
+        XCTAssertEqual(
+            asked.filter { $0.hasSuffix("/me/lock") },
+            ["https://media.example.com/api/v2/me/lock", "https://192.168.1.40:8477/api/v2/me/lock"])
+        XCTAssertEqual(changes.all, [.local(URL(string: "http://192.168.1.40:8477")!)])
+    }
+
     func testACallerThatGaveUpAsksNoHealthAndLooksForNothing() async throws {
         let client = endpoint("https://media.example.com").client(token: "t", transport: transport)
         transport.hold = { _ in try await Task.sleep(for: .seconds(5)) }
