@@ -39,7 +39,8 @@ public enum ReplicaSearch {
         if changed["server_info"] != nil {
             try db.execute(sql: "DELETE FROM fts_item; \(indexItems)")
         } else {
-            let items = ["item", "shown_metadata"].flatMap { changed[$0] ?? [] }
+            // A server that ships no shown_metadata names a changed title by its metadata row.
+            let items = ["item", "item_metadata", "shown_metadata"].flatMap { changed[$0] ?? [] }
             for ids in chunks(Set(items)) {
                 let list = databaseQuestionMarks(count: ids.count)
                 try db.execute(sql: "DELETE FROM fts_item WHERE item_id IN (\(list))", arguments: .init(ids))

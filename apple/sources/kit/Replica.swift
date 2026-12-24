@@ -196,7 +196,7 @@ public final class Replica: Sendable {
         try DatabaseQueue(path: path, configuration: configuration).write { db in
             try db.execute(sql: "CREATE TABLE sync_state (version INTEGER NOT NULL, cursor TEXT)")
             try db.execute(sql: "INSERT INTO sync_state VALUES (?, NULL)", arguments: [version])
-            try ReplicaPeople.install(db)
+            try Self.installOwn(db)
             try prepare(db)
         }
         try makeDirectory()
@@ -317,7 +317,7 @@ public final class Replica: Sendable {
             _ = try pool.read(Self.check)
             try pool.read(Self.checkApplied)
             // A replica adopted before its people were filtered moves them now.
-            moved = try pool.write(ReplicaPeople.install)
+            moved = try pool.write(Self.installOwn)
         } catch {
             try? pool.close()
             throw error

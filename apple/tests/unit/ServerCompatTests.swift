@@ -1,0 +1,166 @@
+import Foundation
+import GRDB
+import RabbitEarsAPI
+import XCTest
+
+@testable import RabbitEarsKit
+
+extension ReplicaFixture {
+    /// The server's seeded test fixture as server 0.58.0 ships it: the same rows, without the shown_* tables
+    /// whose rows its views hold.
+    func v058File() throws -> URL {
+        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+        let file = downloads.appending(path: "\(UUID().uuidString).part")
+        let rows = ReplicaSchema.sample.split(separator: "\n").filter { !$0.hasPrefix("INSERT INTO shown_") }
+        try DatabaseQueue(path: file.path(percentEncoded: false)).write { db in
+            try db.execute(sql: ReplicaSchema058.v1)
+            try db.execute(sql: rows.joined(separator: "\n"))
+        }
+        return file
+    }
+}
+
+/// A snapshot from a server older than the spec, which ships the views the shown_* tables replace, reads
+/// as one that ships the tables.
+final class ServerCompatTests: XCTestCase {
+    private let fixture = ReplicaFixture()
+    private let other = ReplicaFixture()
+
+    override func tearDown() {
+        fixture.remove()
+        other.remove()
+    }
+
+    private func v058() throws -> Replica {
+        let replica = try other.open()
+        try replica.adopt(other.v058File(), prepare: ReplicaSearch.build)
+        return replica
+    }
+
+    /// What each screen reads for every profile, as text: TV, Movies, Music, YouTube and the libraries'
+    /// tabs, detail with credits and people, search, collections, playlists, downloads, occasions and Home.
+    private static func screens(_ db: Database) throws -> [String] {
+        var out: [String] = []
+        func add(_ name: String, _ value: Any) { out.append("\(name): \(value)") }
+        let profiles = try UID.fetchAll(db, sql: "SELECT id FROM account ORDER BY id")
+        XCTAssertGreaterThan(profiles.count, 2, "the sample has profiles")
+        add("home rows", try HomeRowSetting.read(db, profiles: profiles).map { "\($0)" }.sorted())
+        for query in ["", "a", "lan", "the"] {
+            add("search \(query)", try ReplicaSearch.items(matching: query, in: db))
+            add("people \(query)", try ReplicaSearch.people(matching: query, in: db))
+        }
+        for profile in profiles {
+            let items = try ReplicaRows.items(
+                db, "i.id \(ReplicaRows.browsedBy) ORDER BY \(ReplicaRows.titleOrder)", [profile], for: profile)
+            add("\(profile) catalog", items)
+            add("\(profile) editions", try CatalogModel.editions(db).runtimes.map { "\($0)" }.sorted())
+            add("\(profile) members", try CatalogModel.members(profile, db).map { "\($0)" }.sorted())
+            for item in items {
+                add(
+                    "\(item.id) credits",
+                    try Row.fetchAll(
+                        db, sql: "SELECT * FROM \(ReplicaRows.shownCredits) c WHERE c.item_id = ? ORDER BY c.id",
+                        arguments: [item.id]))
+                let target = DownloadTarget(scope: .item, id: item.id, name: "", standing: false)
+                add("\(item.id) download", try DownloadRows.titles(of: target, profile: profile, db) as Any)
+            }
+            var all = MusicRows.Filter()
+            all.limit = MusicRows.Filter.all
+            add("\(profile) artists", try MusicRows.artists(db, profile, all))
+            add("\(profile) albums", try MusicRows.albums(db, profile, all))
+            add("\(profile) songs", try MusicRows.songs(db, profile, all))
+            add("\(profile) music genres", try MusicRows.genres(db, profile))
+            add("\(profile) channels", try YouTubeRows.channels(db, profile))
+            add("\(profile) videos", try YouTubeRows.videos(db, profile, YouTubeRows.VideoFilter()))
+            add("\(profile) collections", try CollectionRows.list(db, profile: profile))
+            for collection in try CollectionRows.list(db, profile: profile) {
+                add("\(collection.id) movies", try CollectionRows.movies(db, profile: profile, of: collection.id))
+            }
+            for playlist in try PlaylistRows.playlists(db, profile: profile) {
+                add("\(playlist.id) playlist", playlist)
+                add("\(playlist.id) entries", try PlaylistRows.entries(db, profile: profile, playlist: playlist.id))
+                add("\(playlist.id) order", try PlaylistRows.playOrder(db, profile: profile, playlist: playlist.id))
+            }
+            add(
+                "\(profile) occasions",
+                try Row.fetchAll(db, sql: "SELECT * FROM \(OccasionsModel.memberTable) ORDER BY 1, 2"))
+        }
+        return out
+    }
+
+    func testEveryScreenReadsTheSameRowsFromEitherServersSnapshot() async throws {
+        let current = try fixture.v1(sample: true)
+        let older = try v058()
+        let shipped = try await current.read(Self.screens)
+        let shown = try await older.read(Self.screens)
+        XCTAssertEqual(shown.count, shipped.count)
+        for (old, new) in zip(shown, shipped) { XCTAssertEqual(old, new) }
+        XCTAssertTrue(shipped.contains { $0.contains("channels: [") && !$0.hasSuffix("channels: []") })
+    }
+
+    func testTheOlderSnapshotHoldsEveryTableViewAndColumnTheKitReads() throws {
+        let older = try v058()
+        XCTAssertFalse(older.dropOutdated())
+        XCTAssertFalse(older.isEmpty)
+    }
+
+    func testAReplicaAnOlderBuildAdoptedFromTheOlderServerOpensWithTheShownViews() async throws {
+        let directory = other.directory
+        let replica = try other.open()
+        // As an older build adopts it: with no shown views of its own.
+        try replica.adopt(other.v058File()) { db in
+            for (table, _) in ReplicaShown.fallbacks { try db.execute(sql: "DROP VIEW IF EXISTS \(table)") }
+        }
+        replica.close()
+        let reopened = Replica(directory: directory)
+        try reopened.open()
+        XCTAssertFalse(reopened.dropOutdated())
+        let titles = try await reopened.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM shown_metadata") }
+        XCTAssertEqual(titles, 11)
+        reopened.close()
+    }
+
+    func testASnapshotThatShipsTheTablesAfterOneThatDidNotKeepsThem() async throws {
+        let replica = try fixture.open()
+        try replica.adopt(fixture.v058File(), prepare: ReplicaSearch.build)
+        try replica.adopt(fixture.v1File(sample: true), prepare: ReplicaSearch.build)
+        let kinds = try await replica.read {
+            try String.fetchAll($0, sql: "SELECT type FROM sqlite_schema WHERE name LIKE 'shown\\_%' ESCAPE '\\'")
+        }
+        XCTAssertEqual(kinds.filter { $0 != "index" }, ["table", "table", "table", "table"])
+        try replica.adopt(fixture.v058File(), prepare: ReplicaSearch.build)
+        let back = try await replica.read {
+            try String.fetchAll(
+                $0, sql: "SELECT type FROM sqlite_schema WHERE name LIKE 'shown\\_%' ESCAPE '\\' AND type <> 'index'")
+        }
+        XCTAssertEqual(back, ["view", "view", "view", "view"])
+    }
+
+    /// The older server's diff names the metadata rows, not shown_metadata, when a title changes.
+    func testSearchFollowsATitleChangedInTheOlderServersMetadataRows() async throws {
+        let older = try v058()
+        let id = try await older.read { db in
+            try XCTUnwrap(
+                UID.fetchOne(
+                    db,
+                    sql: """
+                        SELECT i.id FROM item i JOIN item_metadata l ON l.item_id = i.id AND l.source = 'local'
+                        WHERE i.kind = 'movie' ORDER BY i.id LIMIT 1
+                        """))
+        }
+        let none = try await older.read { try ReplicaSearch.items(matching: "Zebrafish", in: $0) }
+        XCTAssertEqual(none, [])
+        try await older.seed { db in
+            try db.execute(
+                sql: "UPDATE item_metadata SET title = 'Zebrafish' WHERE item_id = ? AND source = 'local'",
+                arguments: [id])
+            try ReplicaSearch.update(in: db, changed: ["item_metadata": [id.databaseValue]])
+        }
+        let shown = try await older.read {
+            try String.fetchOne($0, sql: "SELECT title FROM shown_metadata WHERE item_id = ?", arguments: [id])
+        }
+        XCTAssertEqual(shown, "Zebrafish", "the server's settings show the local title")
+        let found = try await older.read { try ReplicaSearch.items(matching: "Zebrafish", in: $0) }
+        XCTAssertEqual(found, [id])
+    }
+}
