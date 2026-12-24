@@ -16,8 +16,14 @@
 - No Markdown beyond `README.md`, `AGENTS.md`, `memory.md` and
   `docs/manual-checks.md`. No ADRs, no decision logs.
 - Never edit `openapi.yaml` or `apple/api/Sources/RabbitEarsAPI/Generated`:
-  `make spec` replaces the first and `make generate` writes the second. The
-  apps may assume the API of the spec's `info.version`.
+  `make spec` replaces the first and `make generate` writes the second.
+  `ActionQueue.apiVersion` is the spec's `info.version`, the API the apps
+  call. `ActionQueue.replayVersion` is the oldest server release whose
+  replayed requests the action queue builds alike; every batch carries it,
+  and a server older than it is still read but refuses the queue, so the
+  apps ask for a server update. Nothing generates it: when
+  `apple/scripts/test-replay-version.sh` fails, set it and
+  `replayFingerprint` to the values the script names.
 - A server release that changes the sync schema needs
   `apple/scripts/replica-schema.sh <snapshot.sqlite>` run on a snapshot of
   that server's seeded test fixture, which the Android checkout keeps as
