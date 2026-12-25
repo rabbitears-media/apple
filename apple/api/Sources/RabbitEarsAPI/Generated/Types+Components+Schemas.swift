@@ -1147,6 +1147,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Account/skipBackSeconds`.
             public var skipBackSeconds: Components.Schemas.SkipSeconds?
+            /// Always present. What a player does in a file's intro (MediaSegment kind intro); button for a new profile. Set with setProfilePreferences.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/introSkip`.
+            public var introSkip: Components.Schemas.SkipMode?
+            /// Always present. What a player does in a file's credits (MediaSegment kind credits); button for a new profile. Set with setProfilePreferences.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Account/creditsSkip`.
+            public var creditsSkip: Components.Schemas.SkipMode?
             /// On getMe, listProfiles and the profile operations: every kind of Home row after continue_watching, each once, in the order getHome shows them, with whether it does. A kind the profile set nothing for, as one a later server adds, follows the rest, on, in getHome's default order; a new profile has every one on in that order. Set with setProfilePreferences.
             ///
             /// - Remark: Generated from `#/components/schemas/Account/homeRows`.
@@ -1201,6 +1209,8 @@ extension Components {
             ///   - autoplay: Always present. Whether Up next plays the next item when a movie, episode or video ends, after a 10-second countdown; on for a new profile. Set with setProfilePreferences.
             ///   - skipForwardSeconds: Always present. How far a player's skip forward control jumps; 10 for a new profile. Set with setProfilePreferences.
             ///   - skipBackSeconds: Always present. How far a player's skip back control jumps; 10 for a new profile. Set with setProfilePreferences.
+            ///   - introSkip: Always present. What a player does in a file's intro (MediaSegment kind intro); button for a new profile. Set with setProfilePreferences.
+            ///   - creditsSkip: Always present. What a player does in a file's credits (MediaSegment kind credits); button for a new profile. Set with setProfilePreferences.
             ///   - homeRows: On getMe, listProfiles and the profile operations: every kind of Home row after continue_watching, each once, in the order getHome shows them, with whether it does. A kind the profile set nothing for, as one a later server adds, follows the rest, on, in getHome's default order; a new profile has every one on in that order. Set with setProfilePreferences.
             ///   - audioLanguage: The profile's default audio language; absent while blank, as for a new profile. Set with setProfilePreferences. A client that chooses the audio track itself, as for direct play, plays the first audio track in this language, compared ignoring case, when the file has one, else the file's default audio track; blank, the file's default. startPlayback, startStationPlayback, createDownload and resolveDownloads pick so when the request names no audio track.
             ///   - subtitleLanguage: The profile's default subtitle language; absent while blank, as for a new profile. Set with setProfilePreferences. A client that chooses subtitles itself, with it set: when the audio played is in another language, turns on the first subtitle track in this language that is not forced; when the audio is in this language, or its language is absent or und, turns on the first forced track in this language; and otherwise, or when there is no such track, leaves subtitles off. Languages compare ignoring case. Blank, it turns on only a forced track, one in the audio's language first. startPlayback and startStationPlayback pick so when the request names no subtitle track, and createDownload and resolveDownloads so for a bitmap track to burn in. selectPlaybackTracks does not: there, no subtitleTrackId leaves only a forced track.
@@ -1235,6 +1245,8 @@ extension Components {
                 autoplay: Swift.Bool? = nil,
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
                 skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
+                introSkip: Components.Schemas.SkipMode? = nil,
+                creditsSkip: Components.Schemas.SkipMode? = nil,
                 homeRows: [Components.Schemas.HomeRowSetting]? = nil,
                 audioLanguage: Components.Schemas.LanguageCode? = nil,
                 subtitleLanguage: Components.Schemas.LanguageCode? = nil,
@@ -1269,6 +1281,8 @@ extension Components {
                 self.autoplay = autoplay
                 self.skipForwardSeconds = skipForwardSeconds
                 self.skipBackSeconds = skipBackSeconds
+                self.introSkip = introSkip
+                self.creditsSkip = creditsSkip
                 self.homeRows = homeRows
                 self.audioLanguage = audioLanguage
                 self.subtitleLanguage = subtitleLanguage
@@ -1304,6 +1318,8 @@ extension Components {
                 case autoplay
                 case skipForwardSeconds
                 case skipBackSeconds
+                case introSkip
+                case creditsSkip
                 case homeRows
                 case audioLanguage
                 case subtitleLanguage
@@ -1344,6 +1360,14 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/ProfilePreferences/skipBackSeconds`.
             public var skipBackSeconds: Components.Schemas.SkipSeconds?
+            /// The active profile's own, or an adult's for a kid of the household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/introSkip`.
+            public var introSkip: Components.Schemas.SkipMode?
+            /// The active profile's own, or an adult's for a kid of the household.
+            ///
+            /// - Remark: Generated from `#/components/schemas/ProfilePreferences/creditsSkip`.
+            public var creditsSkip: Components.Schemas.SkipMode?
             /// Replaces the profile's Home rows, in this order; a kind left out follows them, on, in getHome's default order, so an empty list restores the defaults. A kind listed twice is a bad_request. The active profile's own, or an adult's for a kid of the household.
             ///
             /// - Remark: Generated from `#/components/schemas/ProfilePreferences/homeRows`.
@@ -1365,6 +1389,8 @@ extension Components {
             ///   - autoplay: The active profile's own, or an adult's for a kid of the household.
             ///   - skipForwardSeconds: The active profile's own, or an adult's for a kid of the household.
             ///   - skipBackSeconds: The active profile's own, or an adult's for a kid of the household.
+            ///   - introSkip: The active profile's own, or an adult's for a kid of the household.
+            ///   - creditsSkip: The active profile's own, or an adult's for a kid of the household.
             ///   - homeRows: Replaces the profile's Home rows, in this order; a kind left out follows them, on, in getHome's default order, so an empty list restores the defaults. A kind listed twice is a bad_request. The active profile's own, or an adult's for a kid of the household.
             ///   - audioLanguage: Sets Account.audioLanguage; an empty string blanks it. The active profile's own, or an adult's for a kid of the household.
             ///   - subtitleLanguage: Sets Account.subtitleLanguage; an empty string blanks it. The active profile's own, or an adult's for a kid of the household.
@@ -1375,6 +1401,8 @@ extension Components {
                 autoplay: Swift.Bool? = nil,
                 skipForwardSeconds: Components.Schemas.SkipSeconds? = nil,
                 skipBackSeconds: Components.Schemas.SkipSeconds? = nil,
+                introSkip: Components.Schemas.SkipMode? = nil,
+                creditsSkip: Components.Schemas.SkipMode? = nil,
                 homeRows: [Components.Schemas.HomeRowSetting]? = nil,
                 audioLanguage: Swift.String? = nil,
                 subtitleLanguage: Swift.String? = nil
@@ -1385,6 +1413,8 @@ extension Components {
                 self.autoplay = autoplay
                 self.skipForwardSeconds = skipForwardSeconds
                 self.skipBackSeconds = skipBackSeconds
+                self.introSkip = introSkip
+                self.creditsSkip = creditsSkip
                 self.homeRows = homeRows
                 self.audioLanguage = audioLanguage
                 self.subtitleLanguage = subtitleLanguage
@@ -1396,6 +1426,8 @@ extension Components {
                 case autoplay
                 case skipForwardSeconds
                 case skipBackSeconds
+                case introSkip
+                case creditsSkip
                 case homeRows
                 case audioLanguage
                 case subtitleLanguage
@@ -1492,6 +1524,36 @@ extension Components {
                 case kind
                 case enabled
             }
+        }
+        /// What a player does while the playhead is in a MediaSegment of a kind: button offers its Skip control (Skip Intro, Skip Credits); auto skips it by itself; off does neither. Any other value is a bad_request.
+        ///
+        /// - Remark: Generated from `#/components/schemas/SkipMode`.
+        @frozen public enum SkipMode: OpenEnum {
+            case button
+            case auto
+            case off
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.button, .auto, .off]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "button": self = .button
+                case "auto": self = .auto
+                case "off": self = .off
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .button: "button"
+                case .auto: "auto"
+                case .off: "off"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
         }
         /// The seconds one press of a skip control jumps. Any other value is a bad_request.
         ///
@@ -4058,6 +4120,10 @@ extension Components {
             public var tracks: [Components.Schemas.Track]
             /// - Remark: Generated from `#/components/schemas/MediaFile/chapters`.
             public var chapters: [Components.Schemas.Chapter]
+            /// The file's intro and credits, by startMs, while the server's skipSegments setting is on; absent while it is off. The Skip segments task writes them; read-only here.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaFile/segments`.
+            public var segments: [Components.Schemas.MediaSegment]?
             /// When a scan, or a playback picking a file, first found the file gone from disk or its volume out of reach. Absent while it is there. A scan never deletes a missing file or its item; deleteMediaFile and deleteItem do.
             ///
             /// - Remark: Generated from `#/components/schemas/MediaFile/missingAt`.
@@ -4096,6 +4162,7 @@ extension Components {
             ///   - probedAt:
             ///   - tracks: Written by the prober; read-only here.
             ///   - chapters:
+            ///   - segments: The file's intro and credits, by startMs, while the server's skipSegments setting is on; absent while it is off. The Skip segments task writes them; read-only here.
             ///   - missingAt: When a scan, or a playback picking a file, first found the file gone from disk or its volume out of reach. Absent while it is there. A scan never deletes a missing file or its item; deleteMediaFile and deleteItem do.
             ///   - probeFailedAt: When ffprobe last failed to read the file. Absent once a probe of it succeeds; until then probedAt is absent and each scan tries again.
             ///   - probeError: What ffprobe said when it last failed; admins only.
@@ -4115,6 +4182,7 @@ extension Components {
                 probedAt: Foundation.Date? = nil,
                 tracks: [Components.Schemas.Track],
                 chapters: [Components.Schemas.Chapter],
+                segments: [Components.Schemas.MediaSegment]? = nil,
                 missingAt: Foundation.Date? = nil,
                 probeFailedAt: Foundation.Date? = nil,
                 probeError: Swift.String? = nil,
@@ -4134,6 +4202,7 @@ extension Components {
                 self.probedAt = probedAt
                 self.tracks = tracks
                 self.chapters = chapters
+                self.segments = segments
                 self.missingAt = missingAt
                 self.probeFailedAt = probeFailedAt
                 self.probeError = probeError
@@ -4154,6 +4223,7 @@ extension Components {
                 case probedAt
                 case tracks
                 case chapters
+                case segments
                 case missingAt
                 case probeFailedAt
                 case probeError
@@ -4500,6 +4570,118 @@ extension Components {
                 case channelLayout
                 case sampleRate
                 case subtitleIsText
+            }
+        }
+        /// A stretch of a file a viewer may skip: its intro or its credits.
+        /// Every player treats one alike, by the playing profile's introSkip
+        /// or creditsSkip:
+        /// - While the playhead is at or past startMs and before endMs, button
+        ///   shows the Skip control, Skip Intro or Skip Credits; off shows
+        ///   nothing.
+        /// - Auto skips the segment by itself, once per playback, when play
+        ///   starts in it or plays into it; a seek by the viewer into it
+        ///   shows the Skip control instead, as button does.
+        /// - Skipping seeks to endMs, except credits that end within 5 s of
+        ///   the file's end: those end playback, as reaching the end does, so
+        ///   Up next follows.
+        /// - In a Watch together auto shows the Skip control instead; a
+        ///   member's skip is a seek, which every member follows.
+        /// - A station's stream offers no skip.
+        ///
+        ///
+        /// - Remark: Generated from `#/components/schemas/MediaSegment`.
+        public struct MediaSegment: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MediaSegment/id`.
+            public var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/MediaSegment/kind`.
+            @frozen public enum KindPayload: OpenEnum {
+                case intro
+                case credits
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.intro, .credits]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "intro": self = .intro
+                    case "credits": self = .credits
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .intro: "intro"
+                    case .credits: "credits"
+                    case .unknown(let value): value
+                    }
+                }
+                public var isKnown: Bool { if case .unknown = self { false } else { true } }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+            }
+            /// - Remark: Generated from `#/components/schemas/MediaSegment/kind`.
+            public var kind: Components.Schemas.MediaSegment.KindPayload
+            /// - Remark: Generated from `#/components/schemas/MediaSegment/startMs`.
+            public var startMs: Swift.Int64
+            /// - Remark: Generated from `#/components/schemas/MediaSegment/endMs`.
+            public var endMs: Swift.Int64
+            /// audio: the file's audio shares it with other episodes of the season. chapter: a chapter's title names it, as Intro, Opening, Credits or Ending.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaSegment/source`.
+            @frozen public enum SourcePayload: OpenEnum {
+                case audio
+                case chapter
+                /// A value this client does not know, as the server sent it.
+                case unknown(String)
+                public static let allCases: [Self] = [.audio, .chapter]
+                public init?(rawValue: String) {
+                    switch rawValue {
+                    case "audio": self = .audio
+                    case "chapter": self = .chapter
+                    default: return nil
+                    }
+                }
+                public var rawValue: String {
+                    switch self {
+                    case .audio: "audio"
+                    case .chapter: "chapter"
+                    case .unknown(let value): value
+                    }
+                }
+                public var isKnown: Bool { if case .unknown = self { false } else { true } }
+                public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+            }
+            /// audio: the file's audio shares it with other episodes of the season. chapter: a chapter's title names it, as Intro, Opening, Credits or Ending.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaSegment/source`.
+            public var source: Components.Schemas.MediaSegment.SourcePayload
+            /// Creates a new `MediaSegment`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - kind:
+            ///   - startMs:
+            ///   - endMs:
+            ///   - source: audio: the file's audio shares it with other episodes of the season. chapter: a chapter's title names it, as Intro, Opening, Credits or Ending.
+            public init(
+                id: Components.Schemas.Id,
+                kind: Components.Schemas.MediaSegment.KindPayload,
+                startMs: Swift.Int64,
+                endMs: Swift.Int64,
+                source: Components.Schemas.MediaSegment.SourcePayload
+            ) {
+                self.id = id
+                self.kind = kind
+                self.startMs = startMs
+                self.endMs = endMs
+                self.source = source
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case kind
+                case startMs
+                case endMs
+                case source
             }
         }
         /// - Remark: Generated from `#/components/schemas/Chapter`.
