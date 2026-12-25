@@ -105,6 +105,8 @@ struct PreferencesView: View {
             }
             skipPicker("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
             skipPicker("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
+            SegmentModePicker(kind: .intro, mode: profile.introSkipMode) { save(profile, introSkip: $0) }
+            SegmentModePicker(kind: .credits, mode: profile.creditsSkipMode) { save(profile, creditsSkip: $0) }
             languagePicker("Audio language", profile.audioLanguage, languages?.audio) {
                 save(profile, audioLanguage: $0)
             }
@@ -303,15 +305,15 @@ struct PreferencesView: View {
 
     private func save(
         _ profile: Account, hideKidsContent: Bool? = nil, autoplay: Bool? = nil,
-        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, audioLanguage: String? = nil,
-        subtitleLanguage: String? = nil
+        skipForward: SkipSeconds? = nil, skipBack: SkipSeconds? = nil, introSkip: SkipMode? = nil,
+        creditsSkip: SkipMode? = nil, audioLanguage: String? = nil, subtitleLanguage: String? = nil
     ) {
         Task {
             do {
                 try await model.savePreferences(
                     for: profile, color: nil, hideKidsContent: hideKidsContent, autoplay: autoplay,
-                    skipForward: skipForward, skipBack: skipBack, audioLanguage: audioLanguage,
-                    subtitleLanguage: subtitleLanguage)
+                    skipForward: skipForward, skipBack: skipBack, introSkip: introSkip, creditsSkip: creditsSkip,
+                    audioLanguage: audioLanguage, subtitleLanguage: subtitleLanguage)
                 error = nil
             } catch {
                 self.error = AppError.from(error).localizedDescription

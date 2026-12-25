@@ -94,6 +94,12 @@ struct PlayerSurface: View {
             if let upNext {
                 UpNextCard(upNext: upNext, play: { playNext(upNext.request) }, cancel: leave)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(28)
+            } else if let label = model.skipping.shown?.skipLabel {
+                // Outside the fading controls, as long as the playhead is in the segment.
+                Button(label) { model.skipSegment(together: together) }
+                    .buttonStyle(SegmentSkipStyle())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, 20).padding(.bottom, showControls ? 150 : 40)
             }
         }
         .foregroundStyle(Theme.light)
@@ -280,7 +286,7 @@ struct PlayerSurface: View {
         poke()
     }
 
-    private func seek(toMs ms: Int64) { output.seek(toMs: ms, together: together) }
+    private func seek(toMs ms: Int64) { model.seek(toMs: ms, together: together) }
 
     /// The details page behind reads the watch state again once the session has ended.
     private var exits: PlayerExit {
@@ -332,6 +338,7 @@ struct PlayerSurface: View {
             muted.toggle()
             output.player.isMuted = muted
         case "f": NSApp.keyWindow?.toggleFullScreen(nil)
+        case "s" where model.skipping.shown != nil: model.skipSegment(together: together)
         case "c":
             let tracks = request.item.kind == .movie || request.item.kind == .episode
             Task { await model.nextSubtitles(offeringTracks: tracks) }
@@ -346,5 +353,17 @@ struct PlayerSurface: View {
         } else {
             leave()
         }
+    }
+}
+
+/// Skip Intro or Skip Credits over the video.
+private struct SegmentSkipStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .semibold))
+            .padding(.horizontal, 20).padding(.vertical, 11)
+            .background(.black.opacity(configuration.isPressed ? 0.8 : 0.6), in: .capsule)
+            .overlay(Capsule().strokeBorder(.white.opacity(0.4)))
+            .contentShape(.capsule)
     }
 }
