@@ -43,7 +43,7 @@ public final class PlayerModel {
     var editionId: UID?
     /// The Watch together this player follows.
     weak var together: WatchTogetherModel?
-    public internal(set) var skipping = PlayerSkipping()
+    public let skipping = PlayerSkipping()
     /// The profile's languages, read once.
     var languages: ProfileLanguages?
     /// The audio's language where this player picked the track itself, for a forced subtitle in it.
@@ -353,7 +353,7 @@ public final class PlayerModel {
         if !subtitlesPicked { subtitleChoice = subtitles }
         await loadCues()
         if !stream.isOnDevice { file = summary }
-        await startSegments(item == nil ? nil : summary)
+        await startSegments(item == nil ? nil : summary, from: stream.positionMs)
         showRendition()
     }
 

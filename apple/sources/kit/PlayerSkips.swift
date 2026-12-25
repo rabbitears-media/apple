@@ -1,15 +1,22 @@
 import GRDB
+import Observation
 import RabbitEarsAPI
 
 /// Skip Intro and Skip Credits in one playback: the segment whose control shows, and the file's
-/// segments with what this playback has skipped of them. A station has none.
-public struct PlayerSkipping {
+/// segments with what this playback has skipped of them. A station has none. Only `shown` is
+/// observed, so the playhead's checks re-render nothing until it changes.
+@MainActor
+@Observable
+public final class PlayerSkipping {
     /// Skip Intro or Skip Credits, while the playhead is in that segment.
     public internal(set) var shown: MediaSegment?
-    var skips = SegmentSkips([], intro: nil, credits: nil)
+    @ObservationIgnored var skips = SegmentSkips([], intro: nil, credits: nil)
     /// The file `skips` holds the segments of.
-    var file: UID?
-    var watch: Task<Void, Never>?
+    @ObservationIgnored var file: UID?
+    @ObservationIgnored var watch: Task<Void, Never>?
+    /// The stream loaded starts past 0, where its output has yet to report a position: a Cast
+    /// receiver reads 0 until it has moved to where it was handed playback.
+    @ObservationIgnored var awaitsStart = false
 }
 
 extension PlayerModel {
@@ -34,10 +41,11 @@ extension PlayerModel {
             toMs: segment.skipTarget(durationMs: output.durationMs, together: together != nil), together: together)
     }
 
-    /// Watches the playhead against the segments of `summary`, the file loaded. A new file's are read with
-    /// the profile's modes as the replica holds them; the same file loaded again, as after a change of
-    /// quality, keeps what this playback has skipped.
-    func startSegments(_ summary: MediaSummary?) async {
+    /// Watches the playhead against the segments of `summary`, the file loaded to start at `startMs`. A new
+    /// file's are read with the profile's modes as the replica holds them; the same file loaded again, as
+    /// after a change of quality, keeps what this playback has skipped.
+    func startSegments(_ summary: MediaSummary?, from startMs: Int64) async {
+        skipping.awaitsStart = startMs > 0
         if let summary, summary.id != skipping.file {
             let modes = try? await replica?.read { [profileId] in try SegmentSkips.modes(profileId, $0) }
             skipping.skips = SegmentSkips(summary.segments, intro: modes?.intro, credits: modes?.credits)
@@ -61,6 +69,8 @@ extension PlayerModel {
             if skipping.shown != nil { skipping.shown = nil }
             return
         }
+        if skipping.awaitsStart, output.positionMs == 0 { return }
+        skipping.awaitsStart = false
         let duration = output.durationMs
         let (show, skip) = skipping.skips.at(
             output.positionMs, durationMs: duration, together: together?.inSync == true)

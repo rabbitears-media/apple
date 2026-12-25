@@ -237,3 +237,34 @@ extension PlayerModelTests {
         XCTAssertNil(model.skipping.shown)
     }
 }
+
+extension PlayerModelTests {
+    func testARestartOfTheSameFileKeepsWhatThisPlaybackSkipped() async throws {
+        try serveSegments(intro: "auto")
+        transport.routes["PUT /playback/sessions/\(UID.n(7))/display"] =
+            (.ok, Fixtures.update("restart", Fixtures.stream(url: "/api/v2/streams/k2/1/master.m3u8")))
+        await model.start()
+        play(at: 30_500)
+        XCTAssertEqual(output.seeks, [90_000])
+        play(at: 40_000)
+        XCTAssertEqual(output.seeks, [90_000], "played back into the intro, as after a restart, it shows instead")
+        await model.capabilitiesChanged(.display)
+        XCTAssertEqual(output.loaded.count, 2)
+        play(at: 41_000)
+        XCTAssertEqual(output.seeks, [90_000], "no second skip")
+        XCTAssertEqual(model.skipping.shown?.skipLabel, "Skip Intro")
+    }
+
+    /// A Cast receiver handed playback at 1:30 reads 0 while it loads, which is not play starting in the intro.
+    func testAnOutputReadingZeroBeforeItReachesItsStartSkipsNothing() async throws {
+        try serveSegments(intro: "auto")
+        await model.start()
+        play(at: 0)
+        play(at: 0)
+        XCTAssertEqual(output.seeks, [])
+        XCTAssertNil(model.skipping.shown)
+        play(at: 90_000)
+        play(at: 30_000)
+        XCTAssertEqual(output.seeks, [90_000], "once moved, play reaching the intro skips it")
+    }
+}
