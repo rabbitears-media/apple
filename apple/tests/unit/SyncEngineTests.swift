@@ -304,7 +304,7 @@ final class SyncEngineTests: XCTestCase {
             SyncFixture.mode("unsupported", ranges: SyncFixture.ranges(schemaMax: 1)),
             SyncFixture.diff(
                 version: 8, tables: [Self.movie(3, "Dish")],
-                ranges: SyncFixture.ranges(apiMin: "0.60.0", apiMax: "1.0.0")),
+                ranges: SyncFixture.ranges(apiMin: "0.61.0", apiMax: "1.0.0")),
         ]
         for answer in excluded {
             try adopt(version: 5, titles: ["Antenna"])

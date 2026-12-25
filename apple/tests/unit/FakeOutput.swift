@@ -12,6 +12,7 @@ final class FakeOutput: VideoOutput {
     var isExternal = false
     var readiness = VideoReadiness.ready
     var hasStarted = true
+    var durationMs: Int64?
     var rung: (height: Int, bitrate: Int64)?
     func telemetry() async -> Components.Schemas.ThroughputTelemetry {
         .init(

@@ -120,3 +120,28 @@ struct SettingsRule: View {
         Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.horizontal, 10).padding(.vertical, 4)
     }
 }
+
+extension TVSettings {
+    /// The active profile's, this Apple TV's, and the library's languages once loaded.
+    @MainActor
+    init(model: AppModel, languages: TrackLanguages?) {
+        self.init()
+        let profile = model.activeProfile
+        kid = profile.map { $0.kind != .adult } == true
+        hidesKids = profile?.hideKidsContent == true
+        autoplay = profile?.autoplay ?? true
+        homeRows = profile?.homeRowSettings ?? []
+        skipForward = profile?.skipForward ?? .standard
+        skipBack = profile?.skipBack ?? .standard
+        introSkip = profile?.introSkipMode ?? .button
+        creditsSkip = profile?.creditsSkipMode ?? .button
+        audioLanguage = profile?.audioLanguage
+        subtitleLanguage = profile?.subtitleLanguage
+        audioLanguages = languages?.audio
+        subtitleLanguages = languages?.subtitle
+        avatar = model.avatarSettings
+        color = profile?.color
+        remember = model.profileMemory
+        household = model.householdPage
+    }
+}

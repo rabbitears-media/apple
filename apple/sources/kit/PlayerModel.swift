@@ -43,6 +43,7 @@ public final class PlayerModel {
     var editionId: UID?
     /// The Watch together this player follows.
     weak var together: WatchTogetherModel?
+    public let skipping = PlayerSkipping()
     /// The profile's languages, read once.
     var languages: ProfileLanguages?
     /// The audio's language where this player picked the track itself, for a forced subtitle in it.
@@ -352,6 +353,7 @@ public final class PlayerModel {
         if !subtitlesPicked { subtitleChoice = subtitles }
         await loadCues()
         if !stream.isOnDevice { file = summary }
+        await startSegments(item == nil ? nil : summary, from: stream.positionMs)
         showRendition()
     }
 
@@ -374,7 +376,9 @@ public final class PlayerModel {
     private func currentRung(in stream: PlaybackStream) -> RungInUse {
         rungInUse ?? RungInUse(height: stream.negotiated.height, bitrate: stream.negotiated.bitrate)
     }
+}
 
+extension PlayerModel {
     private func fail(_ error: any Error) {
         if APIError.from(error)?.status == 409 {
             self.error = "This title can’t play on this \(device)."
@@ -382,9 +386,7 @@ public final class PlayerModel {
             self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
     }
-}
 
-extension PlayerModel {
     /// Where the pointer is on the scrub bar, as a frame URL; nil when the file has no previews.
     public func previewURL(at seconds: Double) -> URL? {
         stream?.previews?.url(at: seconds, endpoint: endpoint)

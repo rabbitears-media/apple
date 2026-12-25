@@ -6,8 +6,9 @@ extension PlayerModel {
     /// for both opens paused, and a pause on the other side stops this one too.
     public func start(_ request: PlayRequest) async {
         request.together?.playerOpened()
-        await start(audioTrackId: request.audioTrackId, editionId: request.editionId, positionMs: request.positionMs)
+        // Before the stream loads, so auto never skips for one member alone.
         together = request.together
+        await start(audioTrackId: request.audioTrackId, editionId: request.editionId, positionMs: request.positionMs)
         attachTogether()
     }
 

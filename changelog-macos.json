@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-25",
+    "changes": [
+      "Needs Rabbit Ears server 0.60.0 or later.",
+      "Once your server has found a title’s intro or credits, the player shows Skip Intro or Skip Credits while they play; S skips too. Intros and Credits in Settings’ Playback pick, for each profile, whether the player shows that button, skips by itself, or does neither. Skipping credits that run to the end goes on to what’s up next."
+    ]
+  },
+  {
     "date": "2026-12-24",
     "changes": [
       "Works with Rabbit Ears server 0.58.0 and later.",
