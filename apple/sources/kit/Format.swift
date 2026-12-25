@@ -27,6 +27,7 @@ public enum Format {
         switch last {
         case "’", "'": return name
         case "s", "S": return name + "’"
+        // swiftlint:disable:next possessive_template
         default: return name + "’s"
         }
     }
