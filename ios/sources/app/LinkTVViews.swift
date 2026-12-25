@@ -65,11 +65,11 @@ struct LinkTVPage: View {
             Button("Cancel") { decide(link, false) }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
         }
         .disabled(link.deciding)
-        Text("The TV will show \(model.activeProfile?.name ?? "")\u{2019}s household. PINs still apply.")
+        Text(LinkTVModel.shows(model.activeProfile?.name))
             .font(.system(size: 13)).foregroundStyle(Theme.secondary)
     }
 
     private func decide(_ link: LinkTVModel, _ yes: Bool) {
-        Task { await link.decide(link: yes, as: model.activeProfile?.name ?? "") }
+        Task { await link.decide(link: yes, as: model.activeProfile?.name) }
     }
 }

@@ -40,7 +40,7 @@ struct PinSheet: View {
 
     var body: some View {
         SheetCard {
-            Text(member.hasPin ? "Change \(member.name)’s PIN" : "Set a PIN for \(member.name)")
+            Text(member.hasPin ? "Change \(Format.possessive(member.name)) PIN" : "Set a PIN for \(member.name)")
                 .font(.system(size: 20, weight: .bold))
             Text("Four digits, asked for when switching to \(member.name) on any device.")
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)

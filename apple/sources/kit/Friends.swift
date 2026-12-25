@@ -23,7 +23,7 @@ public enum FriendsText {
     public static func offerHelp(_ name: String) -> String {
         "Offer \(name) to an adult in another household by their email. Once they accept, \(name) appears in "
             + "Who’s watching there with the same watch history, playlists and limits, and the adults there can "
-            + "change \(name)’s settings as you can."
+            + "change \(Format.possessive(name)) settings as you can."
     }
     public static func profileNoLongerAdded(_ name: String) -> String { "\(name) can no longer be added." }
 
