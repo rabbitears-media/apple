@@ -29,10 +29,11 @@ enum ReplicaShown {
 
 extension Replica {
     /// The kit's own objects in a replica file, over whatever it already holds: its people's filtered views and
-    /// the shown tables' stand-ins. True when people moved.
+    /// the stand-ins of shown tables and skip segments. True when people moved.
     @discardableResult
     static func installOwn(_ db: Database) throws -> Bool {
         try ReplicaShown.install(db)
+        try ReplicaSkipSegments.install(db)
         return try ReplicaPeople.install(db)
     }
 }
