@@ -77,6 +77,24 @@ struct QualityPill: View {
     }
 }
 
+/// Skip Intro or Skip Credits over the video.
+struct SegmentSkipButton: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                .padding(.horizontal, 20).frame(minHeight: 44)
+                .background(.black.opacity(0.35), in: .capsule)
+                .background(.ultraThinMaterial, in: .capsule)
+                .overlay(Capsule().strokeBorder(.white.opacity(0.3)))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// The quality choices the server offers for this stream; `close` runs on a pick.
 struct QualityPopup: View {
     let model: PlayerModel
