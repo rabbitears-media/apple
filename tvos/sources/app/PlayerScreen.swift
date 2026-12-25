@@ -41,7 +41,7 @@ struct PlayerScreen: View {
 extension PlayerSurface {
     enum Popup { case quality, subtitles }
     enum Focus: Hashable {
-        case surface, pill, subtitles, next
+        case surface, skip, pill, subtitles, next
         case option(Int)
         case chapter(Int)
     }
@@ -49,8 +49,25 @@ extension PlayerSurface {
     /// While in sync, play, pause and seek go to the other member too, and the model applies them here.
     var together: WatchTogetherModel? { request.together.synced }
 
+    /// Skip Intro or Skip Credits while the playhead is in that segment.
+    var skipLabel: String? { model.skipping.shown?.skipLabel }
+
     func play() {
         Task { await model.resume(together: together) }
+    }
+
+    /// A seek of the viewer's, then play: in Watch together the play is sent once the seek is.
+    func play(fromMs ms: Int64) {
+        model.seeked(toMs: ms)
+        if let together {
+            Task {
+                await together.seek(toMs: ms)
+                await model.resume(together: together)
+            }
+        } else {
+            output.seek(toMs: ms)
+            Task { await model.resume() }
+        }
     }
 
     func pause() {
@@ -72,6 +89,7 @@ struct VideoCenter: ViewModifier {
     @Environment(CatalogModel.self) private var catalog
     @Environment(\.nowPlayingCenter) private var center
     let request: PlayRequest
+    let model: PlayerModel
     let output: AVPlayerOutput
     let toggle: () -> Void
     /// Brings the controls up, as a skip on the remote does.
@@ -83,9 +101,9 @@ struct VideoCenter: ViewModifier {
             let together = request.together.synced
             await center.showVideo(
                 nowPlaying, output: output, toggle: { PlayKey.shared.press(toggle) },
-                seek: { output.seek(toMs: $0, together: together) },
+                seek: { model.seek(toMs: $0, together: together) },
                 skip: { seconds in
-                    output.seek(toMs: output.positionMs + Int64(seconds * 1000), together: together)
+                    model.seek(toMs: output.positionMs + Int64(seconds * 1000), together: together)
                     poke()
                 })
         }
