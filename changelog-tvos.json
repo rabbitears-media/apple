@@ -6,7 +6,9 @@
       "Watch marks fill in like a pie, in steps of 5%: a movie, episode or video by how far into it you are, and a show, season, collection, channel or video playlist by how much of it you’ve watched.",
       "Video playlists show their watch mark on their tiles too.",
       "A channel in a playlist shows its watch mark too.",
-      "When your server’s public address is answered by something other than your server, as by a tunnel that’s down, the app finds your server on your local network, or shows that it’s offline."
+      "When your server’s public address is answered by something other than your server, as by a tunnel that’s down, the app finds your server on your local network, or shows that it’s offline.",
+      "A name ending in s takes an apostrophe alone: “Chris’ household”, “Enter James’ PIN”.",
+      "Who’s watching says “This device is in your household” when it can’t name the household yet, not “your’s household”."
     ]
   },
   {
