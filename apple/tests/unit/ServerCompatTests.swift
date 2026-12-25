@@ -7,11 +7,16 @@ import XCTest
 
 extension ReplicaFixture {
     /// The server's seeded test fixture as server 0.58.0 ships it: the same rows, without the shown_* tables
-    /// whose rows its views hold.
+    /// whose rows its views hold, and without the segments and each profile's skip modes of 0.60.0.
     func v058File() throws -> URL {
         try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
         let file = downloads.appending(path: "\(UUID().uuidString).part")
-        let rows = ReplicaSchema.sample.split(separator: "\n").filter { !$0.hasPrefix("INSERT INTO shown_") }
+        let modes = /,'[a-z]+','[a-z]+',(\d+),(\d+)\);$/
+        let rows = ReplicaSchema.sample.split(separator: "\n")
+            .filter { !$0.hasPrefix("INSERT INTO shown_") && !$0.hasPrefix("INSERT INTO media_segment") }
+            .map { row in
+                row.hasPrefix("INSERT INTO account VALUES") ? row.replacing(modes) { ",\($0.1),\($0.2));" } : row
+            }
         try DatabaseQueue(path: file.path(percentEncoded: false)).write { db in
             try db.execute(sql: ReplicaSchema058.v1)
             try db.execute(sql: rows.joined(separator: "\n"))

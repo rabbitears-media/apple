@@ -27,14 +27,14 @@ public actor ActionQueue {
     }
 
     /// The spec's info.version this build was generated from; ActionQueueTests holds it to openapi.yaml.
-    static let apiVersion = "0.59.0"
+    static let apiVersion = "0.60.0"
     /// The oldest server release whose replayed requests this build's queue builds alike, which every batch
     /// is stamped with, so a server from it on replays them. Set by hand, never by `make spec`; it is raised
     /// to the spec's version whenever `replayFingerprint` no longer matches the spec.
-    static let replayVersion = "0.58.0"
+    static let replayVersion = "0.60.0"
     /// apple/tools' replay-fingerprint of the spec at `replayVersion`; apple/scripts/test-replay-version.sh
     /// holds the committed spec to it.
-    static let replayFingerprint = "99c0cb011b6a08d3cc312a00435ab133cf9a1ec694c828091675fdc37a41fef5"
+    static let replayFingerprint = "452ef105f954f0a24a5a78a90cab8a568f5c158fed6d68b1eb753e386b9fb4ae"
     /// SyncActionBatch's maxItems.
     static let batchLimit = 100
     /// SyncAction's touched maxItems; ActionRecorderTests holds it to openapi.yaml.
