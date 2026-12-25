@@ -100,6 +100,29 @@ final class HouseholdActionsTests: XCTestCase {
         XCTAssertNil(body["autoplay"])
     }
 
+    func testIntroAndCreditsModesAreSavedHereAtOnceAndEachKindKeepsItsOwn() async throws {
+        let sync = try await app.synced()
+        try await app.model.choose(try XCTUnwrap(app.model.profiles.first))
+        app.offline()
+        XCTAssertEqual(robin.introSkipMode, .button, "a profile that never chose gets the button")
+        try await app.model.savePreferences(for: robin, color: nil, hideKidsContent: nil, introSkip: .auto)
+        try await app.model.savePreferences(for: robin, color: nil, hideKidsContent: nil, creditsSkip: .off)
+        let kid = try XCTUnwrap(app.model.profiles.first { $0.id == 2 })
+        XCTAssertEqual([kid.introSkipMode, kid.creditsSkipMode], [.auto, .off])
+        XCTAssertEqual(app.model.activeProfile.map { [$0.introSkipMode, $0.creditsSkipMode] }, [.button, .button])
+        let intro: String? = try await app.value("SELECT intro_skip FROM account WHERE id = \(sqlID(2))")
+        let credits: String? = try await app.value("SELECT credits_skip FROM account WHERE id = \(sqlID(2))")
+        XCTAssertEqual([intro, credits], ["auto", "off"])
+
+        app.routes.failure = nil
+        _ = await sync.queue.flush()
+        let bodies = app.sentBodies().suffix(2)
+        XCTAssertEqual(bodies.first?["introSkip"] as? String, "auto")
+        XCTAssertNil(bodies.first?["creditsSkip"])
+        XCTAssertEqual(bodies.last?["creditsSkip"] as? String, "off")
+        XCTAssertNil(bodies.last?["introSkip"])
+    }
+
     func testLanguagesAreSavedHereAtOnceAndAnEmptyOneBlanksIt() async throws {
         let sync = try await app.synced()
         try await app.model.choose(try XCTUnwrap(app.model.profiles.first))

@@ -109,6 +109,20 @@ final class ServerCompatTests: XCTestCase {
         XCTAssertFalse(older.isEmpty)
     }
 
+    func testTheOlderSnapshotHasNoSegmentsAndNoProfileSkipModes() async throws {
+        let older = try v058()
+        let (files, modes) = try await older.read { db in
+            let files = try UID.fetchAll(db, sql: "SELECT id FROM media_file")
+            let segments = try files.flatMap { try MediaSummary.read($0, db)?.segments ?? [] }
+            let profiles = try UID.fetchAll(db, sql: "SELECT id FROM account")
+            let modes = try profiles.map { try SegmentSkips.modes($0, db) }
+            return (segments, modes.flatMap { [$0.intro, $0.credits] })
+        }
+        XCTAssertEqual(files, [])
+        XCTAssertFalse(modes.isEmpty)
+        XCTAssertEqual(Set(modes.map { $0 == nil }), [true], "every profile reads as one that never chose")
+    }
+
     func testAReplicaAnOlderBuildAdoptedFromTheOlderServerOpensWithTheShownViews() async throws {
         let directory = other.directory
         let replica = try other.open()
