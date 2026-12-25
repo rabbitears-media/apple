@@ -69,6 +69,7 @@ struct PlayerSurface: View {
     @State private var upNext: UpNextModel?
     /// What the Leaving the player dialog says, while it is up.
     @State private var asking: String?
+    @State private var footerHeight: CGFloat = 0
 
     var body: some View {
         // Read once per render, not on every tick of the timeline below.
@@ -93,6 +94,13 @@ struct PlayerSurface: View {
                     }
                     if !controlsGone { controls(now: now, next: next).opacity(showControls ? 1 : 0) }
                 }
+            }
+            if upNext == nil, popup == nil, let label = model.skipping.shown?.skipLabel {
+                // Outside the fading controls, so it stays while the playhead is in the segment; above their
+                // footer while they show, and out of the way of their menus.
+                SegmentSkipButton(label: label) { model.skipSegment(together: shared) }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, 16).padding(.bottom, showControls ? footerHeight + 18 : 24)
             }
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
@@ -167,6 +175,7 @@ struct PlayerSurface: View {
                 center
                 Spacer()
                 footer(now: now, next: next)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { footerHeight = $0 }
             }
             // Inside the safe area, so the notch and home indicator stay clear in either orientation.
             .padding(.horizontal, 8)
@@ -346,7 +355,7 @@ struct PlayerSurface: View {
         poke()
     }
 
-    private func seek(toMs ms: Int64) { model.output.seek(toMs: ms, together: shared) }
+    private func seek(toMs ms: Int64) { model.seek(toMs: ms, together: shared) }
 
     private var exits: PlayerExit {
         PlayerExit(request: request, model: model, catalog: catalog, browser: browser, close: close)
