@@ -19,9 +19,12 @@ extension PlayerModel {
     /// A seek of the viewer's, through `together` when given: a segment it lands in shows its Skip
     /// control, and auto leaves it.
     public func seek(toMs ms: Int64, together: WatchTogetherModel?) {
-        skipping.skips.seeked(toMs: max(0, ms))
+        seeked(toMs: ms)
         output.seek(toMs: ms, together: together)
     }
+
+    /// Marks a seek of the viewer's that the caller makes itself, as one it awaits through Watch together.
+    public func seeked(toMs ms: Int64) { skipping.skips.seeked(toMs: max(0, ms)) }
 
     /// Skips the segment whose control shows: a seek past it, which every member of `together` follows.
     public func skipSegment(together: WatchTogetherModel?) {
