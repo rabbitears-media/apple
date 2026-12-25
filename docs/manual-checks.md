@@ -19,6 +19,12 @@ plus anything a device must show.
 - Every movie station shows its art; `screenshots/*/06-stations.png`.
 - The player is paused near 2:48 with its controls showing;
   `screenshots/*/03-player.png`.
+- Skip Intro and Skip Credits, against a server with skip segments on and an
+  episode whose intro and credits it found: the button shows bottom right
+  while the intro plays, with the controls up or not, and skips to the
+  intro's end; with Intros on Skip automatically the intro skips once by
+  itself, and a seek back into it shows the button instead; Skip Credits on
+  credits that run to the end brings up Up next.
 
 ------------------------------------------------------------------------
 ## iPhone and iPad
@@ -45,6 +51,10 @@ plus anything a device must show.
 - The Monogram color grid is four discs to a row, the current color ticked
   in white apart from the focus ring; Left from its first column moves out,
   and its other edges hold.
+- In the player, Skip Intro or Skip Credits never takes focus by itself; Up
+  from the seek bar while it shows brings the controls up with focus on it,
+  first in the button row, and with the controls hidden it shows as a pill
+  bottom right.
 
 ------------------------------------------------------------------------
 ## Mac
