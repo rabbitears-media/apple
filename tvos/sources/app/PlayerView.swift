@@ -68,6 +68,10 @@ struct PlayerSurface: View {
                 UpNextCard(upNext: upNext, play: { playNext(upNext.request) }, cancel: leave)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(Theme.safeArea)
+            } else if let label = skipLabel, !showControls, scrubbing == nil {
+                SkipPill(label: label)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(Theme.safeArea)
             }
             if let leaving { LeaveDialog(text: leaving, keep: keepWatching, exits: exits) }
         }
@@ -80,7 +84,7 @@ struct PlayerSurface: View {
             remote = RemoteScrub(back: app.skipBack.seconds, forward: app.skipForward.seconds)
         }
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: finish))
-        .modifier(VideoCenter(request: request, output: output, toggle: togglePlay, poke: poke))
+        .modifier(VideoCenter(request: request, model: model, output: output, toggle: togglePlay, poke: poke))
         .task(id: lastActivity) {
             guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil, scrubbing == nil,
                 !strip, leaving == nil
@@ -92,6 +96,7 @@ struct PlayerSurface: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Task { await model.reportPosition() } }
         }
+        .onChange(of: skipLabel) { _, label in if label == nil, focus == .skip { focus = .surface } }
     }
 
     private var timeline: PlayerTimeline { model.timeline(expected: catalog.catalog.expectedTimeline(request)) }
@@ -123,7 +128,11 @@ struct PlayerSurface: View {
                 HStack(alignment: .bottom) {
                     heading(chapter: chapters.isEmpty ? nil : chapters.line(at: position))
                     Spacer(minLength: 40)
-                    if scrubbing == nil, !strip { buttons(next: next) }
+                    if scrubbing == nil, !strip {
+                        buttons(next: next)
+                    } else if let label = skipLabel {
+                        SkipPill(label: label)
+                    }
                 }
                 ScrubTrack(
                     position: position, duration: total, scrubbing: scrubbing != nil,
@@ -132,7 +141,7 @@ struct PlayerSurface: View {
                     chapter: chapters.isEmpty ? nil : chapters.line(at: position)
                 )
                 .padding(.top, 26)
-                timeRow(position: position, total: total)
+                ScrubTimes(position: position, total: total, scrubbing: scrubbing != nil, scanning: scanning)
                 if strip {
                     ChapterStrip(
                         chapters: chapters, playing: chapters.index(at: playing), picture: model.previewURL,
@@ -163,6 +172,9 @@ struct PlayerSurface: View {
 
     private func buttons(next: Item?) -> some View {
         HStack(spacing: 20) {
+            if let label = skipLabel {
+                Button(label, action: skipSegment).focused($focus, equals: .skip)
+            }
             Button {
                 open(.quality)
             } label: {
@@ -205,15 +217,7 @@ struct PlayerSurface: View {
 
     /// One seek, which Watch together sends to the partner too.
     private func play(from target: Double) {
-        if let together {
-            Task {
-                await together.seek(toMs: Int64(target * 1000))
-                await model.resume(together: together)
-            }
-        } else {
-            output.seek(toMs: Int64(target * 1000))
-            Task { await model.resume() }
-        }
+        play(fromMs: Int64(target * 1000))
         endScrub()
         closeStrip()
     }
@@ -222,6 +226,10 @@ struct PlayerSurface: View {
         switch direction {
         case .left, .right:
             if let seconds = remote.move(direction == .left ? .back : .forward, at: Self.now) { scrub(by: seconds) }
+        case .up where skipLabel != nil && scrubbing == nil:
+            poke()
+            // Focus moves once the row is drawn.
+            Task { focus = .skip }
         case .up where showControls && scrubbing == nil: focus = .pill
         case .down where showControls && popup == nil && !model.chapters.isEmpty: openStrip()
         default: poke()
@@ -332,21 +340,6 @@ extension PlayerSurface {
 
     private var scanning: Bool { remote.scanning(at: Self.now) != nil }
 
-    private func timeRow(position: Double, total: Double) -> some View {
-        HStack {
-            Text(Format.clock(seconds: position)).monospacedDigit()
-            Spacer()
-            if scrubbing != nil {
-                Text(scanning ? "Release to stop" : "Click to play from here · Back to return")
-                    .foregroundStyle(Theme.secondary)
-                Spacer()
-            }
-            Text("-" + Format.clock(seconds: total - position)).monospacedDigit()
-        }
-        .font(.system(size: 30))
-        .padding(.top, 24)
-    }
-
     /// While scanning, its speed; while clicks grow, the total in amber and what the next quick click moves.
     private func badges(moved: Double) -> [ScrubBadge] {
         let total = ScrubBadge(text: RemoteScrub.total(moved))
@@ -390,6 +383,12 @@ extension PlayerSurface {
         remote.pressEnded(at: Self.now)
         scan?.cancel()
         if scrubbing != nil { poke() }
+    }
+
+    private func skipSegment() {
+        model.skipSegment(together: together)
+        focus = .surface
+        poke()
     }
 
     private func endScrub() {

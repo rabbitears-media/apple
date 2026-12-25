@@ -173,6 +173,17 @@ struct PreferencesView: View {
         switch setting {
         case .skipForward: (settings.skipForward.label, "How far a click right on the remote jumps.")
         case .skipBack: (settings.skipBack.label, "How far a click left on the remote jumps.")
+        case .introSkip:
+            (
+                settings.introSkip.label(for: .intro),
+                "What the player does in a title\u{2019}s intro, once the server has found it."
+            )
+        case .creditsSkip:
+            (
+                settings.creditsSkip.label(for: .credits),
+                "What the player does in the credits; skipping credits that run to the end goes on to "
+                    + "what\u{2019}s up next."
+            )
         case .audioLanguage: (language(settings.audioLanguage), nil)
         case .subtitleLanguage: (language(settings.subtitleLanguage), nil)
         default: nil
@@ -276,9 +287,11 @@ struct PreferencesView: View {
             label()
         }
     }
+}
 
-    // MARK: Saving
+// MARK: Saving
 
+extension PreferencesView {
     /// Select on a box saves it; on a row with a list, moves in.
     private func select(_ setting: TVSetting, _ settings: TVSettings) {
         switch setting {
@@ -306,6 +319,12 @@ struct PreferencesView: View {
                 try await model.savePreferences(
                     for: $0, color: nil, hideKidsContent: nil, skipForward: setting == .skipForward ? amount : nil,
                     skipBack: setting == .skipBack ? amount : nil)
+            }
+        case .skipMode(let mode):
+            save(setting) {
+                try await model.savePreferences(
+                    for: $0, color: nil, hideKidsContent: nil, introSkip: setting == .introSkip ? mode : nil,
+                    creditsSkip: setting == .creditsSkip ? mode : nil)
             }
         case .language(let code):
             save(setting) {
@@ -357,29 +376,6 @@ extension SettingsLevels.Focus {
         case .choice(let index): "setting-choice-\(index)"
         case .grid: "setting-colors"
         }
-    }
-}
-
-extension TVSettings {
-    /// The active profile's, this Apple TV's, and the library's languages once loaded.
-    @MainActor
-    init(model: AppModel, languages: TrackLanguages?) {
-        self.init()
-        let profile = model.activeProfile
-        kid = profile.map { $0.kind != .adult } == true
-        hidesKids = profile?.hideKidsContent == true
-        autoplay = profile?.autoplay ?? true
-        homeRows = profile?.homeRowSettings ?? []
-        skipForward = profile?.skipForward ?? .standard
-        skipBack = profile?.skipBack ?? .standard
-        audioLanguage = profile?.audioLanguage
-        subtitleLanguage = profile?.subtitleLanguage
-        audioLanguages = languages?.audio
-        subtitleLanguages = languages?.subtitle
-        avatar = model.avatarSettings
-        color = profile?.color
-        remember = model.profileMemory
-        household = model.householdPage
     }
 }
 

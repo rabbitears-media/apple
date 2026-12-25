@@ -214,6 +214,20 @@ struct PlayerButtonStyle: ButtonStyle {
     }
 }
 
+/// Skip Intro or Skip Credits where the row's button is not drawn: it only shows, and Up reaches the button.
+struct SkipPill: View {
+    let label: String
+
+    var body: some View {
+        Text(label)
+            .font(.system(size: 28, weight: .bold))
+            .padding(.horizontal, 24)
+            .frame(height: 64)
+            .background(.black.opacity(0.6), in: .capsule)
+            .overlay(Capsule().strokeBorder(.white.opacity(0.4)))
+    }
+}
+
 struct BareButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label }
 }

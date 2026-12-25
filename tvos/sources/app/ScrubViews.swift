@@ -85,6 +85,29 @@ struct PreviewCard: View {
     }
 }
 
+/// The times under the seek bar, with while scrubbing what the remote does next.
+struct ScrubTimes: View {
+    let position: Double
+    let total: Double
+    let scrubbing: Bool
+    let scanning: Bool
+
+    var body: some View {
+        HStack {
+            Text(Format.clock(seconds: position)).monospacedDigit()
+            Spacer()
+            if scrubbing {
+                Text(scanning ? "Release to stop" : "Click to play from here · Back to return")
+                    .foregroundStyle(Theme.secondary)
+                Spacer()
+            }
+            Text("-" + Format.clock(seconds: total - position)).monospacedDigit()
+        }
+        .font(.system(size: 30))
+        .padding(.top, 24)
+    }
+}
+
 /// The amber one leads: a scan's speed, or a total while clicks are growing.
 struct ScrubBadge: Hashable {
     let text: String

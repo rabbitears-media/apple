@@ -4,7 +4,7 @@ import RabbitEarsAPI
 public enum TVSetting: Hashable, Sendable {
     case hideKidsContent
     case homeRow(HomeRowSetting.KindPayload)
-    case autoplay, skipForward, skipBack, audioLanguage, subtitleLanguage
+    case autoplay, skipForward, skipBack, introSkip, creditsSkip, audioLanguage, subtitleLanguage
     case useGravatar, monogramColor
     case rememberProfile, skipPin
     /// Household's rows, which only list.
@@ -40,6 +40,7 @@ public enum HomeRowAction: Hashable, Sendable {
 public struct TVChoice: Hashable, Sendable {
     public enum Value: Hashable, Sendable {
         case skip(SkipSeconds)
+        case skipMode(SkipMode)
         /// Blank is the profile's default.
         case language(String)
         case home(HomeRowAction)
@@ -61,6 +62,8 @@ public struct TVSettings: Equatable, Sendable {
     public var homeRows: [HomeRowSetting] = []
     public var skipForward = SkipSeconds.standard
     public var skipBack = SkipSeconds.standard
+    public var introSkip = SkipMode.button
+    public var creditsSkip = SkipMode.button
     public var audioLanguage: String?
     public var subtitleLanguage: String?
     /// The library's languages; nil until they load.
@@ -82,7 +85,8 @@ public struct TVSettings: Equatable, Sendable {
     public func rows(_ section: PreferencesSection) -> [TVSetting] {
         switch section {
         case .browsing: (kid ? [] : [.hideKidsContent]) + homeRows.map { .homeRow($0.kind) }
-        case .playback: [.autoplay, .skipForward, .skipBack, .audioLanguage, .subtitleLanguage]
+        case .playback:
+            [.autoplay, .skipForward, .skipBack, .introSkip, .creditsSkip, .audioLanguage, .subtitleLanguage]
         case .account:
             avatar.map { ($0.offersGravatar ? [.useGravatar] : []) + ($0.showsColors ? [.monogramColor] : []) } ?? []
         case .device: [.rememberProfile] + (remember.remember ? [.skipPin] : [])
@@ -97,6 +101,8 @@ public struct TVSettings: Equatable, Sendable {
         switch setting {
         case .skipForward: return skips(skipForward)
         case .skipBack: return skips(skipBack)
+        case .introSkip: return modes(introSkip, for: .intro)
+        case .creditsSkip: return modes(creditsSkip, for: .credits)
         case .audioLanguage: return languages(audioLanguage, audioLanguages)
         case .subtitleLanguage: return languages(subtitleLanguage, subtitleLanguages)
         case .homeRow(let kind): return homeActions(kind)
@@ -119,7 +125,8 @@ public struct TVSettings: Equatable, Sendable {
 
     private static let titles: [TVSetting: String] = [
         .hideKidsContent: "Hide kids\u{2019} content", .autoplay: "Autoplay", .skipForward: "Skip forward",
-        .skipBack: "Skip back", .audioLanguage: "Audio language", .subtitleLanguage: "Subtitle language",
+        .skipBack: "Skip back", .introSkip: "Intros", .creditsSkip: "Credits", .audioLanguage: "Audio language",
+        .subtitleLanguage: "Subtitle language",
         .useGravatar: "Use Gravatar", .monogramColor: "Monogram color", .rememberProfile: "Remember profile",
         .skipPin: "Skip PIN",
     ]
@@ -137,6 +144,10 @@ public struct TVSettings: Equatable, Sendable {
 
     private func skips(_ current: SkipSeconds) -> [TVChoice] {
         SkipSeconds.allCases.map { TVChoice(value: .skip($0), label: $0.label, checked: $0 == current) }
+    }
+
+    private func modes(_ current: SkipMode, for kind: MediaSegment.KindPayload) -> [TVChoice] {
+        SkipMode.allCases.map { TVChoice(value: .skipMode($0), label: $0.label(for: kind), checked: $0 == current) }
     }
 
     private func languages(_ current: String?, _ listed: [String]?) -> [TVChoice] {
