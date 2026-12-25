@@ -16,3 +16,11 @@ disabled_rules:
   - closure_parameter_position
 opening_brace:
   ignore_multiline_statement_conditions: true
+# "\(name)’s" is wrong for a name ending in s; Format.possessive(_:) alone
+# forms a name's possessive.
+custom_rules:
+  possessive_template:
+    name: Possessive template
+    regex: '(\)|"|@)(’|''|\\u\{2019\}|\\u\{0*27\})s\b'
+    message: Form a name's possessive with Format.possessive(_:)
+    severity: error
