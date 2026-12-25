@@ -11,8 +11,9 @@ extension ActionQueue {
     /// home_row rows, numbered in order.
     func setProfilePreferences(
         _ id: UID, color: String?, hideKidsContent: Bool?, autoplay: Bool?, skipForward: SkipSeconds? = nil,
-        skipBack: SkipSeconds? = nil, homeRows: [HomeRowSetting]? = nil, audioLanguage: String? = nil,
-        subtitleLanguage: String? = nil, useGravatar: Bool? = nil, as profileId: UID
+        skipBack: SkipSeconds? = nil, introSkip: SkipMode? = nil, creditsSkip: SkipMode? = nil,
+        homeRows: [HomeRowSetting]? = nil, audioLanguage: String? = nil, subtitleLanguage: String? = nil,
+        useGravatar: Bool? = nil, as profileId: UID
     ) async throws {
         var touched = [try Components.Schemas.SyncTouched.row("account", id)]
         if color != nil { touched.append(try .row("account_card", id)) }
@@ -31,8 +32,9 @@ extension ActionQueue {
                         .init(
                             color: color, hideKidsContent: hideKidsContent, useGravatar: useGravatar,
                             autoplay: autoplay,
-                            skipForwardSeconds: skipForward, skipBackSeconds: skipBack, homeRows: homeRows,
-                            audioLanguage: audioLanguage, subtitleLanguage: subtitleLanguage)))
+                            skipForwardSeconds: skipForward, skipBackSeconds: skipBack, introSkip: introSkip,
+                            creditsSkip: creditsSkip, homeRows: homeRows, audioLanguage: audioLanguage,
+                            subtitleLanguage: subtitleLanguage)))
             },
             apply: { db, _ in
                 try db.execute(
@@ -43,12 +45,14 @@ extension ActionQueue {
                             skip_back_seconds = COALESCE(?, skip_back_seconds),
                             audio_language = CASE WHEN ?7 IS NULL THEN audio_language ELSE NULLIF(?7, '') END,
                             subtitle_language = CASE WHEN ?8 IS NULL THEN subtitle_language ELSE NULLIF(?8, '') END,
-                            no_gravatar = COALESCE(?9, no_gravatar)
+                            no_gravatar = COALESCE(?9, no_gravatar),
+                            intro_skip = COALESCE(?10, intro_skip), credits_skip = COALESCE(?11, credits_skip)
                         WHERE id = ?6
                         """,
                     arguments: [
                         color, hideKidsContent, autoplay.map { !$0 }, skipForward?.rawValue, skipBack?.rawValue, id,
-                        audioLanguage, subtitleLanguage, useGravatar.map { !$0 },
+                        audioLanguage, subtitleLanguage, useGravatar.map { !$0 }, introSkip?.rawValue,
+                        creditsSkip?.rawValue,
                     ])
                 if let homeRows {
                     try db.execute(sql: "DELETE FROM home_row WHERE account_id = ?", arguments: [id])

@@ -9,6 +9,8 @@ public struct MediaSummary: Sendable {
     public let id: UID
     public let tracks: [Track]
     public let chapters: [Components.Schemas.Chapter]
+    /// Its intro and credits, by startMs; none while the server's skipSegments setting is off.
+    public let segments: [MediaSegment]
     let bitrate: Int64?
     let sizeBytes: Int64
     /// The file's base name, which only the server's listing gives; the replica holds none.
@@ -16,17 +18,18 @@ public struct MediaSummary: Sendable {
 
     public init(_ file: Components.Schemas.MediaFile) {
         self.init(
-            id: file.id, tracks: file.tracks, chapters: file.chapters, bitrate: file.bitrate,
-            sizeBytes: file.sizeBytes, name: URL(fileURLWithPath: file.path).lastPathComponent)
+            id: file.id, tracks: file.tracks, chapters: file.chapters, segments: file.segments ?? [],
+            bitrate: file.bitrate, sizeBytes: file.sizeBytes, name: URL(fileURLWithPath: file.path).lastPathComponent)
     }
 
     init(
-        id: UID, tracks: [Track], chapters: [Components.Schemas.Chapter], bitrate: Int64?, sizeBytes: Int64,
-        name: String?
+        id: UID, tracks: [Track], chapters: [Components.Schemas.Chapter], segments: [MediaSegment] = [],
+        bitrate: Int64?, sizeBytes: Int64, name: String?
     ) {
         self.id = id
         self.tracks = tracks
         self.chapters = chapters
+        self.segments = segments
         self.bitrate = bitrate
         self.sizeBytes = sizeBytes
         self.name = name
@@ -129,9 +132,16 @@ extension MediaSummary {
                 id: $0["id"], position: $0["position"], startMs: $0["start_ms"], endMs: $0["end_ms"],
                 title: $0["title"])
         }
+        let segments = try Row.fetchAll(
+            db, sql: "SELECT * FROM media_segment WHERE media_file_id = ? ORDER BY start_ms", arguments: [id]
+        ).map {
+            MediaSegment(
+                id: $0["id"], kind: .init(serverValue: $0["kind"]), startMs: $0["start_ms"], endMs: $0["end_ms"],
+                source: .init(serverValue: $0["source"]))
+        }
         return MediaSummary(
-            id: id, tracks: tracks, chapters: chapters, bitrate: file["bitrate"], sizeBytes: file["size_bytes"],
-            name: nil)
+            id: id, tracks: tracks, chapters: chapters, segments: segments, bitrate: file["bitrate"],
+            sizeBytes: file["size_bytes"], name: nil)
     }
 }
 
