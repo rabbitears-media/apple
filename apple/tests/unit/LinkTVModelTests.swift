@@ -68,7 +68,7 @@ final class LinkTVModelTests: XCTestCase {
                 + "yourself right now.")
     }
 
-    func testLinkingApprovesTheCode() async throws {
+    private func approving() async -> LinkTVModel {
         transport.routes["GET /link/7KQ4-MNP2"] = (.ok, preview())
         transport.routes["POST /link/7KQ4-MNP2/approve"] = (
             .ok,
@@ -79,10 +79,24 @@ final class LinkTVModelTests: XCTestCase {
         let link = model()
         link.enter("7KQ4-MNP2")
         await link.look()
+        return link
+    }
+
+    func testLinkingApprovesTheCode() async throws {
+        let link = await approving()
         await link.decide(link: true, as: "Avery")
         XCTAssertEqual(
             link.state, .done(title: "TV linked", detail: "Living Room TV will sign in to Avery’s household."))
         XCTAssertEqual(transport.paths(.post), ["/link/7KQ4-MNP2/approve"])
+    }
+
+    func testTheTVShowsTheAdultsHouseholdOrYours() async {
+        XCTAssertEqual(LinkTVModel.shows("Avery"), "The TV will show Avery’s household. PINs still apply.")
+        XCTAssertEqual(LinkTVModel.shows("Chris"), "The TV will show Chris’ household. PINs still apply.")
+        XCTAssertEqual(LinkTVModel.shows(nil), "The TV will show your household. PINs still apply.")
+        let link = await approving()
+        await link.decide(link: true, as: nil)
+        XCTAssertEqual(link.state, .done(title: "TV linked", detail: "Living Room TV will sign in to your household."))
     }
 
     func testCancelDeniesTheCode() async throws {

@@ -64,7 +64,9 @@ struct PinPage: View {
             .padding(16)
         }
         .background(Theme.ground)
-        .navigationTitle(member.hasPin ? "Change \(member.name)’s PIN" : "Set a PIN for \(member.name)")
+        .navigationTitle(
+            member.hasPin ? "Change \(Format.possessive(member.name)) PIN" : "Set a PIN for \(member.name)"
+        )
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Save") { save(pin) }.disabled(!valid) }

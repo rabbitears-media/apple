@@ -42,6 +42,10 @@ extension AppModel {
     /// The active adult only visits this household, so may leave it.
     public var visiting: Bool { serverActiveProfile?.present == true }
     public var householdName: String? { me?.household?.name ?? me?.account.name }
+    /// Says "your household" before there is a Me to name it.
+    public var deviceHousehold: String {
+        "This device is in \(householdName.map(Format.possessive) ?? "your") household."
+    }
 }
 
 /// What Preferences' Household shows an adult, from the kept Me, so offline too.

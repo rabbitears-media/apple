@@ -80,11 +80,11 @@ struct LinkTVSheet: View {
                 .keyboardShortcut(.defaultAction)
         }
         .disabled(link.deciding)
-        Text("The TV will show \(model.activeProfile?.name ?? "")’s household. PINs still apply.")
+        Text(LinkTVModel.shows(model.activeProfile?.name))
             .font(.system(size: 12)).foregroundStyle(Theme.secondary)
     }
 
     private func decide(_ link: LinkTVModel, _ yes: Bool) {
-        Task { await link.decide(link: yes, as: model.activeProfile?.name ?? "") }
+        Task { await link.decide(link: yes, as: model.activeProfile?.name) }
     }
 }

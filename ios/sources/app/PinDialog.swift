@@ -15,8 +15,8 @@ struct PinDialog: View {
             Color.black.opacity(0.62).ignoresSafeArea().onTapGesture(perform: close)
             VStack(spacing: 18) {
                 Avatar(account: profile, size: 72)
-                Text("Enter \(profile.name)’s PIN").font(.system(size: 20, weight: .bold)).accessibilityAddTraits(
-                    .isHeader)
+                Text("Enter \(Format.possessive(profile.name)) PIN").font(.system(size: 20, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 16) {
                     ForEach(0..<PinEntry.length, id: \.self) { index in
                         Circle().fill(index < entry.digits.count ? Theme.amber : .white.opacity(0.2))

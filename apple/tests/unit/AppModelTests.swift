@@ -36,6 +36,12 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(request.deviceName, "Test Mac")
     }
 
+    func testTheDeviceIsInYourHouseholdUntilMeNamesIt() async throws {
+        XCTAssertEqual(model.deviceHousehold, "This device is in your household.")
+        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "secret")
+        XCTAssertEqual(model.deviceHousehold, "This device is in Avery’s household.")
+    }
+
     func testWrongCredentialsAndBadServersSayWhy() async {
         transport.routes["POST /auth/sign-in"] = (.unauthorized, Fixtures.error("unauthorized"))
         await assertThrows(.wrongCredentials) {

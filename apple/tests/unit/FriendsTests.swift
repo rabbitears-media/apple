@@ -309,4 +309,9 @@ final class FriendsTests: XCTestCase {
             FriendsText.removeMessage,
             "They won’t be told. Playlists you’ve shared stay shared until you stop sharing them.")
     }
+
+    func testAnOfferNamesTheProfileAndItsSettings() {
+        XCTAssertTrue(FriendsText.offerHelp("Max").hasSuffix("can change Max’s settings as you can."))
+        XCTAssertTrue(FriendsText.offerHelp("Lucas").hasSuffix("can change Lucas’ settings as you can."))
+    }
 }

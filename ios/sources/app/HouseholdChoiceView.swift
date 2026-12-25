@@ -20,7 +20,8 @@ struct HouseholdChoiceView: View {
             VStack(spacing: 0) {
                 ForEach(Array(model.households.enumerated()), id: \.element.id) { index, household in
                     RadioRow(
-                        title: "\(household.name)’s household", detail: index == 0 ? "Yours" : "Visiting",
+                        title: "\(Format.possessive(household.name)) household",
+                        detail: index == 0 ? "Yours" : "Visiting",
                         selected: chosen == household.id
                     ) {
                         chosen = household.id
