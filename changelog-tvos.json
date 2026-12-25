@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-25",
+    "changes": [
+      "A name ending in s takes an apostrophe alone: “Chris’ household”, “Enter James’ PIN”.",
+      "Who’s watching says “This device is in your household” when it can’t name the household yet, not “your’s household”.",
+      "Who’s watching and the choice of household at sign-in name a household by its own name, as in “This device is in The Riveras.”, instead of by its owner’s."
+    ]
+  },
+  {
     "date": "2026-12-24",
     "changes": [
       "Works with Rabbit Ears server 0.58.0 and later.",

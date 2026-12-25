@@ -19,6 +19,25 @@ public enum Format {
         }
     }
 
+    /// A name's possessive as every client forms it, the name kept as given: "Ada’s", "Chris’", "Jones’" as it
+    /// is, and "" for "". Only a last scalar s or S takes ’ alone: an accented s, a combining mark or a sigma
+    /// takes ’s. The server's fixtures/possessive.json lists cases.
+    public static func possessive(_ name: String) -> String {
+        guard let last = name.unicodeScalars.last else { return "" }
+        switch last {
+        case "’", "'": return name
+        case "s", "S": return name + "’"
+        // swiftlint:disable:next possessive_template
+        default: return name + "’s"
+        }
+    }
+
+    /// How a sentence names a household: its own name, else its owner's possessive and "household", else
+    /// "your household" before the owner is known.
+    public static func household(_ name: String?, owner: String?) -> String {
+        name ?? "\(owner.map(possessive) ?? "your") household"
+    }
+
     public static func remaining(ms: Int64) -> String {
         "\(runtime(minutes: Int((ms + 30_000) / 60_000))) left"
     }

@@ -154,7 +154,7 @@ extension OwnProfileTests {
         )
         try await app.renameHousehold("  The Den \n")
         XCTAssertEqual(transport.json(.put, "/household")?["name"] as? String, "The Den")
-        XCTAssertEqual(app.householdName, "The Den")
+        XCTAssertEqual(app.deviceHousehold, "This device is in The Den.")
         XCTAssertEqual(app.householdPage?.name, "The Den")
     }
 
@@ -166,7 +166,7 @@ extension OwnProfileTests {
         } catch {
             XCTAssertEqual(error as? AppError, .server("Name is required."))
         }
-        XCTAssertEqual(app.householdName, "Avery")
+        XCTAssertEqual(app.deviceHousehold, "This device is in Avery.")
     }
 
     func testHouseholdOnTheWebIsAtThePublicAddressElseTheOneConnectedTo() throws {

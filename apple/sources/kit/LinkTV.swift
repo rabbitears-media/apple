@@ -80,15 +80,21 @@ public final class LinkTVModel {
             + "yourself right now."
     }
 
-    /// Link this TV, or Cancel, which turns it away; `adult` is whose household the TV will show.
-    public func decide(link: Bool, as adult: String) async {
+    /// What the TV will show once linked, `household` as `AppModel.linkedHousehold` names it.
+    public static func shows(_ household: String) -> String {
+        "The TV will show \(household). PINs still apply."
+    }
+
+    /// Link this TV, or Cancel, which turns it away; `household` is the one the TV will sign in to.
+    public func decide(link: Bool, into household: String) async {
         guard case .found(let preview) = state, !deciding else { return }
         deciding = true
         defer { deciding = false }
         do {
             if link {
                 _ = try await client.approveDeviceLink(path: .init(code: code)).ok
-                state = .done(title: "TV linked", detail: "\(preview.deviceName) will sign in to \(adult)’s household.")
+                state = .done(
+                    title: "TV linked", detail: "\(preview.deviceName) will sign in to \(household).")
             } else {
                 _ = try await client.denyDeviceLink(path: .init(code: code)).noContent
                 state = .done(title: "Not linked", detail: "\(preview.deviceName) was not signed in.")

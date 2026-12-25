@@ -68,7 +68,7 @@ final class LinkTVModelTests: XCTestCase {
                 + "yourself right now.")
     }
 
-    func testLinkingApprovesTheCode() async throws {
+    private func approving() async -> LinkTVModel {
         transport.routes["GET /link/7KQ4-MNP2"] = (.ok, preview())
         transport.routes["POST /link/7KQ4-MNP2/approve"] = (
             .ok,
@@ -79,10 +79,19 @@ final class LinkTVModelTests: XCTestCase {
         let link = model()
         link.enter("7KQ4-MNP2")
         await link.look()
-        await link.decide(link: true, as: "Avery")
-        XCTAssertEqual(
-            link.state, .done(title: "TV linked", detail: "Living Room TV will sign in to Avery’s household."))
+        return link
+    }
+
+    func testLinkingApprovesTheCode() async throws {
+        let link = await approving()
+        await link.decide(link: true, into: "The Helgas")
+        XCTAssertEqual(link.state, .done(title: "TV linked", detail: "Living Room TV will sign in to The Helgas."))
         XCTAssertEqual(transport.paths(.post), ["/link/7KQ4-MNP2/approve"])
+    }
+
+    func testTheTVShowsTheHouseholdItWillSignInTo() {
+        XCTAssertEqual(LinkTVModel.shows("The Helgas"), "The TV will show The Helgas. PINs still apply.")
+        XCTAssertEqual(LinkTVModel.shows("Chris’ household"), "The TV will show Chris’ household. PINs still apply.")
     }
 
     func testCancelDeniesTheCode() async throws {
@@ -91,7 +100,7 @@ final class LinkTVModelTests: XCTestCase {
         let link = model()
         link.enter("7KQ4-MNP2")
         await link.look()
-        await link.decide(link: false, as: "Avery")
+        await link.decide(link: false, into: "The Helgas")
         XCTAssertEqual(link.state, .done(title: "Not linked", detail: "Living Room TV was not signed in."))
         XCTAssertEqual(transport.paths(.post), ["/link/7KQ4-MNP2/deny"])
     }
@@ -127,7 +136,7 @@ final class LinkTVModelTests: XCTestCase {
         let link = model()
         link.enter("7KQ4-MNP2")
         await link.look()
-        await link.decide(link: true, as: "Avery")
+        await link.decide(link: true, into: "The Helgas")
         XCTAssertNotNil(found(link))
         XCTAssertEqual(link.error, "Too many tries. Wait a few minutes and try again.")
     }
