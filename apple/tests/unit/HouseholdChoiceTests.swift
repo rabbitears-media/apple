@@ -51,7 +51,7 @@ final class HouseholdChoiceTests: XCTestCase {
         try await signIn()
         try await app.chooseHousehold(app.households[1])
         XCTAssertEqual(transport.json(.put, "/me/household")?["householdId"] as? String, "\(UID.n(2))")
-        XCTAssertEqual(app.householdName, "Mark")
+        XCTAssertEqual(app.deviceHousehold, "This device is in Mark.")
         XCTAssertEqual(app.phase, .choosingProfile)
         XCTAssertEqual(transport.paths(.post).last, "/me/lock")
     }

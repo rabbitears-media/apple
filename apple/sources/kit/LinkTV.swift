@@ -80,17 +80,13 @@ public final class LinkTVModel {
             + "yourself right now."
     }
 
-    /// What the TV will show once linked: `adult`'s household, or "your household" with no name.
-    public static func shows(_ adult: String?) -> String {
-        "The TV will show \(household(adult)). PINs still apply."
+    /// What the TV will show once linked, `household` as `AppModel.linkedHousehold` names it.
+    public static func shows(_ household: String) -> String {
+        "The TV will show \(household). PINs still apply."
     }
 
-    private static func household(_ adult: String?) -> String {
-        "\(adult.map(Format.possessive) ?? "your") household"
-    }
-
-    /// Link this TV, or Cancel, which turns it away; `adult` is whose household the TV will show.
-    public func decide(link: Bool, as adult: String?) async {
+    /// Link this TV, or Cancel, which turns it away; `household` is the one the TV will sign in to.
+    public func decide(link: Bool, into household: String) async {
         guard case .found(let preview) = state, !deciding else { return }
         deciding = true
         defer { deciding = false }
@@ -98,7 +94,7 @@ public final class LinkTVModel {
             if link {
                 _ = try await client.approveDeviceLink(path: .init(code: code)).ok
                 state = .done(
-                    title: "TV linked", detail: "\(preview.deviceName) will sign in to \(Self.household(adult)).")
+                    title: "TV linked", detail: "\(preview.deviceName) will sign in to \(household).")
             } else {
                 _ = try await client.denyDeviceLink(path: .init(code: code)).noContent
                 state = .done(title: "Not linked", detail: "\(preview.deviceName) was not signed in.")
