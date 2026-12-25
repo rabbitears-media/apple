@@ -29,7 +29,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(store.token, "tok-1")
         XCTAssertEqual(store.server?.absoluteString, "https://rabbit.local")
         XCTAssertEqual(model.profiles.map(\.name), ["Avery", "Robin"])
-        XCTAssertEqual(model.householdName, "Avery")
+        XCTAssertEqual(model.deviceHousehold, "This device is in Avery.")
         let body = try XCTUnwrap(transport.body(.post, "/auth/sign-in"))
         let request = Fixtures.decode(body, as: Components.Schemas.SignInRequest.self)
         XCTAssertEqual(request.platform, .macos)
@@ -38,8 +38,29 @@ final class AppModelTests: XCTestCase {
 
     func testTheDeviceIsInYourHouseholdUntilMeNamesIt() async throws {
         XCTAssertEqual(model.deviceHousehold, "This device is in your household.")
+        let named = Fixtures.me.replacingOccurrences(
+            of: #""name":"Avery","adultId""#, with: #""name":"The Helgas","adultId""#)
+        transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(named)}"#)
+        transport.routes["GET /me"] = (.ok, named)
         try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "secret")
-        XCTAssertEqual(model.deviceHousehold, "This device is in Avery’s household.")
+        XCTAssertEqual(model.deviceHousehold, "This device is in The Helgas.")
+        try await model.choose(try XCTUnwrap(model.profiles.first))
+        XCTAssertEqual(model.linkedHousehold, "The Helgas")
+    }
+
+    func testADeviceWithNoHouseholdIsInItsAdultsHousehold() async throws {
+        let chris = Fixtures.account(1, "Chris")
+        let me =
+            #"{"device":{"id":"\#(UID.n(9))","accountId":"\#(UID.n(1))","householdId":"\#(UID.n(1))","name":"Mac","#
+            + #""platform":"macos","createdAt":"2026-01-01T00:00:00Z","modifiedAt":"2026-01-01T00:00:00Z"},"#
+            + #""account":\#(chris),"activeProfileId":"\#(UID.n(1))","#
+            + #""profiles":[\#(chris)],"requests":false,"gravatar":false}"#
+        transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(me)}"#)
+        transport.routes["GET /me"] = (.ok, me)
+        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "secret")
+        XCTAssertEqual(model.deviceHousehold, "This device is in Chris’ household.")
+        try await model.choose(try XCTUnwrap(model.profiles.first))
+        XCTAssertEqual(model.linkedHousehold, "Chris’ household")
     }
 
     func testWrongCredentialsAndBadServersSayWhy() async {

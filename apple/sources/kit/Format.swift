@@ -32,6 +32,12 @@ public enum Format {
         }
     }
 
+    /// How a sentence names a household: its own name, else its owner's possessive and "household", else
+    /// "your household" before the owner is known.
+    public static func household(_ name: String?, owner: String?) -> String {
+        name ?? "\(owner.map(possessive) ?? "your") household"
+    }
+
     public static func remaining(ms: Int64) -> String {
         "\(runtime(minutes: Int((ms + 30_000) / 60_000))) left"
     }

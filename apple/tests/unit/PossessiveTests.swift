@@ -14,6 +14,14 @@ final class PossessiveTests: XCTestCase {
                 Array(formed.unicodeScalars), Array(given.possessive.unicodeScalars), "\(given.case): \(formed)")
         }
     }
+
+    func testAHouseholdIsNamedByItsOwnNameElseItsOwnersPossessive() {
+        XCTAssertEqual(Format.household("The Helgas", owner: "Chris"), "The Helgas")
+        XCTAssertEqual(Format.household("Avery", owner: "Chris"), "Avery")
+        XCTAssertEqual(Format.household(nil, owner: "Chris"), "Chris’ household")
+        XCTAssertEqual(Format.household(nil, owner: "Ada"), "Ada’s household")
+        XCTAssertEqual(Format.household(nil, owner: nil), "your household")
+    }
 }
 
 /// The shape of the server's fixtures/possessive.json.
