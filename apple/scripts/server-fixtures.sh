@@ -4,14 +4,28 @@
 # the cases every client's WatchStep and Format.possessive are held to. Run it
 # whenever the server changes either file. Each header names the release at
 # openapi.yaml's version when the file matches that release's, else the
-# checkout's branch, which is then unreleased.
+# checkout's branch, which is then unreleased. A checkout without
+# possessive.json, as a release from before the server had it, keeps
+# PossessiveCases.swift as it is.
 set -euo pipefail
 server="$(cd "${1:?usage: server-fixtures.sh <server checkout>}" && pwd)"
 cd "$(dirname "$0")/../.."
 version="$(awk '/^  version:/{print $2; exit}' openapi.yaml)"
+tmp=""
+trap 'rm -f "$tmp"' EXIT
 
+# Usage: write <fixture name> <Swift type> [optional]
 write() {
-    local fixture="fixtures/$1.json" type="$2" source
+    local fixture="fixtures/$1.json" out="apple/tests/unit/$2.swift" source
+    tmp="$out.tmp"
+    if [ ! -f "$server/$fixture" ]; then
+        if [ "${3:-}" = optional ]; then
+            echo "note: $server has no $fixture; $out is kept as it is" >&2
+            return
+        fi
+        echo "error: $server has no $fixture" >&2
+        exit 1
+    fi
     if git -C "$server" cat-file -e "v$version:$fixture" 2>/dev/null &&
         git -C "$server" diff --quiet "v$version" -- "$fixture"; then
         source="at $version"
@@ -25,14 +39,15 @@ write() {
         echo '// swiftlint:disable line_length superfluous_disable_command'
         echo
         echo "/// The server's $fixture $source."
-        echo "enum $type {"
+        echo "enum $2 {"
         echo '    static let json = #"""'
         sed 's/^/        /' "$server/$fixture"
         echo '        """#'
         echo '}'
         echo '// swiftlint:enable line_length superfluous_disable_command'
-    } >"apple/tests/unit/$type.swift"
+    } >"$tmp"
+    mv "$tmp" "$out"
 }
 
 write watch-step WatchStepCases
-write possessive PossessiveCases
+write possessive PossessiveCases optional
