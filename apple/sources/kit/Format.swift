@@ -19,6 +19,18 @@ public enum Format {
         }
     }
 
+    /// A name's possessive as every client forms it, the name kept as given: "Ada’s", "Chris’", "Jones’" as it
+    /// is, and "" for "". Only a last scalar s or S takes ’ alone: an accented s, a combining mark or a sigma
+    /// takes ’s. The server's fixtures/possessive.json lists cases.
+    public static func possessive(_ name: String) -> String {
+        guard let last = name.unicodeScalars.last else { return "" }
+        switch last {
+        case "’", "'": return name
+        case "s", "S": return name + "’"
+        default: return name + "’s"
+        }
+    }
+
     public static func remaining(ms: Int64) -> String {
         "\(runtime(minutes: Int((ms + 30_000) / 60_000))) left"
     }
