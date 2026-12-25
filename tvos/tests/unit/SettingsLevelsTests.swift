@@ -16,6 +16,7 @@ final class SettingsLevelsTests: XCTestCase {
         settings.kid = kid
         settings.homeRows = homeRows.map { HomeRowSetting(kind: $0, enabled: $0 != .onNow) }
         settings.skipForward = ._30
+        settings.introSkip = .auto
         settings.audioLanguage = "fr"
         settings.audioLanguages = ["en", "FR"]
         settings.avatar = avatar ?? AvatarSettings(profile: self.kid, serverGravatar: false)
@@ -45,7 +46,9 @@ final class SettingsLevelsTests: XCTestCase {
 
     func testPlaybackThisTVAccountAndHouseholdRows() {
         XCTAssertEqual(
-            settings().rows(.playback), [.autoplay, .skipForward, .skipBack, .audioLanguage, .subtitleLanguage])
+            settings().rows(.playback),
+            [.autoplay, .skipForward, .skipBack, .introSkip, .creditsSkip, .audioLanguage, .subtitleLanguage])
+        XCTAssertEqual(settings(kid: true).rows(.playback), settings().rows(.playback))
         XCTAssertEqual(settings().rows(.device), [.rememberProfile])
         XCTAssertEqual(settings(remember: true).rows(.device), [.rememberProfile, .skipPin])
         XCTAssertEqual(settings().rows(.account), [.monogramColor])
@@ -73,6 +76,16 @@ final class SettingsLevelsTests: XCTestCase {
         }
         XCTAssertEqual(tv.choices(.skipForward).map(\.label), ["10 seconds", "20 seconds", "30 seconds", "60 seconds"])
         XCTAssertEqual(tv.choices(.skipForward).map(\.checked), [false, false, true, false])
+    }
+
+    func testIntrosAndCreditsListTheModesCheckingTheProfiles() {
+        let tv = settings()
+        XCTAssertEqual([tv.label(.introSkip), tv.label(.creditsSkip)], ["Intros", "Credits"])
+        XCTAssertEqual(tv.choices(.introSkip).map(\.value), [.skipMode(.button), .skipMode(.auto), .skipMode(.off)])
+        XCTAssertEqual(tv.choices(.introSkip).map(\.label), ["Show Skip Intro", "Skip automatically", "Off"])
+        XCTAssertEqual(tv.choices(.introSkip).map(\.checked), [false, true, false])
+        XCTAssertEqual(tv.choices(.creditsSkip).map(\.label), ["Show Skip Credits", "Skip automatically", "Off"])
+        XCTAssertEqual(tv.choices(.creditsSkip).map(\.checked), [true, false, false])
     }
 
     func testALanguageListsDefaultThenTheLibrarysCheckingTheProfilesIgnoringCase() {
