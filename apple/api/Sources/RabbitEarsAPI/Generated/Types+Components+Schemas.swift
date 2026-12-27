@@ -824,6 +824,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Me/gravatar`.
             public var gravatar: Swift.Bool
+            /// The server's skipSegments setting is on. Clients offer the intro and credits preferences (Account.introSkip and Account.creditsSkip) only while it is true.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Me/skipSegments`.
+            public var skipSegments: Swift.Bool
             /// Creates a new `Me`.
             ///
             /// - Parameters:
@@ -836,6 +840,7 @@ extension Components {
             ///   - serverKey: On every Me from 0.40.0.
             ///   - requests: Requests are on and the active profile is an adult. Clients show Discover only while it is true.
             ///   - gravatar: The server's gravatar setting is on. Clients show the "use Gravatar" switch (Account.useGravatar) only while it is true.
+            ///   - skipSegments: The server's skipSegments setting is on. Clients offer the intro and credits preferences (Account.introSkip and Account.creditsSkip) only while it is true.
             public init(
                 device: Components.Schemas.Device,
                 account: Components.Schemas.Account,
@@ -845,7 +850,8 @@ extension Components {
                 locked: Swift.Bool? = nil,
                 serverKey: Components.Schemas.ServerKey? = nil,
                 requests: Swift.Bool,
-                gravatar: Swift.Bool
+                gravatar: Swift.Bool,
+                skipSegments: Swift.Bool
             ) {
                 self.device = device
                 self.account = account
@@ -856,6 +862,7 @@ extension Components {
                 self.serverKey = serverKey
                 self.requests = requests
                 self.gravatar = gravatar
+                self.skipSegments = skipSegments
             }
             public enum CodingKeys: String, CodingKey {
                 case device
@@ -867,6 +874,7 @@ extension Components {
                 case serverKey
                 case requests
                 case gravatar
+                case skipSegments
             }
         }
         /// The server's identity and TLS key, the same for the server's lifetime. The server's one port takes TLS with this certificate as well as plain HTTP. A client keeps this at sign in, trusts only this key over TLS, and finds the server again on the local network by serverId: Bonjour's TXT record id, then Health.serverId over a connection with this key.
