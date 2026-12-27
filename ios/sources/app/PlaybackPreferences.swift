@@ -23,18 +23,20 @@ struct PlaybackPreferences: View {
                 .preferencesRows()
                 skip("Skip forward", profile.skipForward) { save(profile, skipForward: $0) }
                 skip("Skip back", profile.skipBack) { save(profile, skipBack: $0) }
-                Section {
-                    segmentMode(
-                        "Intros", .intro, profile.introSkipMode,
-                        detail: "What the player does in a title\u{2019}s intro, once the server has found it."
-                    ) { save(profile, introSkip: $0) }
-                    segmentMode(
-                        "Credits", .credits, profile.creditsSkipMode,
-                        detail: "What the player does in the credits; skipping credits that run to the end goes on "
-                            + "to what\u{2019}s up next."
-                    ) { save(profile, creditsSkip: $0) }
+                if model.offersSkipSegments {
+                    Section {
+                        segmentMode(
+                            "Intros", .intro, profile.introSkipMode,
+                            detail: "What the player does in a title\u{2019}s intro, once the server has found it."
+                        ) { save(profile, introSkip: $0) }
+                        segmentMode(
+                            "Credits", .credits, profile.creditsSkipMode,
+                            detail: "What the player does in the credits; skipping credits that run to the end goes on "
+                                + "to what\u{2019}s up next."
+                        ) { save(profile, creditsSkip: $0) }
+                    }
+                    .preferencesRows()
                 }
-                .preferencesRows()
                 Section {
                     language("Audio language", profile.audioLanguage, languages?.audio) {
                         save(profile, audioLanguage: $0)

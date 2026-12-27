@@ -54,13 +54,24 @@ final class AppModelTests: XCTestCase {
             #"{"device":{"id":"\#(UID.n(9))","accountId":"\#(UID.n(1))","householdId":"\#(UID.n(1))","name":"Mac","#
             + #""platform":"macos","createdAt":"2026-01-01T00:00:00Z","modifiedAt":"2026-01-01T00:00:00Z"},"#
             + #""account":\#(chris),"activeProfileId":"\#(UID.n(1))","#
-            + #""profiles":[\#(chris)],"requests":false,"gravatar":false}"#
+            + #""profiles":[\#(chris)],"requests":false,"gravatar":false,"skipSegments":false}"#
         transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(me)}"#)
         transport.routes["GET /me"] = (.ok, me)
         try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "secret")
         XCTAssertEqual(model.deviceHousehold, "This device is in Chris’ household.")
         try await model.choose(try XCTUnwrap(model.profiles.first))
         XCTAssertEqual(model.linkedHousehold, "Chris’ household")
+    }
+
+    func testIntrosAndCreditsAreOfferedOnlyWhileTheServerFindsThem() async throws {
+        XCTAssertFalse(model.offersSkipSegments)
+        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "secret")
+        XCTAssertFalse(model.offersSkipSegments)
+        let on = Fixtures.me.replacingOccurrences(of: #""skipSegments":false"#, with: #""skipSegments":true"#)
+        transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(on)}"#)
+        transport.routes["GET /me"] = (.ok, on)
+        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "secret")
+        XCTAssertTrue(model.offersSkipSegments)
     }
 
     func testWrongCredentialsAndBadServersSayWhy() async {

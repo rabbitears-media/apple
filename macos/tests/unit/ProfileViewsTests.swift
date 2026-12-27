@@ -87,6 +87,19 @@ final class ProfileViewsTests: XCTestCase {
         }
     }
 
+    func testIntrosAndCreditsShowOnlyWhileTheServerFindsThem() async throws {
+        try await model.choose(model.profiles[0])
+        try await show(PreferencesView(pane: .playback), height: 900)
+        let off = try await everything()
+        XCTAssertTrue(off.contains("Autoplay"), "\(off)")
+        XCTAssertFalse(off.contains("Intros"), "\(off)")
+        window?.close()
+        model.me?.skipSegments = true
+        try await show(PreferencesView(pane: .playback), height: 900)
+        let on = try await everything()
+        XCTAssertTrue(on.contains("Intros"), "\(on)")
+    }
+
     func testFriendsIsAPaneListingRequestsThenFriends() async throws {
         try await model.choose(model.profiles[0])
         let fixture = ReplicaFixture()

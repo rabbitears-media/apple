@@ -64,6 +64,8 @@ public struct TVSettings: Equatable, Sendable {
     public var skipBack = SkipSeconds.standard
     public var introSkip = SkipMode.button
     public var creditsSkip = SkipMode.button
+    /// The server finds intros and credits; Intros and Credits list only then.
+    public var skipSegments = false
     public var audioLanguage: String?
     public var subtitleLanguage: String?
     /// The library's languages; nil until they load.
@@ -86,7 +88,8 @@ public struct TVSettings: Equatable, Sendable {
         switch section {
         case .browsing: (kid ? [] : [.hideKidsContent]) + homeRows.map { .homeRow($0.kind) }
         case .playback:
-            [.autoplay, .skipForward, .skipBack, .introSkip, .creditsSkip, .audioLanguage, .subtitleLanguage]
+            [.autoplay, .skipForward, .skipBack] + (skipSegments ? [.introSkip, .creditsSkip] : [])
+                + [.audioLanguage, .subtitleLanguage]
         case .account:
             avatar.map { ($0.offersGravatar ? [.useGravatar] : []) + ($0.showsColors ? [.monogramColor] : []) } ?? []
         case .device: [.rememberProfile] + (remember.remember ? [.skipPin] : [])
