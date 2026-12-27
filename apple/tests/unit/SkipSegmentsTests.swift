@@ -161,6 +161,7 @@ extension PlayerModelTests {
                         VALUES (?, ?, ?, ?, ?, 'audio')
                         """, arguments: [UID.n(number), UID.n(1), kind, start, end])
             }
+            try db.execute(sql: "UPDATE media_file SET duration_ms = 2602000 WHERE id = ?", arguments: [UID.n(1)])
         }
         output.durationMs = 2_602_000
     }
@@ -190,6 +191,18 @@ extension PlayerModelTests {
         await model.start()
         play(at: 2_500_000)
         XCTAssertEqual(model.skipping.shown?.skipLabel, "Skip Credits")
+        model.skipSegment(together: nil)
+        XCTAssertEqual(output.seeks, [2_602_000])
+    }
+
+    /// A Cast receiver knows no duration until it reports status; the file's stands in, as on the web.
+    func testCreditsToTheEndUseTheFilesDurationUntilTheOutputKnowsItsOwn() async throws {
+        try serveSegments(credits: "button")
+        output.durationMs = nil
+        await model.start()
+        play(at: 2_601_000)
+        XCTAssertNil(model.skipping.shown, "past the credits' end")
+        play(at: 2_500_000)
         model.skipSegment(together: nil)
         XCTAssertEqual(output.seeks, [2_602_000])
     }

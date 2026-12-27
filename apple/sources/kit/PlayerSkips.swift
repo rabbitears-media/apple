@@ -13,6 +13,9 @@ public final class PlayerSkipping {
     @ObservationIgnored var skips = SegmentSkips([], intro: nil, credits: nil)
     /// The file `skips` holds the segments of.
     @ObservationIgnored var file: UID?
+    /// The file's length, for the moments its output knows none: a Cast receiver reads none until it reports
+    /// status.
+    @ObservationIgnored var durationMs: Int64?
     @ObservationIgnored var watch: Task<Void, Never>?
     /// The stream loaded starts past 0, where its output has yet to report a position: a Cast
     /// receiver reads 0 until it has moved to where it was handed playback.
@@ -38,7 +41,7 @@ extension PlayerModel {
         guard let segment = skipping.shown else { return }
         skipping.shown = nil
         output.seek(
-            toMs: segment.skipTarget(durationMs: output.durationMs, together: together != nil), together: together)
+            toMs: segment.skipTarget(durationMs: segmentDurationMs, together: together != nil), together: together)
     }
 
     /// Watches the playhead against the segments of `summary`, the file loaded to start at `startMs`. A new
@@ -51,6 +54,7 @@ extension PlayerModel {
             skipping.skips = SegmentSkips(summary.segments, intro: modes?.intro, credits: modes?.credits)
             skipping.file = summary.id
         }
+        skipping.durationMs = summary?.durationMs
         skipping.watch?.cancel()
         skipping.watch = Task { [weak self] in
             while !Task.isCancelled {
@@ -62,6 +66,9 @@ extension PlayerModel {
         }
     }
 
+    /// The output's own length once it reports one, else the file's.
+    private var segmentDurationMs: Int64? { output.durationMs ?? skipping.durationMs }
+
     /// Shows the segment at the playhead's Skip control, or skips it. Nothing is in play until the
     /// output has reached ready, before which it reads 0 instead of where it starts.
     func checkSegment() {
@@ -71,7 +78,7 @@ extension PlayerModel {
         }
         if skipping.awaitsStart, output.positionMs == 0 { return }
         skipping.awaitsStart = false
-        let duration = output.durationMs
+        let duration = segmentDurationMs
         let (show, skip) = skipping.skips.at(
             output.positionMs, durationMs: duration, together: together?.inSync == true)
         if skipping.shown != show { skipping.shown = show }

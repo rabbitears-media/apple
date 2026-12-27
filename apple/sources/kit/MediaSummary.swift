@@ -11,6 +11,8 @@ public struct MediaSummary: Sendable {
     public let chapters: [Components.Schemas.Chapter]
     /// Its intro and credits, by startMs; none while the server's skipSegments setting is off.
     public let segments: [MediaSegment]
+    /// Where the file ends, for a player whose output has not yet said.
+    let durationMs: Int64?
     let bitrate: Int64?
     let sizeBytes: Int64
     /// The file's base name, which only the server's listing gives; the replica holds none.
@@ -19,17 +21,19 @@ public struct MediaSummary: Sendable {
     public init(_ file: Components.Schemas.MediaFile) {
         self.init(
             id: file.id, tracks: file.tracks, chapters: file.chapters, segments: file.segments ?? [],
-            bitrate: file.bitrate, sizeBytes: file.sizeBytes, name: URL(fileURLWithPath: file.path).lastPathComponent)
+            durationMs: file.durationMs, bitrate: file.bitrate, sizeBytes: file.sizeBytes,
+            name: URL(fileURLWithPath: file.path).lastPathComponent)
     }
 
     init(
         id: UID, tracks: [Track], chapters: [Components.Schemas.Chapter], segments: [MediaSegment] = [],
-        bitrate: Int64?, sizeBytes: Int64, name: String?
+        durationMs: Int64? = nil, bitrate: Int64?, sizeBytes: Int64, name: String?
     ) {
         self.id = id
         self.tracks = tracks
         self.chapters = chapters
         self.segments = segments
+        self.durationMs = durationMs
         self.bitrate = bitrate
         self.sizeBytes = sizeBytes
         self.name = name
@@ -107,7 +111,7 @@ extension MediaSummary {
     static func read(_ id: UID, _ db: Database) throws -> MediaSummary? {
         guard
             let file = try Row.fetchOne(
-                db, sql: "SELECT size_bytes, bitrate FROM media_file WHERE id = ?", arguments: [id])
+                db, sql: "SELECT size_bytes, bitrate, duration_ms FROM media_file WHERE id = ?", arguments: [id])
         else { return nil }
         let tracks = try Row.fetchAll(
             db, sql: "SELECT * FROM track WHERE media_file_id = ? ORDER BY stream_index", arguments: [id]
@@ -140,8 +144,8 @@ extension MediaSummary {
                 source: .init(serverValue: $0["source"]))
         }
         return MediaSummary(
-            id: id, tracks: tracks, chapters: chapters, segments: segments, bitrate: file["bitrate"],
-            sizeBytes: file["size_bytes"], name: nil)
+            id: id, tracks: tracks, chapters: chapters, segments: segments, durationMs: file["duration_ms"],
+            bitrate: file["bitrate"], sizeBytes: file["size_bytes"], name: nil)
     }
 }
 
