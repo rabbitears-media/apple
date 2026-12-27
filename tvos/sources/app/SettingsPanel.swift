@@ -135,6 +135,7 @@ extension TVSettings {
         skipBack = profile?.skipBack ?? .standard
         introSkip = profile?.introSkipMode ?? .button
         creditsSkip = profile?.creditsSkipMode ?? .button
+        skipSegments = model.offersSkipSegments
         audioLanguage = profile?.audioLanguage
         subtitleLanguage = profile?.subtitleLanguage
         audioLanguages = languages?.audio

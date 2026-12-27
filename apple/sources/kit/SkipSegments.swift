@@ -89,3 +89,8 @@ public struct SegmentSkips: Sendable {
         segments.first { ms >= $0.startMs && ms < min($0.endMs, durationMs ?? .max) }
     }
 }
+
+extension AppModel {
+    /// Settings shows Intros and Credits only while the server's skipSegments setting is on.
+    public var offersSkipSegments: Bool { me?.skipSegments == true }
+}

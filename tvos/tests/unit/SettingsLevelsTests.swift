@@ -10,10 +10,12 @@ final class SettingsLevelsTests: XCTestCase {
 
     private func settings(
         kid: Bool = false, homeRows: [HomeRowSetting.KindPayload] = [.nextUp, .onNow, .recentlyAdded],
-        avatar: AvatarSettings? = nil, color: String? = "#2E6B5B", remember: Bool = false, household: Bool = false
+        avatar: AvatarSettings? = nil, color: String? = "#2E6B5B", remember: Bool = false, household: Bool = false,
+        skipSegments: Bool = true
     ) -> TVSettings {
         var settings = TVSettings()
         settings.kid = kid
+        settings.skipSegments = skipSegments
         settings.homeRows = homeRows.map { HomeRowSetting(kind: $0, enabled: $0 != .onNow) }
         settings.skipForward = ._30
         settings.introSkip = .auto
@@ -49,6 +51,12 @@ final class SettingsLevelsTests: XCTestCase {
             settings().rows(.playback),
             [.autoplay, .skipForward, .skipBack, .introSkip, .creditsSkip, .audioLanguage, .subtitleLanguage])
         XCTAssertEqual(settings(kid: true).rows(.playback), settings().rows(.playback))
+        XCTAssertEqual(
+            settings(skipSegments: false).rows(.playback),
+            [.autoplay, .skipForward, .skipBack, .audioLanguage, .subtitleLanguage],
+            "Intros and Credits only while the server finds them")
+        XCTAssertEqual(
+            settings(kid: true, skipSegments: false).rows(.playback), settings(skipSegments: false).rows(.playback))
         XCTAssertEqual(settings().rows(.device), [.rememberProfile])
         XCTAssertEqual(settings(remember: true).rows(.device), [.rememberProfile, .skipPin])
         XCTAssertEqual(settings().rows(.account), [.monogramColor])
