@@ -824,10 +824,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Me/gravatar`.
             public var gravatar: Swift.Bool
-            /// The server's skipSegments setting is on. Clients offer the intro and credits preferences (Account.introSkip and Account.creditsSkip) only while it is true.
+            /// The server's skipSegments setting is on. Clients offer the intro and credits preferences (Account.introSkip and Account.creditsSkip) only while it is true. On every Me from 0.60.0; absent means false.
             ///
             /// - Remark: Generated from `#/components/schemas/Me/skipSegments`.
-            public var skipSegments: Swift.Bool
+            public var skipSegments: Swift.Bool?
             /// Creates a new `Me`.
             ///
             /// - Parameters:
@@ -840,7 +840,7 @@ extension Components {
             ///   - serverKey: On every Me from 0.40.0.
             ///   - requests: Requests are on and the active profile is an adult. Clients show Discover only while it is true.
             ///   - gravatar: The server's gravatar setting is on. Clients show the "use Gravatar" switch (Account.useGravatar) only while it is true.
-            ///   - skipSegments: The server's skipSegments setting is on. Clients offer the intro and credits preferences (Account.introSkip and Account.creditsSkip) only while it is true.
+            ///   - skipSegments: The server's skipSegments setting is on. Clients offer the intro and credits preferences (Account.introSkip and Account.creditsSkip) only while it is true. On every Me from 0.60.0; absent means false.
             public init(
                 device: Components.Schemas.Device,
                 account: Components.Schemas.Account,
@@ -851,7 +851,7 @@ extension Components {
                 serverKey: Components.Schemas.ServerKey? = nil,
                 requests: Swift.Bool,
                 gravatar: Swift.Bool,
-                skipSegments: Swift.Bool
+                skipSegments: Swift.Bool? = nil
             ) {
                 self.device = device
                 self.account = account
