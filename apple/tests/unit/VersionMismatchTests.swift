@@ -27,13 +27,25 @@ final class VersionMismatchTests: XCTestCase {
 
     /// Me as server 0.59.1 sends it, before skipSegments.
     static let me0591 = Fixtures.me.replacing(#","skipSegments":false"#, with: "")
+    /// A Me this build can't read: it lacks a field the build requires.
+    static let unreadable = Fixtures.me.replacing(#""requests":false,"#, with: "")
 
     static func health(_ version: String) -> String {
         #"{"status":"ok","version":"\#(version)","setupRequired":false,"passwordReset":false}"#
     }
 
-    func testAServerOlderThanTheReplayVersionNeedsAnUpdate() async {
+    /// skipSegments is optional from 0.61.1: an older server's Me without it reads, with Intros and Credits off.
+    func testAMeWithoutSkipSegmentsLaunchesWithoutIntrosAndCredits() async {
         transport.routes["GET /me"] = (.ok, Self.me0591)
+        transport.routes["GET /health"] = (.ok, Self.health("0.59.1"))
+        await model.restore()
+        XCTAssertEqual(model.phase, .choosingProfile)
+        XCTAssertNil(model.me?.skipSegments)
+        XCTAssertFalse(model.offersSkipSegments)
+    }
+
+    func testAServerOlderThanTheReplayVersionNeedsAnUpdate() async {
+        transport.routes["GET /me"] = (.ok, Self.unreadable)
         transport.routes["GET /health"] = (.ok, Self.health("0.59.1"))
         await model.restore()
         let behind = VersionMismatch.serverBehind(host: "media.example.test:8477", server: "0.59.1")
@@ -56,7 +68,7 @@ final class VersionMismatchTests: XCTestCase {
     }
 
     func testAServerAtTheFloorWhoseMeDoesNotReadDoesNotMatch() async {
-        transport.routes["GET /me"] = (.ok, Self.me0591)
+        transport.routes["GET /me"] = (.ok, Self.unreadable)
         transport.routes["GET /health"] = (.ok, Self.health(ActionQueue.replayVersion))
         await model.restore()
         let differs = VersionMismatch.differs(host: "media.example.test:8477", server: ActionQueue.replayVersion)
@@ -70,14 +82,14 @@ final class VersionMismatchTests: XCTestCase {
     }
 
     func testANewerServerWhoseMeDoesNotReadDoesNotMatch() async {
-        transport.routes["GET /me"] = (.ok, Fixtures.me.replacing(#""requests":false,"#, with: ""))
+        transport.routes["GET /me"] = (.ok, Self.unreadable)
         transport.routes["GET /health"] = (.ok, Self.health("0.70.0"))
         await model.restore()
         XCTAssertEqual(model.phase, .mismatched(.differs(host: "media.example.test:8477", server: "0.70.0")))
     }
 
     func testAHealthThatDoesNotReadEitherStillDoesNotMatch() async {
-        transport.routes["GET /me"] = (.ok, Self.me0591)
+        transport.routes["GET /me"] = (.ok, Self.unreadable)
         transport.routes["GET /health"] = (.ok, #"{"status":"ok"}"#)
         await model.restore()
         let differs = VersionMismatch.differs(host: "media.example.test:8477", server: nil)
@@ -97,7 +109,7 @@ final class VersionMismatchTests: XCTestCase {
 
     /// A proxy before a stopped server answers Me and Health alike with an error page: no server to match.
     func testAnErrorStatusFromHealthTooIsUnreachable() async {
-        transport.routes["GET /me"] = (.ok, Self.me0591)
+        transport.routes["GET /me"] = (.ok, Self.unreadable)
         transport.routes["GET /health"] = (.badGateway, "")
         await model.restore()
         XCTAssertEqual(model.phase, .unreachable)
@@ -112,7 +124,7 @@ final class VersionMismatchTests: XCTestCase {
     }
 
     func testSigningInToAnOlderServerSaysItNeedsAnUpdate() async {
-        transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(Self.me0591)}"#)
+        transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(Self.unreadable)}"#)
         transport.routes["GET /health"] = (.ok, Self.health("0.59.1"))
         await assertThrows(.mismatch(.serverBehind(host: "rabbit.local", server: "0.59.1"))) {
             try await self.model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
@@ -133,7 +145,7 @@ final class VersionMismatchTests: XCTestCase {
 
     func testATVLinkedAtANewerServerWhoseMeDoesNotReadDoesNotMatch() async throws {
         let link = DeviceLink(id: 5, code: "7KQ4MN", link: "", expiresAt: Date(), pollToken: "p")
-        let me = Fixtures.me.replacing(#""requests":false,"#, with: "")
+        let me = Self.unreadable
         transport.routes["GET /device-links/\(UID.n(5))"] =
             (.ok, #"{"status":"approved","expiresAt":"2026-01-01T00:10:00Z","signIn":{"token":"t","me":\#(me)}}"#)
         transport.routes["GET /health"] = (.ok, Self.health("0.70.0"))
