@@ -8,11 +8,11 @@ import TVServices
 public enum TopShelf {
     /// The profile whose rows the Top Shelf may show, given the one it
     /// shows now: nil shows none. Starting or unreachable, nothing is known
-    /// to change, so `shown` stands.
+    /// to change, so `shown` stands; so too with a server this build doesn't match.
     public static func owner(phase: AppModel.Phase, active: Account?, profiles: [Account], shown: UID?) -> UID? {
         switch phase {
         case .signedOut: return nil
-        case .starting, .unreachable: return shown
+        case .starting, .unreachable, .mismatched: return shown
         case .choosingHousehold, .choosingProfile, .browsing:
             if let active { return active.hasPin ? nil : active.id }
             return profiles.first { $0.id == shown && !$0.hasPin }?.id

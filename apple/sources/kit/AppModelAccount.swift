@@ -163,6 +163,21 @@ extension AppModel {
         await switchProfile()
     }
 
+    func signedIn(
+        _ endpoint: ServerEndpoint, notFound: AppError? = nil,
+        _ call: (Client) async throws -> Components.Schemas.SignInResult
+    ) async throws {
+        let result: Components.Schemas.SignInResult
+        do {
+            result = try await call(endpoint.client(token: nil, transport: transport))
+        } catch {
+            if let notFound, APIError.from(error)?.status == 404 { throw notFound }
+            // The server's refusals say why in their own words.
+            throw APIError.from(error) == nil ? await failure(error, at: endpoint) : AppError.from(error)
+        }
+        try await adopt(endpoint, result, households: result.households ?? [])
+    }
+
     public func signIn(server: String, email: String, password: String) async throws {
         let endpoint = try await chosen(server)
         let request = Components.Schemas.SignInRequest(

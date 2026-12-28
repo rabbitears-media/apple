@@ -79,6 +79,12 @@ final class CarPlayLibraryTests: XCTestCase {
             CarPlayGate(phase: .unreachable, profile: nil, online: true, reachable: true).message,
             CarPlayMessage("Can\u{2019}t reach your server", "Rabbit Ears keeps trying and reconnects on its own."))
         XCTAssertEqual(CarPlayGate(phase: .browsing, profile: adult, online: true, reachable: false), .unreachable)
+        let behind = VersionMismatch.serverBehind(host: "media.example.test", server: "0.59.1")
+        XCTAssertEqual(
+            CarPlayGate(phase: .mismatched(behind), profile: nil, online: true, reachable: true).message,
+            CarPlayMessage(
+                "This server needs an update",
+                "media.example.test runs Rabbit Ears 0.59.1. This app needs \(ActionQueue.replayVersion) or later."))
         XCTAssertEqual(
             CarPlayGate(phase: .browsing, profile: account(Fixtures.kid), online: true, reachable: true), .music(2),
             "a kid browses the music the server allows them")

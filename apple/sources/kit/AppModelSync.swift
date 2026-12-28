@@ -148,10 +148,13 @@ public final class SyncSession {
     private func check() {
         guard engine.unsupported || engine.serverBehind, !toldUnsupported else { return }
         toldUnsupported = true
-        live.say(
-            engine.serverBehind
-                ? "Update the Rabbit Ears server to keep this device in sync."
-                : "Update Rabbit Ears to keep this device in sync.")
+        guard !engine.serverBehind else {
+            return live.say("Update the Rabbit Ears server to keep this device in sync.")
+        }
+        let versions = engine.ranges.map {
+            " The server runs Rabbit Ears \($0.apiMax); this app was built for \(ActionQueue.apiVersion)."
+        }
+        live.say("Update this app to keep this device in sync." + (versions ?? ""))
     }
 
     /// Replay rejection codes that mean this build sent what the server never takes.

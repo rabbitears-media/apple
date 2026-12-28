@@ -27,8 +27,7 @@ public final class SyncEngine {
     /// The server is older than the replay version, so it refuses the queue and is what needs updating; it is
     /// still read, but a page that meets a queued change is dropped as ever.
     var serverBehind: Bool {
-        ranges.map { Self.numbers($0.apiMax).lexicographicallyPrecedes(Self.numbers(ActionQueue.replayVersion)) }
-            ?? false
+        ranges.map { VersionMismatch.precedes($0.apiMax, ActionQueue.replayVersion) } ?? false
     }
     /// When the last pass caught up.
     public private(set) var lastSynced: Date?
@@ -202,11 +201,7 @@ public final class SyncEngine {
 
     private static func supports(_ ranges: Components.Schemas.SyncRanges, schema: Int64) -> Bool {
         Int64(ranges.schemaMin) <= schema && schema <= Int64(ranges.schemaMax)
-            && !numbers(ActionQueue.replayVersion).lexicographicallyPrecedes(numbers(ranges.apiMin))
-    }
-
-    private static func numbers(_ version: String) -> [Int] {
-        version.split(separator: ".").map { Int($0.prefix(while: \.isNumber)) ?? 0 }
+            && !VersionMismatch.precedes(ActionQueue.replayVersion, ranges.apiMin)
     }
 
     /// Streams a snapshot into the replica's directory and adopts it, its

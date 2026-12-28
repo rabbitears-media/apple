@@ -20,6 +20,7 @@ public struct CarPlayMessage: Equatable, Sendable {
 /// kid's is the music the server allows them.
 public enum CarPlayGate: Equatable, Sendable {
     case loading, notSignedIn, choosingProfile, unreachable, offline
+    case mismatched(VersionMismatch)
     case music(UID)
 
     /// `reachable` is false after a music read found the server gone. The
@@ -35,6 +36,8 @@ public enum CarPlayGate: Equatable, Sendable {
             self = .choosingProfile
         } else if !online && !downloadedMusic {
             self = .offline
+        } else if case .mismatched(let mismatch) = phase {
+            self = .mismatched(mismatch)
         } else if phase == .unreachable || !reachable {
             self = .unreachable
         } else if phase != .starting, let profile {
@@ -55,6 +58,7 @@ public enum CarPlayGate: Equatable, Sendable {
                 "Choose who\u{2019}s watching on your iPhone", "Music appears here once a profile is picked.")
         case .unreachable: CarPlayMessage("Can\u{2019}t reach your server", retrying)
         case .offline: CarPlayMessage("No connection", retrying)
+        case .mismatched(let mismatch): CarPlayMessage(mismatch.title, mismatch.detail)
         }
     }
 }

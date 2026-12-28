@@ -96,9 +96,16 @@ struct RootView: View {
                     if !model.serverEncrypted { NotEncryptedTag() }
                 }
             } actions: {
-                Button("Try Again") { Task { await model.restore() } }.buttonStyle(SecondaryButtonStyle())
-                Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)
-                    .foregroundStyle(Theme.secondary)
+                retryActions
+            }
+            .background(Theme.ground)
+        case .mismatched(let mismatch):
+            ContentUnavailableView {
+                Label(mismatch.title, lucide: .info, size: 40)
+            } description: {
+                Text(mismatch.detail)
+            } actions: {
+                retryActions
             }
             .background(Theme.ground)
         case .signedOut: SignInFlow()
@@ -111,5 +118,11 @@ struct RootView: View {
                 Theme.ground
             }
         }
+    }
+
+    @ViewBuilder private var retryActions: some View {
+        Button("Try Again") { Task { await model.restore() } }.buttonStyle(SecondaryButtonStyle())
+        Button("Sign out") { Task { await model.signOut() } }.buttonStyle(.plain)
+            .foregroundStyle(Theme.secondary)
     }
 }

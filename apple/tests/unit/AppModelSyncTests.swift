@@ -241,14 +241,19 @@ final class AppModelSyncTests: XCTestCase {
         XCTAssertEqual(SyncSession.rejected("lockDevice"), "Couldn’t save a change.")
     }
 
+    /// A newer server that no longer replays this build's batches names both versions and this app to update.
     func testAServerThatNoLongerSyncsWithThisBuildIsToldOnce() async throws {
+        let newer = SyncFixture.ranges(apiMin: "0.62.0", apiMax: "0.70.0")
         app.routes.respond = { sent in
-            sent.path == "/sync/changes" ? (.ok, SyncFixture.mode("unsupported")) : nil
+            sent.path == "/sync/changes" ? (.ok, SyncFixture.mode("unsupported", ranges: newer)) : nil
         }
         try await app.signIn()
         let sync = try XCTUnwrap(app.model.sync)
         try await until { app.model.live.notice != nil }
-        XCTAssertEqual(app.model.live.notice, "Update Rabbit Ears to keep this device in sync.")
+        XCTAssertEqual(
+            app.model.live.notice,
+            "Update this app to keep this device in sync. The server runs Rabbit Ears 0.70.0; "
+                + "this app was built for \(ActionQueue.apiVersion).")
         XCTAssertTrue(sync.engine.unsupported)
     }
 
