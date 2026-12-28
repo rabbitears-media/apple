@@ -21,6 +21,7 @@ public enum AppError: Error, Equatable, LocalizedError {
     case pinRequired
     case wrongPassword
     case tooManyAttempts(minutes: Int)
+    case mismatch(VersionMismatch)
     case server(String)
 
     public var errorDescription: String? {
@@ -44,6 +45,7 @@ public enum AppError: Error, Equatable, LocalizedError {
         case .wrongPassword: "The current password is wrong."
         case .tooManyAttempts(let minutes):
             "Too many attempts. Try again in \(minutes) \(minutes == 1 ? "minute" : "minutes")."
+        case .mismatch(let mismatch): "\(mismatch.title). \(mismatch.detail)"
         case .server(let message): message
         }
     }

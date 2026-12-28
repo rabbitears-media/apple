@@ -87,11 +87,17 @@ struct RootView: View {
                         Text(model.lastServer).font(.system(size: 30)).foregroundStyle(Theme.secondary)
                         if !model.serverEncrypted { NotEncryptedTag() }
                     }
-                    HStack(spacing: 28) {
-                        Button("Try Again") { Task { await model.restore() } }.buttonStyle(TVButtonStyle(primary: true))
-                        Button("Sign out") { Task { await model.signOut() } }.buttonStyle(TVButtonStyle())
-                    }
-                    .padding(.top, 20)
+                    retryActions
+                }
+                .padding(.leading, 120).padding(.top, 140)
+            }
+        case .mismatched(let mismatch):
+            AccountPage(name: model.serverName, encrypted: model.serverEncrypted) {
+                VStack(alignment: .leading, spacing: 24) {
+                    Text(mismatch.title).font(.system(size: 64, weight: .bold))
+                    Text(mismatch.detail).font(.system(size: 30)).foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: 1200, alignment: .leading)
+                    retryActions
                 }
                 .padding(.leading, 120).padding(.top, 140)
             }
@@ -105,5 +111,13 @@ struct RootView: View {
                 Theme.ground.ignoresSafeArea()
             }
         }
+    }
+
+    private var retryActions: some View {
+        HStack(spacing: 28) {
+            Button("Try Again") { Task { await model.restore() } }.buttonStyle(TVButtonStyle(primary: true))
+            Button("Sign out") { Task { await model.signOut() } }.buttonStyle(TVButtonStyle())
+        }
+        .padding(.top, 20)
     }
 }

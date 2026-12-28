@@ -13,10 +13,12 @@ public typealias DeviceLinkStatus = Components.Schemas.DeviceLinkStatus
 @MainActor
 @Observable
 public final class AppModel {
-    /// `unreachable` keeps the stored session: only the server saying the token is dead signs this device out.
+    /// `unreachable` and `mismatched` keep the stored session: only the server saying the token is dead signs
+    /// this device out. `mismatched` is a server that answered with what this build can't use.
     /// `choosingHousehold` follows a sign-in of an adult in several households, before Who's watching.
     public enum Phase: Equatable, Sendable {
         case starting, unreachable, signedOut, choosingHousehold, choosingProfile, browsing
+        case mismatched(VersionMismatch)
     }
 
     public internal(set) var phase = Phase.starting {
@@ -25,7 +27,7 @@ public final class AppModel {
             switch phase {
             case .starting: break
             case .browsing: launching.browse()
-            case .unreachable, .signedOut, .choosingHousehold, .choosingProfile: launching.handOff()
+            case .unreachable, .mismatched, .signedOut, .choosingHousehold, .choosingProfile: launching.handOff()
             }
         }
     }
@@ -149,7 +151,7 @@ public final class AppModel {
         } catch {
             // Only the server's own code says it no longer knows the device; a proxy's 401 does not.
             guard APIError.from(error)?.code == .unauthorized else {
-                phase = .unreachable
+                phase = await unanswered(error, at: endpoint)
                 return
             }
             forget()
@@ -298,20 +300,6 @@ public final class AppModel {
         downloads?.wipe()
         end(wipe: true, flush: flush)
         URLCache.shared.removeAllCachedResponses()
-    }
-
-    func signedIn(
-        _ endpoint: ServerEndpoint, notFound: AppError? = nil,
-        _ call: (Client) async throws -> Components.Schemas.SignInResult
-    ) async throws {
-        let result: Components.Schemas.SignInResult
-        do {
-            result = try await call(endpoint.client(token: nil, transport: transport))
-        } catch {
-            if let notFound, APIError.from(error)?.status == 404 { throw notFound }
-            throw AppError.from(error)
-        }
-        try await adopt(endpoint, result, households: result.households ?? [])
     }
 
     /// A token the store does not keep is signed out at once: the next

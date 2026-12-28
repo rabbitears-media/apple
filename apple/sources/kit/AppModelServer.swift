@@ -1,4 +1,5 @@
 import Foundation
+import OpenAPIRuntime
 import RabbitEarsAPI
 
 /// The server this device talks to: its address and what it is called.
@@ -128,13 +129,53 @@ extension AppModel {
     /// name and public address it gives. Throws why none came, as `AppError.unchecked`.
     @discardableResult
     private func health(_ server: ServerEndpoint) async throws -> Components.Schemas.Health {
-        let client = server.client(token: nil, transport: transport)
-        let health: Components.Schemas.Health
         do {
-            health = try await ServerRoute.within(checkTimeout) { try await client.getHealth().ok.body.json }
+            return try await answeredHealth(server)
         } catch {
             throw AppError.unchecked(error, host: server.display)
         }
+    }
+
+    /// `AppError.from(error)`, reported as it reports, unless `server` answered with what this build can't
+    /// use: then the mismatch its Health names now. No answer, the server failing with a 5xx, an error status
+    /// in another shape than the server's own, as a proxy's page, and a Health that gets no answer or an
+    /// error status are no mismatch.
+    func failure(
+        _ error: any Error, at server: ServerEndpoint, file: String = #fileID, line: Int = #line
+    ) async -> AppError {
+        let failure = AppError.from(error, file: file, line: line)
+        let serversOwn = APIError.from(error).map { $0.status < 500 && $0.code != ._internal } ?? true
+        guard failure != .unreachable, failure != .insecureServer, serversOwn else { return failure }
+        let host = server.display
+        let version: String
+        do {
+            version = try await answeredHealth(server).version
+        } catch {
+            let inner = (error as? ClientError)?.underlyingError ?? error
+            guard APIError.from(error) == nil, !(inner is URLError), !(inner is CancellationError) else {
+                return failure
+            }
+            return .mismatch(.differs(host: host, server: nil))
+        }
+        return .mismatch(
+            VersionMismatch.precedes(version, ActionQueue.replayVersion)
+                ? .serverBehind(host: host, server: version) : .differs(host: host, server: version))
+    }
+
+    /// What a launch that got no Me shows: the mismatch `failure` finds, else unreachable.
+    func unanswered(
+        _ error: any Error, at server: ServerEndpoint, file: String = #fileID, line: Int = #line
+    ) async -> Phase {
+        guard case .mismatch(let mismatch) = await failure(error, at: server, file: file, line: line) else {
+            return .unreachable
+        }
+        return .mismatched(mismatch)
+    }
+
+    /// `server`'s Health, waiting `checkTimeout`, keeping the name, version and public address it gives.
+    private func answeredHealth(_ server: ServerEndpoint) async throws -> Components.Schemas.Health {
+        let client = server.client(token: nil, transport: transport)
+        let health = try await ServerRoute.within(checkTimeout) { try await client.getHealth().ok.body.json }
         if server.baseURL == store.server { keepTimeZone(health.timeZone) }
         serverVersions[server.baseURL] = health.version
         publicURLs[server.baseURL] = health.publicUrl.flatMap(URL.init(string:)).flatMap {
