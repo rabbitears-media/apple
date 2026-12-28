@@ -1,6 +1,7 @@
 import Foundation
 
-/// One day of the app's changelog: what changed for its users that day.
+/// One day of the app's changelog: what changed for its users that day, at
+/// most 12 a day, the most important first, each at most 80 characters.
 public struct ChangelogEntry: Decodable, Equatable, Sendable {
     /// Midnight UTC of the entry's calendar day.
     public let date: Date

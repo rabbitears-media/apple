@@ -55,6 +55,37 @@ final class ChangelogTests: XCTestCase {
         let url = try XCTUnwrap(
             Bundle(for: Self.self).url(forResource: Changelog.resource, withExtension: "json"),
             "\(Changelog.resource).json is bundled")
-        XCTAssertNoThrow(try Changelog.decode(Data(contentsOf: url)))
+        let entries = try Changelog.decode(Data(contentsOf: url))
+        for problem in limitProblems(entries) {
+            XCTFail("\(Changelog.resource).json: \(problem)")
+        }
+    }
+
+    func testADayHoldsAtMostTwelveChangesOfAtMostEightyCharacters() throws {
+        let longest = String(repeating: "a", count: 80)
+        XCTAssertEqual(limitProblems(try decode(Array(repeating: longest, count: 12))), [])
+        XCTAssertEqual(
+            limitProblems(try decode([longest + "a"])),
+            ["2026-12-05 has a change over 80 characters: \(longest)a"])
+        XCTAssertEqual(
+            limitProblems(try decode(Array(repeating: "a", count: 13))),
+            ["2026-12-05 has 13 changes, more than 12"])
+    }
+
+    private func decode(_ changes: [String]) throws -> [ChangelogEntry] {
+        try Changelog.decode(JSONEncoder().encode([Day(date: "2026-12-05", changes: changes)]))
+    }
+
+    private struct Day: Encodable {
+        let date: String
+        let changes: [String]
+    }
+
+    private func limitProblems(_ entries: [ChangelogEntry]) -> [String] {
+        entries.flatMap { entry in
+            let date = entry.date.formatted(Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day())
+            return (entry.changes.count > 12 ? ["\(date) has \(entry.changes.count) changes, more than 12"] : [])
+                + entry.changes.filter { $0.count > 80 }.map { "\(date) has a change over 80 characters: \($0)" }
+        }
     }
 }
