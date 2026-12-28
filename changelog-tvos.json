@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-27",
+    "changes": [
+      "When this app and your server are releases that can’t work together, opening the app or signing in says which one to update and names both versions, instead of saying it can’t reach the server.",
+      "When a newer server no longer syncs with this app, the notice says to update this app and names both versions."
+    ]
+  },
+  {
     "date": "2026-12-25",
     "changes": [
       "Needs Rabbit Ears server 0.60.0 or later.",
