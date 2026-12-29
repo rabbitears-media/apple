@@ -31,6 +31,30 @@
   `apple/tests/unit/ReplicaSchema.swift` and
   `apple/sources/kit/ReplicaShipped.swift`, which are never edited by hand.
   Stale, `make -C macos test-integration` fails on the drift.
+- Client/server compatibility, as `../server/AGENTS.md` defines it:
+  - Readers tolerate. An unknown field is ignored, an unknown enum value
+    reads as `unknown` (`OpenEnum`), a replica row holding one is skipped,
+    and a sync page's unknown table or column is passed over. An absent
+    optional field means its documented default.
+  - Failures stay local. A part of an answer that does not read takes its
+    default or turns off only what needs it, and goes to the server's Logs
+    through `ErrorReporter`. Launch and sign-in need only Me's device,
+    account, active profile and profiles (`LenientMeMiddleware`); nothing
+    else fails them, signs out or shows an error.
+  - Writers do not assume. Something new is sent only to a server whose
+    Health lists its feature: declare it in `ServerFeature.known` with the
+    release that introduced it and ask `ServerEndpoint.features`. A new
+    response field is detected by its presence.
+  - No version comparison gates anything but the floor,
+    `ActionQueue.replayVersion`; `ServerFeaturesTests` fails on a feature
+    gate at or below it.
+  - `apple/tests/contract/` holds recorded answers and snapshots of the
+    oldest supported server (`0.60.0`), the built-for one (`current`) and a
+    `future` one, which `ContractFixtureTests` reads through the kit. The
+    server's `make -C server fixtures` records `current` and `future` into
+    its `server/build/contract-fixtures/`; copy them in with each new
+    `openapi.yaml`. The oldest set is recorded from a server at
+    `replayVersion` and replaced, with `ContractSet.oldest`, when it moves.
 - Only the owner sets `M.m`, in `MARKETING_VERSION` in `apple/version.yaml`;
   nothing automated raises it. `N` is never committed: the release stamps it
   as `CURRENT_PROJECT_VERSION`.
