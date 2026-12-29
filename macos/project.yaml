@@ -132,6 +132,8 @@ targets:
       - path: ../changelog-macos.json
       - path: sources/app
       - path: ../apple/tests/unit
+      - path: ../apple/tests/contract
+        type: folder
     dependencies:
       - target: RabbitEarsKit
       - package: RabbitEarsAPI

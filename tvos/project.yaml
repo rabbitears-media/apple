@@ -149,6 +149,8 @@ targets:
       - path: tests/unit
       - path: ../changelog-tvos.json
       - path: ../apple/tests/unit
+      - path: ../apple/tests/contract
+        type: folder
     dependencies:
       - target: RabbitEarsKit
       - package: RabbitEarsAPI
