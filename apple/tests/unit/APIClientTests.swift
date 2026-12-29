@@ -70,6 +70,15 @@ final class APIClientTests: XCTestCase {
         for sent in transport.requests {
             let fields = sent.request.headerFields
             XCTAssertEqual(fields[HTTPField.Name("X-Client-Version")!], ErrorReports.appVersion)
+            XCTAssertEqual(fields[HTTPField.Name("X-Client-Api-Version")!], ActionQueue.apiVersion)
+            #if os(macOS)
+                XCTAssertEqual(fields[HTTPField.Name("X-Client-Name")!], "macos")
+            #elseif os(tvOS)
+                XCTAssertEqual(fields[HTTPField.Name("X-Client-Name")!], "tvos")
+            #else
+                XCTAssertEqual(
+                    fields[HTTPField.Name("X-Client-Name")!], DeviceHeaders.model.hasPrefix("iPad") ? "ipados" : "ios")
+            #endif
             XCTAssertEqual(
                 ErrorReports.appVersion,
                 Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")

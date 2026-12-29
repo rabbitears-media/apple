@@ -26,8 +26,8 @@ public actor ActionQueue {
         case unsendable(String)
     }
 
-    /// The spec's info.version this build was generated from; ActionQueueTests holds it to openapi.yaml.
-    static let apiVersion = "0.61.1"
+    /// The spec's info.version this build was generated from, as every request's X-Client-Api-Version says it.
+    static let apiVersion = DeviceHeaders.apiVersion
     /// The oldest server release whose replayed requests this build's queue builds alike, which every batch
     /// is stamped with, so a server from it on replays them. Set by hand, never by `make spec`; it is raised
     /// to the spec's version whenever `replayFingerprint` no longer matches the spec.

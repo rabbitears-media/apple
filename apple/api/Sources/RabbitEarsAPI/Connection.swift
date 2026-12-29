@@ -46,11 +46,17 @@ public struct BearerAuth: ClientMiddleware {
     }
 }
 
-/// Which build on which hardware is asking, on every request: X-Client-Version and X-Device-Model.
+/// Which build on which hardware is asking, on every request: X-Client-Name, X-Client-Version,
+/// X-Client-Api-Version and X-Device-Model. A server refuses a client whose name and API version are below
+/// its floor with 426 `client_too_old`.
 public struct DeviceHeaders: ClientMiddleware {
     /// The app's M.m.N, as its bundle states it.
     public static let appVersion =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+
+    /// The spec's info.version this package was generated from, the server release this build was made for;
+    /// ActionRecorderTests holds it to openapi.yaml.
+    public static let apiVersion = "0.61.1"
 
     /// The hardware identifier, as `iPhone15,2` or `Mac14,2`; in a simulator, the one it simulates.
     public static let model: String = {
@@ -69,7 +75,21 @@ public struct DeviceHeaders: ClientMiddleware {
         return String(cString: bytes)
     }()
 
-    public static let fields: [String: String] = ["X-Client-Version": appVersion, "X-Device-Model": model]
+    /// The client this app runs as, by the spec's `device` scheme: one iOS app is `ipados` on an iPad.
+    public static let clientName: String = {
+        #if os(macOS)
+            "macos"
+        #elseif os(tvOS)
+            "tvos"
+        #else
+            model.hasPrefix("iPad") ? "ipados" : "ios"
+        #endif
+    }()
+
+    public static let fields: [String: String] = [
+        "X-Client-Name": clientName, "X-Client-Version": appVersion, "X-Client-Api-Version": apiVersion,
+        "X-Device-Model": model,
+    ]
 
     public init() {}
 
