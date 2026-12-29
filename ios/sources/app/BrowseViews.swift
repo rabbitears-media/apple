@@ -75,15 +75,6 @@ final class Browser: VideoBrowser {
 
     /// Every library is searched at once, but YouTube's own search filters its videos.
     func search() { open(section == .youtube ? .youtubeSearch : .search) }
-
-    /// Plays a row of a playlist's play order; a later row replaces the
-    /// player inside the open cover, as Next episode does.
-    func play(_ queue: VideoQueue) {
-        let next = playing != nil
-        playing = PlayRequest(
-            id: playing?.id ?? UUID(), item: queue.current, editionId: queue.editionId, positionMs: next ? 0 : nil,
-            queue: queue)
-    }
 }
 
 /// Follows the server's live events while the app is in view, loads again
@@ -181,6 +172,8 @@ struct MainView: View {
                 playlists: Set(services?.playlists.playlists.map(\.id) ?? []))
         }
         .modifier(LiveUpdates(catalog: catalog, services: services, browser: browser)).launchReports(catalog)
+        // Outside LiveUpdates, whose playlists follower is behind the player too.
+        .environment(\.playerCovers, (browser.playing != nil || browser.tuning != nil) && !browser.pictureInPicture)
         // A link's details replace a player that covers them.
         .followingLinks(catalog, browser: browser) { item in
             (browser.playing, browser.tuning) = (nil, nil)

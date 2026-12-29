@@ -57,6 +57,7 @@ final class AppContext {
         let made = Services(
             client: client, sync: sync, endpoint: endpoint, profileId: profileId,
             adult: model.activeProfile?.kind == .adult, center: center, capabilities: capabilities)
+        model.live.follow(made.player)
         services = made
         servicesSignIn = signIn
         await previous?.stop()

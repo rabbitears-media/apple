@@ -47,11 +47,18 @@ public struct WatchPace: Sendable, Equatable {
         return since >= Self.period ? .zero : Self.period - since
     }
 
-    public mutating func left(_ count: Int) { away = count }
+    /// Keeps the count of the first leaving, so a screen covered and then gone still reads for what it missed.
+    public mutating func left(_ count: Int) { away = away ?? count }
 
     public mutating func read(_ count: Int, marks: Int = 0, at now: ContinuousClock.Instant) {
         (seen, readAt, self.marks) = (count, now, marks)
     }
+}
+
+extension EnvironmentValues {
+    /// A full-window player covers the screen: it is out of view to its
+    /// watch follower and Home holds its reloads, each catching up once uncovered.
+    @Entry public var playerCovers = false
 }
 
 extension LibraryList {
@@ -75,6 +82,7 @@ extension AppModel {
 private struct WatchFollow: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var catalog: CatalogModel?
+    @Environment(\.playerCovers) private var covered
     let ids: Set<UID>
     let paced: Bool
     let read: @MainActor () async -> Void
@@ -83,17 +91,19 @@ private struct WatchFollow: ViewModifier {
 
     func body(content: Content) -> some View {
         let live = app.live
+        let shown = inView && !covered
         content
             .onAppear { inView = true }
             .onDisappear {
                 inView = false
                 pace.left(live.watched)
             }
+            .onChange(of: covered) { if covered { pace.left(live.watched) } }
             // A mark lands in the catalog after its watch change, so either may come last.
-            .task(id: inView ? [live.watched, catalog?.marks ?? 0] : nil) {
+            .task(id: shown ? [live.watched, catalog?.marks ?? 0] : nil) {
                 let (count, marks) = (live.watched, catalog?.marks ?? 0)
                 let named = live.watchChanged(ids, since: pace.seen ?? count)
-                guard inView, let wait = pace.wait(count, marks: marks, named: named, paced: paced, at: .now)
+                guard shown, let wait = pace.wait(count, marks: marks, named: named, paced: paced, at: .now)
                 else { return }
                 if wait > .zero {
                     // A change heard meanwhile starts this again, to the same deadline.

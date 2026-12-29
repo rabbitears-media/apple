@@ -57,3 +57,14 @@ struct PlayerOverlay: View {
 
     private var aside: Binding<Bool> { Bindable(browser).pictureInPicture }
 }
+
+extension Browser {
+    /// Plays a row of a playlist's play order; a later row replaces the
+    /// player inside the open cover, as Next episode does.
+    func play(_ queue: VideoQueue) {
+        let next = playing != nil
+        playing = PlayRequest(
+            id: playing?.id ?? UUID(), item: queue.current, editionId: queue.editionId, positionMs: next ? 0 : nil,
+            queue: queue)
+    }
+}

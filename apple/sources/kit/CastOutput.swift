@@ -48,7 +48,7 @@ public final class CastReceiver {
     init(channel: any CastChannel, snapshot: CapabilitySnapshot, server: String, name: String) {
         (self.channel, self.snapshot, self.server, self.name) = (channel, snapshot, server, name)
         channel.onMessage = { [weak self] text in self?.active?.heard(text) }
-        channel.onStatus = { [weak self] in self?.active?.onPlayingChange?() }
+        channel.onStatus = { [weak self] in self?.active?.statusChanged() }
     }
 
     /// Asks the receiver for its capabilities; throws when none come within `timeout`.
@@ -123,6 +123,8 @@ public final class CastOutput: VideoOutput, AudioOutput {
     private let fileType: (URL) async -> String?
     private var loads = 0
     private var lastPositionMs: Int64 = 0
+    public let clock = PlayerClock(paused: false, external: true)
+    private var beats: Task<Void, Never>?
     /// Play or pause said before the receiver has the stream decides whether it plays as it loads.
     private var autoplay = true
 
@@ -188,6 +190,23 @@ public final class CastOutput: VideoOutput, AudioOutput {
         lastPositionMs = positionMs
         channel?.stop()
         if receiver.active === self { receiver.active = nil }
+        statusChanged(heard: false)
+    }
+
+    /// The status gives the position as its last report and the time since,
+    /// so while it plays the clock beats with no report.
+    func statusChanged(heard: Bool = true) {
+        if heard { onPlayingChange?() }
+        if clock.paused != isPaused { clock.paused = isPaused }
+        clock.pulse()
+        guard isPlaying else {
+            beats?.cancel()
+            return beats = nil
+        }
+        guard beats == nil else { return }
+        beats = Task { [weak self] in
+            while (try? await Task.sleep(for: .milliseconds(250))) != nil { self?.clock.pulse() }
+        }
     }
 
     private var status: CastStatus? { channel?.status }

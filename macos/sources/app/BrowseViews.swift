@@ -128,6 +128,8 @@ struct MainView: View {
         }
         .rescheduleQuestion($browser.rescheduling, stations) { browser.revision += 1 }
         .modifier(LiveUpdates(catalog: catalog, stations: stations, playlists: playlists, browser: browser))
+        // Outside LiveUpdates, whose playlists follower is behind the player too.
+        .environment(\.playerCovers, browser.playerShown)
         // A link's details replace a player that covers them.
         .followingLinks(catalog, browser: browser) { item in
             (browser.playing, browser.tuning) = (nil, nil)
@@ -274,6 +276,7 @@ struct MainView: View {
                 client: client, endpoint: endpoint, profileId: profile.id, output: output,
                 capabilities: capabilities)
             app.keep(player, output, for: profile.id)
+            model.live.follow(player)
         }
         player.attach(nowPlaying)
         entered(player)

@@ -103,6 +103,15 @@ final class WatchFollowTests: XCTestCase {
         XCTAssertEqual(pace.wait(2, named: false, paced: true, at: at(12)), .seconds(58), "in view, paced again")
     }
 
+    /// Covered by a player, then gone from view: the change heard while covered still reads it once back.
+    func testAScreenLeftTwiceReadsForWhatItMissedSinceTheFirst() {
+        var pace = WatchPace()
+        _ = pace.wait(0, named: false, paced: true, at: at(0))
+        pace.left(0)
+        pace.left(1)
+        XCTAssertEqual(pace.wait(1, named: false, paced: true, at: at(5)), .zero)
+    }
+
     func testAMarkMadeHereReadsAPacedListAtOnceAndPassesOverAScreenOfItems() {
         var pace = WatchPace()
         XCTAssertNil(pace.wait(0, marks: 3, named: false, paced: true, at: at(0)))

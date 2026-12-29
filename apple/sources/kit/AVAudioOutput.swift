@@ -4,6 +4,7 @@ import AVFoundation
 @MainActor
 public final class AVAudioOutput: AudioOutput {
     public let player = AVPlayer()
+    public private(set) lazy var clock = PlayerClock(player: player)
     public var onFailure: ((String) -> Void)?
     public var onEnd: (() -> Void)?
     public var onInterruption: ((AudioInterruption) -> Void)?

@@ -27,7 +27,6 @@ struct PlayerSurface: View {
     @FocusState private var focus: Focus?
 
     var body: some View {
-        // Read once per render, not on every tick of the timeline below.
         let next = request.nextEpisode(in: catalog.catalog)
         ZStack {
             VideoLayer(player: output.player).ignoresSafeArea()
@@ -36,21 +35,14 @@ struct PlayerSurface: View {
                 .focused($focus, equals: .surface)
                 .disabled(strip || leaving != nil)
                 .onMoveCommand(perform: move)
-            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                let position = Double(timeline.positionMs) / 1000
-                ZStack {
-                    if let cue = model.cue(at: position) {
-                        CaptionText(cue, size: 44)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                            .padding(.bottom, showControls || scrubbing != nil ? 300 : 90)
-                            .allowsHitTesting(false)
-                    }
-                    if !controlsGone || scrubbing != nil {
-                        controls(position: scrubbing ?? position, playing: position, next: next)
-                            .opacity(showControls || scrubbing != nil ? 1 : 0)
-                            .disabled(leaving != nil)
-                    }
+            PlayerBeat(clock: output.clock) {
+                if let cue = model.cue(at: playing) {
+                    CaptionText(cue, size: 44).frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, showControls || scrubbing != nil ? 300 : 90).allowsHitTesting(false)
                 }
+            }
+            if !controlsGone || scrubbing != nil {
+                controls(next: next).opacity(showControls || scrubbing != nil ? 1 : 0).disabled(leaving != nil)
             }
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
@@ -100,11 +92,10 @@ struct PlayerSurface: View {
     }
 
     private var timeline: PlayerTimeline { model.timeline(expected: catalog.catalog.expectedTimeline(request)) }
+    private var playing: Double { Double(timeline.positionMs) / 1000 }
 
-    private func controls(position: Double, playing: Double, next: Item?) -> some View {
-        let total = Double(timeline.durationMs ?? 0) / 1000
-        let chapters = model.chapters
-        return ZStack(alignment: .bottom) {
+    private func controls(next: Item?) -> some View {
+        ZStack(alignment: .bottom) {
             LinearGradient(
                 stops: strip
                     ? [.init(color: .clear, location: 0.15), .init(color: .black.opacity(0.9), location: 0.65)]
@@ -126,7 +117,7 @@ struct PlayerSurface: View {
                     .focusSection()
                 }
                 HStack(alignment: .bottom) {
-                    heading(chapter: chapters.isEmpty ? nil : chapters.line(at: position))
+                    heading
                     Spacer(minLength: 40)
                     if scrubbing == nil, !strip {
                         buttons(next: next)
@@ -134,18 +125,11 @@ struct PlayerSurface: View {
                         SkipPill(label: label)
                     }
                 }
-                ScrubTrack(
-                    position: position, duration: total, scrubbing: scrubbing != nil,
-                    preview: scrubbing.flatMap { model.previewURL(at: $0) }, origin: playing,
-                    badges: badges(moved: position - playing), chapterStarts: (0..<chapters.count).map(chapters.start),
-                    chapter: chapters.isEmpty ? nil : chapters.line(at: position)
-                )
-                .padding(.top, 26)
-                ScrubTimes(position: position, total: total, scrubbing: scrubbing != nil, scanning: scanning)
+                PlayerBeat(clock: output.clock) { progress }
                 if strip {
                     ChapterStrip(
-                        chapters: chapters, playing: chapters.index(at: playing), picture: model.previewURL,
-                        focus: $focus, play: play(from:)
+                        chapters: model.chapters, clock: output.clock, playing: { model.chapters.index(at: playing) },
+                        picture: model.previewURL, focus: $focus, play: play(from:)
                     )
                     .onMoveCommand { if $0 == .up { closeStrip() } }
                 }
@@ -155,17 +139,20 @@ struct PlayerSurface: View {
     }
 
     /// For an episode the chapter follows the episode line.
-    private func heading(chapter: String?) -> some View {
+    private var heading: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 20) {
                 Text(catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName))
                     .font(.system(size: 52, weight: .bold)).lineLimit(1)
                 if let label = together?.syncLabel { SyncChip(text: label) }
-                if output.player.timeControlStatus == .paused || scrubbing != nil { Tag(text: "Paused") }
+                if output.clock.paused || scrubbing != nil { Tag(text: "Paused") }
             }
-            let lines = strip ? [] : [Catalog.playerSubtitle(request.item), chapter].compactMap { $0 }
-            ForEach(lines, id: \.self) { line in
-                Text(line).font(.system(size: 30)).foregroundStyle(Theme.synopsis).lineLimit(1)
+            PlayerBeat(clock: output.clock) {
+                let chapter = model.chapters.isEmpty ? nil : model.chapters.line(at: scrubbing ?? playing)
+                let lines = [Catalog.playerSubtitle(request.item), chapter].compactMap { $0 }
+                ForEach(strip ? [] : lines, id: \.self) { line in
+                    Text(line).font(.system(size: 30)).foregroundStyle(Theme.synopsis).lineLimit(1)
+                }
             }
         }
     }
@@ -339,6 +326,23 @@ extension PlayerSurface {
     static var now: Double { ProcessInfo.processInfo.systemUptime }
 
     private var scanning: Bool { remote.scanning(at: Self.now) != nil }
+
+    @ViewBuilder private var progress: some View {
+        let position = scrubbing ?? playing
+        let total = Double(timeline.durationMs ?? 0) / 1000
+        let chapters = model.chapters
+        // The badges' click window runs out by the clock, and playback is paused while scrubbing.
+        TimelineView(.animation(minimumInterval: 0.25, paused: scrubbing == nil)) { _ in
+            ScrubTrack(
+                position: position, duration: total, scrubbing: scrubbing != nil,
+                preview: scrubbing.flatMap { model.previewURL(at: $0) }, origin: playing,
+                badges: badges(moved: position - playing), chapterStarts: (0..<chapters.count).map(chapters.start),
+                chapter: chapters.isEmpty ? nil : chapters.line(at: position)
+            )
+        }
+        .padding(.top, 26)
+        ScrubTimes(position: position, total: total, scrubbing: scrubbing != nil, scanning: scanning)
+    }
 
     /// While scanning, its speed; while clicks grow, the total in amber and what the next quick click moves.
     private func badges(moved: Double) -> [ScrubBadge] {

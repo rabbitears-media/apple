@@ -16,6 +16,8 @@ public protocol VideoOutput: AnyObject {
     func play(atMs ms: Int64, after delay: TimeInterval)
     var positionMs: Int64 { get }
     var isPaused: Bool { get }
+    /// Beats as what the output reports of its time and state changes.
+    var clock: PlayerClock { get }
     /// Waiting for media to play, as while a seek fills the buffer.
     var isBuffering: Bool { get }
     var readiness: VideoReadiness { get }

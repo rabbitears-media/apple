@@ -7,7 +7,7 @@ import RabbitEarsAPI
 /// started with the device's snapshot; the server picks the quality.
 @MainActor
 @Observable
-public final class MusicPlayer {
+public final class MusicPlayer: PlaysHere {
     /// Queued songs that fail in a row before playback stops.
     static let failureLimit = 3
 

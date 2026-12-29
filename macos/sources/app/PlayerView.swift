@@ -16,6 +16,7 @@ struct PlayerScreen: View {
     /// Paused before this player opens its session.
     let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
+    @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -35,6 +36,7 @@ struct PlayerScreen: View {
                 client: client, replica: catalog.replica, endpoint: endpoint, profileId: profileId,
                 item: request.item, output: output, capabilities: capabilities, playlistId: request.queue?.playlistId,
                 index: request.queue?.playIndex, collectionId: request.queue?.collectionId)
+            app.live.follow(model)
             self.output = output
             self.model = model
             await model.start(request, after: music)
@@ -68,17 +70,14 @@ struct PlayerSurface: View {
         ZStack {
             Color.black
             VideoSurface(pip: pip, close: leave)
-            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                let now = Double(timeline.positionMs) / 1000
-                ZStack {
-                    if output.isExternal { AirPlayNotice(name: nil) }
-                    if let cue = model.cue(at: now) {
-                        CaptionText(cue, size: 22)
-                            .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
-                    }
-                    if !controlsGone { controls(now: now).opacity(showControls ? 1 : 0) }
+            if output.clock.external { AirPlayNotice(name: nil) }
+            PlayerBeat(clock: output.clock) {
+                if let cue = model.cue(at: now) {
+                    CaptionText(cue, size: 22)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
                 }
             }
+            if !controlsGone { controls.opacity(showControls ? 1 : 0) }
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
             } else if let together = request.together {
@@ -131,13 +130,13 @@ struct PlayerSurface: View {
         }
     }
 
-    private func controls(now: Double) -> some View {
+    private var controls: some View {
         VStack {
             header
             Spacer()
             center
             Spacer()
-            footer(now: now)
+            footer
         }
         .background(
             LinearGradient(
@@ -173,48 +172,29 @@ struct PlayerSurface: View {
         HStack(spacing: 40) {
             SkipButton(app.skipBack, forward: false, size: 28) { skip(-app.skipBack.seconds) }
             Button(action: togglePlay) {
-                LucideGlyph(output.player.timeControlStatus == .paused ? .playFilled : .pauseFilled, size: 30)
+                LucideGlyph(output.clock.paused ? .playFilled : .pauseFilled, size: 30)
                     .frame(width: 72, height: 72)
                     .background(.white.opacity(0.14), in: .circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(output.player.timeControlStatus == .paused ? "Play" : "Pause")
+            .accessibilityLabel(output.clock.paused ? "Play" : "Pause")
             SkipButton(app.skipForward, forward: true, size: 28) { skip(app.skipForward.seconds) }
         }
     }
 
     private var timeline: PlayerTimeline { model.timeline(expected: catalog.catalog.expectedTimeline(request)) }
+    private var now: Double { Double(timeline.positionMs) / 1000 }
 
-    private func footer(now: Double) -> some View {
-        let total = Double(timeline.durationMs ?? 0) / 1000
-        let chapters = model.chapters
-        return VStack(spacing: 10) {
-            if !chapters.isEmpty {
-                ChapterLine(chapters: chapters, seconds: scrubbing ?? now, move: moveChapter) { start in
-                    seek(toMs: Int64((start * 1000).rounded()))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack(spacing: 12) {
-                Text(Format.clock(seconds: scrubbing ?? now)).monospacedDigit()
-                ScrubBar(
-                    position: scrubbing ?? now, duration: total, previewURL: model.previewURL(at:),
-                    onScrub: { scrubbing = $0 },
-                    onCommit: { target in
-                        seek(toMs: Int64(target * 1000))
-                        scrubbing = nil
-                    }, chapters: chapters)
-                Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
-            }
-            .font(.system(size: 13))
+    private var footer: some View {
+        VStack(spacing: 10) {
+            PlayerBeat(clock: output.clock) { progress }
             ZStack {
                 HStack(spacing: 6) {
                     PlayerButton(icon: muted ? .volumeX : .volume2, label: "Mute") {
                         muted.toggle()
                         output.player.isMuted = muted
                     }
-                    Slider(value: $volume, in: 0...1).frame(width: 90).accessibilityLabel("Volume")
-                        .onChange(of: volume, initial: true) { output.player.volume = Float(volume) }
+                    PlayerVolume(player: output.player).equatable()
                     Spacer()
                     SubtitlesMenu(
                         model: model, offersTracks: request.item.kind == .movie || request.item.kind == .episode)
@@ -229,6 +209,30 @@ struct PlayerSurface: View {
             .frame(minHeight: 44)
         }
         .padding(EdgeInsets(top: 0, leading: 20, bottom: 16, trailing: 20))
+    }
+
+    /// What shows the time, the only part of the controls that runs again as it passes.
+    @ViewBuilder private var progress: some View {
+        let total = Double(timeline.durationMs ?? 0) / 1000
+        let chapters = model.chapters
+        if !chapters.isEmpty {
+            ChapterLine(chapters: chapters, seconds: scrubbing ?? now, move: moveChapter) { start in
+                seek(toMs: Int64((start * 1000).rounded()))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        HStack(spacing: 12) {
+            Text(Format.clock(seconds: scrubbing ?? now)).monospacedDigit()
+            ScrubBar(
+                position: scrubbing ?? now, duration: total, previewURL: model.previewURL(at:),
+                onScrub: { scrubbing = $0 },
+                onCommit: { target in
+                    seek(toMs: Int64(target * 1000))
+                    scrubbing = nil
+                }, chapters: chapters)
+            Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
+        }
+        .font(.system(size: 13))
     }
 
     @ViewBuilder private var nextButton: some View {

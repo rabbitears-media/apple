@@ -115,18 +115,16 @@ struct StationSurface: View {
                 .focused($focus, equals: .surface)
                 .onMoveCommand(perform: move)
             if !tuner.offAir {
-                TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                PlayerBeat(clock: output.clock) {
                     let seconds = output.player.currentTime().seconds
-                    ZStack {
-                        if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
-                            CaptionText(cue, size: 44)
-                                .frame(maxHeight: .infinity, alignment: .bottom)
-                                .padding(.bottom, showControls ? 300 : 90)
-                                .allowsHitTesting(false)
-                        }
-                        if !controlsGone { controls(now: context.date).opacity(showControls ? 1 : 0) }
+                    if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
+                        CaptionText(cue, size: 44)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .padding(.bottom, showControls ? 300 : 90)
+                            .allowsHitTesting(false)
                     }
                 }
+                if !controlsGone { controls.opacity(showControls ? 1 : 0) }
             }
             if let error = model.error {
                 VStack(spacing: 30) {
@@ -153,9 +151,8 @@ struct StationSurface: View {
         }
     }
 
-    private func controls(now: Date) -> some View {
+    private var controls: some View {
         let station = tuner.station
-        let progress = station.onAir.now.map { StationText.progress($0, at: now) }
         return ZStack(alignment: .bottom) {
             LinearGradient(
                 stops: [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.85), location: 1)],
@@ -186,15 +183,21 @@ struct StationSurface: View {
                     Spacer(minLength: 40)
                     buttons
                 }
-                ProgressBar(value: progress?.fraction ?? 0, height: 8).padding(.top, 26)
-                    .accessibilityLabel("\(Int((progress?.fraction ?? 0) * 100)) percent played")
-                HStack {
-                    Text(Format.clock(seconds: progress?.elapsed ?? 0)).monospacedDigit()
-                    Spacer()
-                    Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
+                // The program's progress follows the station's clock, which runs on while playback is paused.
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let progress = station.onAir.now.map { StationText.progress($0, at: context.date) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        ProgressBar(value: progress?.fraction ?? 0, height: 8).padding(.top, 26)
+                            .accessibilityLabel("\(Int((progress?.fraction ?? 0) * 100)) percent played")
+                        HStack {
+                            Text(Format.clock(seconds: progress?.elapsed ?? 0)).monospacedDigit()
+                            Spacer()
+                            Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
+                        }
+                        .font(.system(size: 30))
+                        .padding(.top, 24)
+                    }
                 }
-                .font(.system(size: 30))
-                .padding(.top, 24)
             }
             .padding(Theme.safeArea)
         }

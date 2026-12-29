@@ -49,7 +49,7 @@ struct MiniPlayer: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 10)
             .overlay(alignment: .bottom) {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                PlayerBeat(clock: player.clock) {
                     ProgressBar(value: fraction(song)).padding(.horizontal, 10)
                 }
             }
@@ -242,7 +242,7 @@ struct NowPlayingView: View {
     }
 
     private func scrubber(_ song: MusicSong) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+        PlayerBeat(clock: player.clock) {
             let time = player.time(song, scrubbing: scrubbing)
             let (position, duration) = (time.position, time.duration)
             VStack(spacing: 2) {

@@ -7,7 +7,8 @@ import RabbitEarsAPI
 final class FakeOutput: VideoOutput {
     var loaded: [(URL, Double)] = []
     var positionMs: Int64 = 0
-    var isPaused = false
+    var isPaused = false { didSet { clock.paused = isPaused } }
+    let clock = PlayerClock(paused: false)
     var isBuffering = false
     var isExternal = false
     var readiness = VideoReadiness.ready

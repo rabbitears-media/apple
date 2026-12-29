@@ -12,6 +12,8 @@ public protocol AudioOutput: AnyObject {
     func stop()
     var positionMs: Int64 { get }
     var isPaused: Bool { get }
+    /// Beats as what the output reports of its time and state changes.
+    var clock: PlayerClock { get }
     /// The audio is advancing. AVPlayer's rate stays at the one asked for while it waits or the system holds it.
     var isPlaying: Bool { get }
     /// `isPlaying` changed, as when the system pauses the output or a stream starts after buffering.

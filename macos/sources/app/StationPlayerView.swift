@@ -105,19 +105,15 @@ struct StationSurface: View {
                         .foregroundStyle(Theme.synopsis)
                 }
             }
-            TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                ZStack {
-                    let seconds = output.player.currentTime().seconds
-                    if output.isExternal { AirPlayNotice(name: nil) }
-                    if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
-                        CaptionText(cue, size: 22)
-                            .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
-                    }
-                    if !controlsGone || tuner.offAir {
-                        controls(now: context.date).opacity(showControls || tuner.offAir ? 1 : 0)
-                    }
+            if output.clock.external { AirPlayNotice(name: nil) }
+            PlayerBeat(clock: output.clock) {
+                let seconds = output.player.currentTime().seconds
+                if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
+                    CaptionText(cue, size: 22)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
                 }
             }
+            if !controlsGone || tuner.offAir { controls.opacity(showControls || tuner.offAir ? 1 : 0) }
             if let error = model.error {
                 VStack(spacing: 12) {
                     Text(error).font(.system(size: 15, weight: .semibold))
@@ -148,11 +144,11 @@ struct StationSurface: View {
         }
     }
 
-    private func controls(now: Date) -> some View {
+    private var controls: some View {
         VStack {
             header
             Spacer()
-            if !tuner.offAir { footer(now: now) }
+            if !tuner.offAir { footer }
         }
         .background(
             LinearGradient(
@@ -183,25 +179,26 @@ struct StationSurface: View {
         .padding(EdgeInsets(top: 40, leading: 20, bottom: 0, trailing: 20))
     }
 
-    private func footer(now: Date) -> some View {
-        let station = tuner.station
-        let progress = station.onAir.now.map { StationText.progress($0, at: now) }
-        return VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                Text(Format.clock(seconds: progress?.elapsed ?? 0)).monospacedDigit()
-                ProgressBar(value: progress?.fraction ?? 0, height: 4)
-                    .accessibilityLabel("\(Int((progress?.fraction ?? 0) * 100)) percent played")
-                Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
+    private var footer: some View {
+        VStack(spacing: 10) {
+            // The program's progress follows the station's clock, which runs on while playback is paused.
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let progress = tuner.station.onAir.now.map { StationText.progress($0, at: context.date) }
+                HStack(spacing: 12) {
+                    Text(Format.clock(seconds: progress?.elapsed ?? 0)).monospacedDigit()
+                    ProgressBar(value: progress?.fraction ?? 0, height: 4)
+                        .accessibilityLabel("\(Int((progress?.fraction ?? 0) * 100)) percent played")
+                    Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
+                }
+                .font(.system(size: 13))
             }
-            .font(.system(size: 13))
             ZStack {
                 HStack(spacing: 6) {
                     PlayerButton(icon: muted ? .volumeX : .volume2, label: "Mute") {
                         muted.toggle()
                         output.player.isMuted = muted
                     }
-                    Slider(value: $volume, in: 0...1).frame(width: 90).accessibilityLabel("Volume")
-                        .onChange(of: volume, initial: true) { output.player.volume = Float(volume) }
+                    PlayerVolume(player: output.player).equatable()
                     Spacer()
                     if !model.live { SubtitlesMenu(model: model, offersTracks: true) }
                     PlayerButton(icon: .maximize, label: "Full screen") {

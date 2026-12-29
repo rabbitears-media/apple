@@ -9,7 +9,7 @@ public typealias PlaybackStream = Components.Schemas.PlaybackStream
 /// position and throughput. The server decides everything else.
 @MainActor
 @Observable
-public final class PlayerModel {
+public final class PlayerModel: PlaysHere {
     /// How often a video or song playing reports its position to the server.
     static let reportInterval = Duration.seconds(10)
     /// How long a load may go without reaching ready before it counts as a failure of its entry.
@@ -25,7 +25,7 @@ public final class PlayerModel {
     }
 
     /// The movie, episode or video started; nil for a station, whose program the server picks.
-    private let item: Item?
+    let item: Item?
     public internal(set) var output: any VideoOutput
     public internal(set) var stream: PlaybackStream?
     public private(set) var adjusting = false

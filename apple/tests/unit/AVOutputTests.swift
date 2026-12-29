@@ -79,6 +79,17 @@ final class AVAudioOutputTests: XCTestCase {
         XCTAssertEqual(player.positionMs, 3000)
     }
 
+    func testASeekWhilePausedBeatsTheClock() async throws {
+        await player.play(Fixtures.songs(1), source: "")
+        try await until { self.center.shown.last??.playing == true }
+        await player.pause()
+        try await Task.sleep(for: .milliseconds(500))
+        let paused = output.clock.beat
+        player.seek(toMs: 3000)
+        try await until { self.output.clock.beat > paused }
+        XCTAssertTrue(output.clock.paused)
+    }
+
     /// Silence, which AVPlayer plays like any song.
     static func audioFile(seconds: Int) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("silence-\(seconds).caf")
@@ -215,5 +226,52 @@ final class AVAudioOutputReleaseTests: XCTestCase {
             released = output
         }
         XCTAssertNil(released)
+    }
+}
+
+/// The clock the players' views follow, on a real AVPlayer.
+@MainActor
+final class PlayerClockTests: XCTestCase {
+    func testBeatsOnlyWhileTimePasses() async throws {
+        let player = AVPlayer(url: try AVAudioOutputTests.audioFile(seconds: 5))
+        let clock = PlayerClock(player: player)
+        try await Task.sleep(for: .seconds(1))
+        let loaded = clock.beat
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(clock.beat, loaded, "a paused player beats")
+        XCTAssertTrue(clock.paused)
+
+        player.play()
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertFalse(clock.paused)
+        XCTAssertGreaterThan(clock.beat, loaded + 2)
+
+        player.pause()
+        try await Task.sleep(for: .seconds(0.5))
+        let stopped = clock.beat
+        XCTAssertTrue(clock.paused)
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(clock.beat, stopped, "a paused player beats")
+    }
+
+    func testACastClockBeatsOnEachReportAndWhileTheReceiverPlays() async throws {
+        let channel = FakeCastChannel()
+        let receiver = try await CastReceiver.connect(channel, server: "https://tv.example.com", name: "Den")
+        let output = CastOutput(receiver: receiver, metadata: { ("", nil) }, fileType: { _ in nil })
+        output.load(Fixtures.decode(Fixtures.stream()), from: URL(string: "http://x/f")!)
+        channel.status = CastStatus(state: .playing, positionMs: 0)
+        channel.onStatus?()
+        let playing = output.clock.beat
+        XCTAssertFalse(output.clock.paused)
+        try await Task.sleep(for: .seconds(0.8))
+        XCTAssertGreaterThan(output.clock.beat, playing + 1)
+
+        channel.status = CastStatus(state: .paused, positionMs: 800)
+        channel.onStatus?()
+        let stopped = output.clock.beat
+        XCTAssertTrue(output.clock.paused)
+        XCTAssertGreaterThan(stopped, playing)
+        try await Task.sleep(for: .seconds(0.6))
+        XCTAssertEqual(output.clock.beat, stopped, "a paused receiver beats")
     }
 }

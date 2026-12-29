@@ -126,7 +126,7 @@ struct StationNowPlaying: View {
     }
 
     private func progress(_ song: MusicSong) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+        PlayerBeat(clock: player.clock) {
             let time = player.time(song)
             VStack(spacing: 6) {
                 ProgressBar(value: time.fraction, height: 4)

@@ -62,7 +62,7 @@ struct NowPlayingView: View {
         VStack(alignment: .leading, spacing: 0) {
             art(song).frame(width: 500, height: 500).shadow(color: .black.opacity(0.5), radius: 40, y: 20)
             TrackLines(title: song.title, artist: song.artistName, album: song.albumTitle).padding(.top, 32)
-            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            PlayerBeat(clock: player.clock) {
                 let time = player.time(song)
                 VStack(spacing: 8) {
                     ScrubTrack(position: time.position, duration: time.duration, scrubbing: false, preview: nil)

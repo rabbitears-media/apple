@@ -144,8 +144,9 @@ struct ScrubBadgeView: View {
 /// One card a chapter, its picture the seek-preview frame just after its start.
 struct ChapterStrip: View {
     let chapters: Chapters
-    /// The chapter at the playback position.
-    let playing: Int?
+    let clock: PlayerClock
+    /// The chapter at the playback position, read as it passes.
+    let playing: () -> Int?
     let picture: (Double) -> URL?
     var focus: FocusState<PlayerSurface.Focus?>.Binding
     let play: (Double) -> Void
@@ -172,7 +173,6 @@ struct ChapterStrip: View {
 
     private func card(_ index: Int) -> some View {
         let start = chapters.start(index)
-        let now = index == playing
         return VStack(alignment: .leading, spacing: 10) {
             // Frames are 10 s apart, so 5 s in rounds to the first frame after the start.
             AsyncImage(url: picture(start + 5)) { image in
@@ -184,8 +184,12 @@ struct ChapterStrip: View {
             }
             .frame(width: 320, height: 180).clipShape(.rect(cornerRadius: 12))
             Text(chapters.label(index)).font(.system(size: 26, weight: .bold)).lineLimit(1)
-            Text(Format.clock(seconds: start) + (now ? " · Playing" : "")).font(.system(size: 24)).monospacedDigit()
-                .foregroundStyle(now ? Theme.amber : Theme.synopsis)
+            // Only this line runs again as time passes; the card is a focusable button.
+            PlayerBeat(clock: clock) {
+                let now = index == playing()
+                Text(Format.clock(seconds: start) + (now ? " · Playing" : "")).font(.system(size: 24))
+                    .monospacedDigit().foregroundStyle(now ? Theme.amber : Theme.synopsis)
+            }
         }
         .frame(width: 320, alignment: .leading)
     }

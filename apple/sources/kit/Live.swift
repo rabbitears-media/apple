@@ -29,6 +29,9 @@ public final class LiveFeed {
     /// The ids each of the latest watch changes named, by the `watched` count it raised; nil for everything.
     @ObservationIgnored private var watchLog: [(count: Int, ids: Set<UID>?)] = []
     static let watchLogLimit = 100
+    /// The player whose item `echo` holds the watch changes of, while it plays here.
+    @ObservationIgnored private weak var player: (any PlaysHere)?
+    @ObservationIgnored private(set) var echo = PlaybackEcho()
     @ObservationIgnored private var noticeEnds: Task<Void, Never>?
     /// The one poll of the server's events, which `start` and `stop` share.
     @ObservationIgnored private var polling: Task<Void, Never>?
@@ -46,9 +49,28 @@ public final class LiveFeed {
     }
 
     /// Takes a commit as `profile`, the active one, hears it: a watch-group
-    /// row of another profile reaches nothing, nor does a change left with none.
+    /// row of another profile reaches nothing, nor does a change left with
+    /// none, nor, for now, the echo of a report of what plays here (`PlaybackEcho`).
     func changed(_ change: Replica.Change, heardBy profile: UID?) {
-        guard let change = change.heard(by: profile) else { return }
+        guard let change = change.heard(by: profile), echo.passes(change, at: player?.playingHere?.positionMs ?? 0)
+        else { return }
+        deliver(change)
+    }
+
+    /// Holds the watch changes `player`'s own reports cause while it plays here, for as long as it lives.
+    public func follow(_ player: some PlaysHere) {
+        let item = withObservationTracking {
+            player.playingHere?.item
+        } onChange: { [weak self, weak player] in
+            Task { @MainActor in if let player { self?.follow(player) } }
+        }
+        // A player pausing or stopping leaves alone what another plays here.
+        guard item != nil || player === self.player else { return }
+        self.player = item == nil ? nil : player
+        if let held = echo.play(item) { deliver(held) }
+    }
+
+    private func deliver(_ change: Replica.Change) {
         switch change.group {
         case .library: library += 1
         case .watched:

@@ -32,7 +32,7 @@ struct MiniPlayer: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Now playing: \(song.title), \(song.artistName)")
                 Transport()
-                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                PlayerBeat(clock: audio.clock) {
                     let time = player.time(song, scrubbing: scrubbing)
                     let (position, duration) = (time.position, time.duration)
                     HStack(spacing: 10) {
@@ -102,7 +102,7 @@ struct StationMiniPlayer: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
-            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            PlayerBeat(clock: audio.clock) {
                 let time = player.time(song)
                 HStack(spacing: 10) {
                     Text(Format.clock(seconds: time.position)).monospacedDigit().fixedSize()

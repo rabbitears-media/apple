@@ -173,6 +173,8 @@ struct MainView: View {
         .environment(browser)
         .environment(\.nowPlayingCenter, center)
         .modifier(LiveUpdates(catalog: catalog, playlists: playlists, browser: browser)).launchReports(catalog)
+        // Outside LiveUpdates, whose playlists follower is behind the player too.
+        .environment(\.playerCovers, browser.playing != nil || browser.tuning != nil)
         // A link's details replace a player that covers them.
         .followingLinks(catalog, browser: browser) { item in
             (browser.playing, browser.tuning) = (nil, nil)
@@ -205,6 +207,7 @@ struct MainView: View {
                 client: client, endpoint: endpoint, profileId: profile.id, output: AVAudioOutput(),
                 capabilities: capabilities)
             player.attach(center)
+            model.live.follow(player)
             music = player
             let lists = PlaylistsModel(
                 client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id,

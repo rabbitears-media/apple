@@ -90,24 +90,20 @@ struct StationSurface: View {
             if tuner.offAir { identity }
             Color.clear.contentShape(.rect).ignoresSafeArea()
                 .onTapGesture { showControls ? hide() : poke() }
-            TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                ZStack {
-                    let seconds = output.player.currentTime().seconds
-                    if let cast = model.output as? CastOutput {
-                        AirPlayNotice(name: cast.receiver.name, icon: .tv)
-                    } else if output.isExternal {
-                        AirPlayNotice(name: capabilities.airPlayName)
-                    }
-                    if !tuner.offAir, let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
-                        CaptionText(cue, size: 18)
-                            .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
-                            .allowsHitTesting(false)
-                    }
-                    if !controlsGone || tuner.offAir {
-                        controls(now: context.date).opacity(showControls || tuner.offAir ? 1 : 0)
-                    }
+            if let cast = model.output as? CastOutput {
+                AirPlayNotice(name: cast.receiver.name, icon: .tv)
+            } else if output.clock.external {
+                AirPlayNotice(name: capabilities.airPlayName)
+            }
+            PlayerBeat(clock: output.clock) {
+                let seconds = output.player.currentTime().seconds
+                if !tuner.offAir, let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
+                    CaptionText(cue, size: 18)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
+                        .allowsHitTesting(false)
                 }
             }
+            if !controlsGone || tuner.offAir { controls.opacity(showControls || tuner.offAir ? 1 : 0) }
             if let error = model.error {
                 VStack(spacing: 12) {
                     Text(error).font(.system(size: 15, weight: .semibold)).multilineTextAlignment(.center)
@@ -155,7 +151,7 @@ struct StationSurface: View {
         }
     }
 
-    private func controls(now: Date) -> some View {
+    private var controls: some View {
         ZStack {
             LinearGradient(
                 stops: [
@@ -169,7 +165,7 @@ struct StationSurface: View {
             VStack {
                 header
                 Spacer()
-                if !tuner.offAir { footer(now: now) }
+                if !tuner.offAir { footer }
             }
             // Inside the safe area, so the notch and home indicator stay clear in either orientation.
             .padding(.horizontal, 8)
@@ -196,17 +192,19 @@ struct StationSurface: View {
         }
     }
 
-    private func footer(now: Date) -> some View {
-        let station = tuner.station
-        let progress = station.onAir.now.map { StationText.progress($0, at: now) }
-        return VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                Text(Format.clock(seconds: progress?.elapsed ?? 0)).monospacedDigit()
-                ProgressBar(value: progress?.fraction ?? 0, height: 4)
-                Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
+    private var footer: some View {
+        VStack(spacing: 10) {
+            // The program's progress follows the station's clock, which runs on while playback is paused.
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let progress = tuner.station.onAir.now.map { StationText.progress($0, at: context.date) }
+                HStack(spacing: 12) {
+                    Text(Format.clock(seconds: progress?.elapsed ?? 0)).monospacedDigit()
+                    ProgressBar(value: progress?.fraction ?? 0, height: 4)
+                    Text("-" + Format.clock(seconds: progress?.remaining ?? 0)).monospacedDigit()
+                }
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.overlay)
             }
-            .font(.system(size: 13))
-            .foregroundStyle(Theme.overlay)
             ZStack {
                 HStack(spacing: 4) {
                     Spacer()

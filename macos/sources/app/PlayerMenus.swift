@@ -10,6 +10,21 @@ enum Volume {
     static var stored: Float { Float(UserDefaults.standard.object(forKey: key) as? Double ?? initial) }
 }
 
+/// A player's volume slider. Use it with `.equatable()`, so the clock around
+/// the controls does not rebuild it: rebuilt every tick, the system slider's
+/// interaction animation never comes to rest and redraws the window every frame.
+struct PlayerVolume: View, Equatable {
+    let player: AVPlayer
+    @AppStorage(Volume.key) private var volume = Volume.initial
+
+    nonisolated static func == (lhs: PlayerVolume, rhs: PlayerVolume) -> Bool { lhs.player === rhs.player }
+
+    var body: some View {
+        Slider(value: $volume, in: 0...1).frame(width: 90).accessibilityLabel("Volume")
+            .onChange(of: volume, initial: true) { player.volume = Float(volume) }
+    }
+}
+
 struct VolumeSlider: View {
     let player: AVPlayer
     @AppStorage(Volume.key) private var volume = Volume.initial

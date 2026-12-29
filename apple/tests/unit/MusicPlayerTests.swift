@@ -11,6 +11,7 @@ final class FakeAudioOutput: AudioOutput {
     var stops = 0
     var positionMs: Int64 = 0
     var isPaused = true
+    let clock = PlayerClock()
     var isPlaying = false
     /// Play leaves it waiting, as AVPlayer does until it has media to play.
     var waits = false

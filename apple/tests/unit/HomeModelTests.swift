@@ -28,7 +28,7 @@ final class HomeModelTests: XCTestCase {
 
     /// Avery an adult (1) and Kit a kid to PG (2); Dune (20), Arrival (21)
     /// and Heat (22), and the video 70 of Workbench Weekly (60).
-    private func library(_ rows: (Database) throws -> Void = { _ in }) throws -> Replica {
+    func library(_ rows: (Database) throws -> Void = { _ in }) throws -> Replica {
         try fixture.v1 { db in
             try db.account(1, "Avery")
             try db.account(2, "Kit", kind: "kid", movies: "PG")
@@ -42,7 +42,7 @@ final class HomeModelTests: XCTestCase {
         }
     }
 
-    private func catalog(_ replica: Replica, _ profile: UID = 1) -> CatalogModel {
+    func catalog(_ replica: Replica, _ profile: UID = 1) -> CatalogModel {
         CatalogModel(client: server.client(token: "t", transport: transport), replica: replica, profileId: profile)
     }
 
@@ -52,7 +52,7 @@ final class HomeModelTests: XCTestCase {
         WatchState(itemId: item, positionMs: position, watched: false, playCount: 0, changedAt: at(changed))
     }
 
-    private func movie(_ id: UID, _ title: String, position: Int64? = nil) -> HomeEntry {
+    func movie(_ id: UID, _ title: String, position: Int64? = nil) -> HomeEntry {
         HomeEntry(
             item: Fixtures.decode(Fixtures.item(id, "movie", title, rating: "PG")),
             watchState: position.map { state(id, position: $0, changed: "2026-02-01T00:00:00Z") })
@@ -62,16 +62,16 @@ final class HomeModelTests: XCTestCase {
         HomeEntry(video: Fixtures.decode(Fixtures.video(70, "The dishwasher video", position: position)))
     }
 
-    private func answer(_ profile: UID, _ rows: [HomeRow]) throws {
+    func answer(_ profile: UID, _ rows: [HomeRow]) throws {
         let body = try XCTUnwrap(String(bytes: DownloadStore.encoder.encode(Home(rows: rows)), encoding: .utf8))
         transport.routes["GET /profiles/\(profile)/home"] = (.ok, body)
     }
 
-    private func rows(_ kind: HomeRowKind, _ entries: HomeEntry...) -> HomeRow {
+    func rows(_ kind: HomeRowKind, _ entries: HomeEntry...) -> HomeRow {
         HomeRow(kind: kind, entries: entries)
     }
 
-    private func titles(_ home: HomeModel) -> [[String]] {
+    func titles(_ home: HomeModel) -> [[String]] {
         home.rows.map { row in row.entries.map { $0.item.map(Catalog.title) ?? $0.video?.title ?? "" } }
     }
 

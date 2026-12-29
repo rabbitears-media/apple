@@ -78,7 +78,7 @@ public final class HomeModel {
     public init(patience: Duration = LaunchPace.fresh) { self.patience = patience }
 
     /// The rows a watch-state change moves.
-    static let watchRows: [HomeRowKind] = [.continueWatching, .nextUp, .onNow]
+    nonisolated static let watchRows: [HomeRowKind] = [.continueWatching, .nextUp, .onNow]
 
     /// The items, videos, playlists and collections the rows show, which a
     /// watch change naming one reloads the watch rows for at once.
@@ -103,8 +103,8 @@ public final class HomeModel {
         let (replica, profile) = (catalog.replica, catalog.profileId)
         if profileId != profile { (profileId, rows, loaded, overdue) = (profile, [], false, false) }
         let key = AppModel.keptHome(server, profile)
-        let kept = replica.kept(key).flatMap { try? DownloadStore.decoder.decode(Home.self, from: $0) }
-        let shown = await Self.merged(Self.arranged(kept?.rows ?? [], profile, replica), profile, replica)
+        let kept = await Self.kept(key, replica)
+        let shown = await Self.merged(Self.arranged(kept, profile, replica), profile, replica)
         guard mine == loads else { return false }
         rows = shown
         if !shown.isEmpty, !settled {
@@ -123,7 +123,7 @@ public final class HomeModel {
             if mine == loads, !Task.isCancelled { loaded = true }
             return false
         }
-        if let data = try? DownloadStore.encoder.encode(fresh) { replica.keep(data, as: key) }
+        await Self.keep(fresh, as: key, replica)
         let next = await Self.merged(fresh.rows, profile, replica)
         guard mine == loads, !Task.isCancelled else { return false }
         (rows, loaded, whole) = (next, true, false)
@@ -154,12 +154,7 @@ public final class HomeModel {
         }
         let order = await Self.order(profile, replica)
         let key = AppModel.keptHome(server, profile)
-        if let kept = replica.kept(key).flatMap({ try? DownloadStore.decoder.decode(Home.self, from: $0) }),
-            let data = try? DownloadStore.encoder.encode(
-                Home(rows: Self.patched(kept.rows, with: fresh.rows, kinds: Self.watchRows, order: order)))
-        {
-            replica.keep(data, as: key)
-        }
+        await Self.keepPatched(with: fresh.rows, order: order, as: key, replica)
         let next = await Self.merged(fresh.rows, profile, replica)
         guard mine == loads, !Task.isCancelled else { return false }
         rows = Self.patched(rows, with: next, kinds: Self.watchRows, order: order)
@@ -168,7 +163,7 @@ public final class HomeModel {
 
     /// `rows` with each row of `kinds` as `fresh` has it: replaced, added
     /// where `order` places its kind, or gone when `fresh` has none.
-    static func patched(
+    nonisolated static func patched(
         _ rows: [HomeRow], with fresh: [HomeRow], kinds: [HomeRowKind], order: [HomeRowKind]
     ) -> [HomeRow] {
         let place = { (kind: HomeRowKind) in order.firstIndex(of: kind) ?? order.count }
@@ -177,6 +172,27 @@ public final class HomeModel {
             out.insert(row, at: out.firstIndex { place($0.kind) > place(row.kind) } ?? out.endIndex)
         }
         return out
+    }
+
+    /// The kept answer's rows. This and the next two read, decode, patch and
+    /// encode the whole answer, so they are nonisolated to stay off the main actor.
+    private nonisolated static func kept(_ key: String, _ replica: Replica) async -> [HomeRow] {
+        replica.kept(key).flatMap { try? DownloadStore.decoder.decode(Home.self, from: $0) }?.rows ?? []
+    }
+
+    private nonisolated static func keep(_ home: Home, as key: String, _ replica: Replica) async {
+        if let data = try? DownloadStore.encoder.encode(home) { replica.keep(data, as: key) }
+    }
+
+    /// The kept answer with its watch rows as `fresh` has them; none kept stays none.
+    private nonisolated static func keepPatched(
+        with fresh: [HomeRow], order: [HomeRowKind], as key: String, _ replica: Replica
+    ) async {
+        guard let kept = replica.kept(key).flatMap({ try? DownloadStore.decoder.decode(Home.self, from: $0) }) else {
+            return
+        }
+        let rows = patched(kept.rows, with: fresh, kinds: watchRows, order: order)
+        await keep(Home(rows: rows), as: key, replica)
     }
 
     /// Continue watching, then the profile's Home rows in its order; the
@@ -279,13 +295,18 @@ struct HomeCause: Equatable {
 /// to the foreground and the local day turns over. A watch change asks for
 /// the watch rows alone once Home has shown, else for all of it: at once for
 /// one naming what Home shows, paced as `WatchPace` paces a list for any other.
+/// While a player covers Home, any of these asks once, as it is uncovered.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
     let also: AnyHashable
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.playerCovers) private var covered
     @Environment(AppModel.self) private var app
     @State private var days = 0
+    @State private var asked = 0
+    /// A cause changed while covered.
+    @State private var owed = false
 
     func body(content: Content) -> some View {
         let live = app.live
@@ -294,7 +315,11 @@ private struct HomeReload: ViewModifier {
             also: also, active: scenePhase == .active, days: days)
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
-            .task(id: cause) {
+            .onChange(of: cause) { if covered { owed = true } else { asked += 1 } }
+            .onChange(of: covered) {
+                if !covered, owed { (owed, asked) = (false, asked + 1) }
+            }
+            .task(id: asked) {
                 guard cause.active, let server = app.endpoint else { return }
                 await home.load(catalog, server: server)
             }

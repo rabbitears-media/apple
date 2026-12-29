@@ -222,7 +222,7 @@ struct StationNowPlaying: View {
 
     /// Where every listener is; no knob, since nothing seeks.
     private func clock(_ program: StationProgram) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+        TimelineView(.periodic(from: .now, by: 1)) { context in
             let progress = StationText.progress(program, at: context.date)
             VStack(spacing: 8) {
                 ProgressBar(value: progress.fraction, height: 8)

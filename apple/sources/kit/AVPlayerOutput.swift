@@ -15,6 +15,7 @@ extension VideoOutput {
 @MainActor
 public final class AVPlayerOutput: VideoOutput {
     public let player: AVPlayer
+    public private(set) lazy var clock = PlayerClock(player: player)
     public var onFailure: ((String) -> Void)?
     public var onStall: (() -> Void)?
     public var onEnd: (() -> Void)?

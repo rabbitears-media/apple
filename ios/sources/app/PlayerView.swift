@@ -14,6 +14,7 @@ struct PlayerScreen: View {
     /// Paused before this player opens its session.
     let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
+    @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -38,6 +39,7 @@ struct PlayerScreen: View {
                 device: UIDevice.current.model, playlistId: request.queue?.playlistId,
                 index: request.queue?.playIndex, collectionId: request.queue?.collectionId)
             _ = cast?.returning(model, to: output)
+            app.live.follow(model)
             self.output = output
             self.capabilities = capabilities
             self.model = model
@@ -72,29 +74,25 @@ struct PlayerSurface: View {
     @State private var footerHeight: CGFloat = 0
 
     var body: some View {
-        // Read once per render, not on every tick of the timeline below.
         let next = request.nextEpisode(in: catalog.catalog)
         ZStack {
             Color.black.ignoresSafeArea()
             VideoSurface(pip: pip, close: back).ignoresSafeArea()
                 .contentShape(.rect)
                 .onTapGesture { showControls ? hide() : poke() }
-            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                let now = Double(timeline.positionMs) / 1000
-                ZStack {
-                    if let cast = model.output as? CastOutput {
-                        AirPlayNotice(name: cast.receiver.name, icon: .tv)
-                    } else if output.isExternal {
-                        AirPlayNotice(name: capabilities.airPlayName)
-                    }
-                    if let cue = model.cue(at: now) {
-                        CaptionText(cue, size: 18)
-                            .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
-                            .allowsHitTesting(false)
-                    }
-                    if !controlsGone { controls(now: now, next: next).opacity(showControls ? 1 : 0) }
+            if let cast = model.output as? CastOutput {
+                AirPlayNotice(name: cast.receiver.name, icon: .tv)
+            } else if output.clock.external {
+                AirPlayNotice(name: capabilities.airPlayName)
+            }
+            PlayerBeat(clock: model.output.clock) {
+                if let cue = model.cue(at: now) {
+                    CaptionText(cue, size: 18)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
+                        .allowsHitTesting(false)
                 }
             }
+            if !controlsGone { controls(next: next).opacity(showControls ? 1 : 0) }
             if upNext == nil, popup == nil, let label = model.skipping.shown?.skipLabel {
                 // Outside the fading controls, so it stays while the playhead is in the segment; above their
                 // footer while they show, and out of the way of their menus.
@@ -159,7 +157,7 @@ struct PlayerSurface: View {
         }
     }
 
-    private func controls(now: Double, next: Item?) -> some View {
+    private func controls(next: Item?) -> some View {
         ZStack {
             LinearGradient(
                 stops: [
@@ -174,7 +172,7 @@ struct PlayerSurface: View {
                 Spacer()
                 center
                 Spacer()
-                footer(now: now, next: next)
+                footer(next: next)
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { footerHeight = $0 }
             }
             // Inside the safe area, so the notch and home indicator stay clear in either orientation.
@@ -209,40 +207,22 @@ struct PlayerSurface: View {
         HStack(spacing: 40) {
             SkipButton(app.skipBack, forward: false, size: 34) { skip(-app.skipBack.seconds) }
             Button(action: togglePlay) {
-                LucideGlyph(model.output.isPaused ? .playFilled : .pauseFilled, size: 32)
+                LucideGlyph(model.output.clock.paused ? .playFilled : .pauseFilled, size: 32)
                     .frame(width: 72, height: 72)
                     .background(.white.opacity(0.14), in: .circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(model.output.isPaused ? "Play" : "Pause")
+            .accessibilityLabel(model.output.clock.paused ? "Play" : "Pause")
             SkipButton(app.skipForward, forward: true, size: 34) { skip(app.skipForward.seconds) }
         }
     }
 
     private var timeline: PlayerTimeline { model.timeline(expected: catalog.catalog.expectedTimeline(request)) }
+    private var now: Double { Double(timeline.positionMs) / 1000 }
 
-    private func footer(now: Double, next: Item?) -> some View {
-        let total = Double(timeline.durationMs ?? 0) / 1000
-        let chapters = model.chapters
-        return VStack(spacing: 10) {
-            if !chapters.isEmpty { chapterLine(chapters, now: now) }
-            HStack(spacing: 12) {
-                Text(Format.clock(seconds: scrubbing ?? now)).monospacedDigit()
-                ScrubBar(
-                    position: scrubbing ?? now, duration: total, previewURL: model.previewURL(at:),
-                    onScrub: {
-                        scrubbing = $0
-                        poke()
-                    },
-                    onCommit: { target in
-                        seek(toMs: Int64(target * 1000))
-                        scrubbing = nil
-                        poke()
-                    }, chapters: chapters)
-                Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
-            }
-            .font(.system(size: 13))
-            .foregroundStyle(Theme.overlay)
+    private func footer(next: Item?) -> some View {
+        VStack(spacing: 10) {
+            PlayerBeat(clock: model.output.clock) { progress }
             ZStack {
                 HStack(spacing: 4) {
                     Spacer()
@@ -274,7 +254,31 @@ struct PlayerSurface: View {
         }
     }
 
-    private func chapterLine(_ chapters: Chapters, now: Double) -> some View {
+    /// What shows the time, the only part of the controls that runs again as it passes.
+    @ViewBuilder private var progress: some View {
+        let total = Double(timeline.durationMs ?? 0) / 1000
+        let chapters = model.chapters
+        if !chapters.isEmpty { chapterLine(chapters) }
+        HStack(spacing: 12) {
+            Text(Format.clock(seconds: scrubbing ?? now)).monospacedDigit()
+            ScrubBar(
+                position: scrubbing ?? now, duration: total, previewURL: model.previewURL(at:),
+                onScrub: {
+                    scrubbing = $0
+                    poke()
+                },
+                onCommit: { target in
+                    seek(toMs: Int64(target * 1000))
+                    scrubbing = nil
+                    poke()
+                }, chapters: chapters)
+            Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(Theme.overlay)
+    }
+
+    private func chapterLine(_ chapters: Chapters) -> some View {
         ChapterLine(
             chapters: chapters, seconds: scrubbing ?? now, open: popup == .chapters, toggle: { toggle(.chapters) },
             move: moveChapter

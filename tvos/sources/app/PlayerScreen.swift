@@ -14,6 +14,7 @@ struct PlayerScreen: View {
     /// Paused before this player opens its session.
     let music: RabbitEarsKit.MusicPlayer?
     let close: () -> Void
+    @Environment(AppModel.self) private var app
     @Environment(CatalogModel.self) private var catalog
     @State private var model: PlayerModel?
     @State private var output: AVPlayerOutput?
@@ -30,6 +31,7 @@ struct PlayerScreen: View {
                 item: request.item, output: output, capabilities: capabilities, device: "Apple TV",
                 playlistId: request.queue?.playlistId, index: request.queue?.playIndex,
                 collectionId: request.queue?.collectionId)
+            app.live.follow(model)
             self.output = output
             self.model = model
             await model.start(request, after: music)

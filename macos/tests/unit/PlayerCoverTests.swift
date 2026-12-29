@@ -1,0 +1,227 @@
+import AppKit
+import RabbitEarsAPI
+import SwiftUI
+import XCTest
+
+@testable import RabbitEarsKit
+
+/// A screen a full-window player covers reads nothing for what changes
+/// behind it, then reads once for all of it as the player is closed or set aside.
+@MainActor
+final class PlayerCoverTests: XCTestCase {
+    @Observable
+    final class Stage {
+        var covered = false
+        var phase = ScenePhase.active
+        var also = 0
+        var reads = 0
+    }
+
+    private struct Behind: View {
+        let stage: Stage
+        let home: HomeModel?
+        let catalog: CatalogModel
+
+        var body: some View {
+            Group {
+                if let home {
+                    Color.clear.reloadingHome(home, with: catalog, also: stage.also)
+                } else {
+                    Color.clear.refreshingOnWatch(of: [20]) { stage.reads += 1 }
+                }
+            }
+            .environment(\.playerCovers, stage.covered)
+            .environment(\.scenePhase, stage.phase)
+        }
+    }
+
+    private let homePath = "/profiles/\(UID.n(1))/home"
+    private var transport: RoutingTransport!
+    private var model: AppModel!
+    private var fixture: ReplicaFixture!
+    private var window: NSWindow?
+
+    override func setUp() async throws {
+        transport = RoutingTransport([
+            "POST /auth/sign-in": (.created, Fixtures.signedIn),
+            "GET /me": (.ok, Fixtures.me),
+            "POST /profiles/\(UID.n(1))/unlock": (.noContent, ""),
+            "GET \(homePath)": (.ok, #"{"rows":[]}"#),
+            "GET /playback/sessions": (.ok, Fixtures.page([])),
+            "POST /playback/sessions": (.created, Fixtures.audioStream(1)),
+        ])
+        model = AppModel(
+            store: MemoryCredentialStore(), deviceName: "Test Mac", transport: transport,
+            replicaDirectory: Fixtures.replicas)
+        // A loopback server, so a player's stream fails at once rather than reaching the network.
+        try await model.signIn(server: "127.0.0.1", email: "a@example.test", password: "x")
+        try await model.choose(model.profiles[0])
+        fixture = ReplicaFixture()
+        try XCTUnwrap(model.sync).replica.adopt(
+            fixture.v1File { db in
+                try db.account(1, "Avery")
+                try db.library(1, "movies")
+                try db.item(20, "movie", "Dune")
+            })
+    }
+
+    override func tearDown() async throws {
+        window?.close()
+        fixture.remove()
+    }
+
+    func testHomeLoadsOnceAsUncoveredForAllThatChangedBehindThePlayer() async throws {
+        let stage = try await stage(home: HomeModel())
+        let start = loads()
+        stage.covered = true
+        try await settle()
+
+        changed(.library)
+        changed(.stations)
+        changed(.household)
+        stage.also += 1
+        try await settle()
+        XCTAssertEqual(loads(), start, "nothing loads behind the player")
+
+        stage.covered = false
+        try await until { self.loads() == start + 1 }
+        try await settle()
+        XCTAssertEqual(loads(), start + 1, "one load for all it missed")
+    }
+
+    func testHomeUncoveredWithNothingMissedLoadsNothingButAReturnToTheForegroundMissedIsALoad() async throws {
+        let stage = try await stage(home: HomeModel())
+        let start = loads()
+        stage.covered = true
+        try await settle()
+        stage.covered = false
+        try await settle()
+        XCTAssertEqual(loads(), start, "nothing missed")
+
+        stage.covered = true
+        try await settle()
+        stage.phase = .inactive
+        try await settle()
+        stage.phase = .active
+        try await settle()
+        XCTAssertEqual(loads(), start)
+        stage.covered = false
+        try await until { self.loads() == start + 1 }
+        try await settle()
+        XCTAssertEqual(loads(), start + 1, "back in the foreground behind the player, its cause as it was")
+    }
+
+    /// As on iOS and tvOS, where closing the player is itself a cause of Home's.
+    func testUncoveredAsACauseChangesHomeLoadsOnce() async throws {
+        let stage = try await stage(home: HomeModel())
+        let start = loads()
+        stage.covered = true
+        try await settle()
+        changed(.library)
+        try await settle()
+
+        stage.covered = false
+        stage.also += 1
+        try await until { self.loads() == start + 1 }
+        try await settle()
+        XCTAssertEqual(loads(), start + 1)
+    }
+
+    func testAScreenBehindThePlayerReadsOnceUncoveredForTheWatchChangesItMissed() async throws {
+        let stage = try await stage(home: nil)
+        let start = stage.reads
+        stage.covered = true
+        try await settle()
+
+        watched(20)
+        try await settle()
+        watched(20)
+        try await settle()
+        XCTAssertEqual(stage.reads, start, "nothing reads behind the player")
+
+        stage.covered = false
+        try await until { stage.reads == start + 1 }
+        try await settle()
+        XCTAssertEqual(stage.reads, start + 1, "one catch-up read")
+
+        stage.covered = true
+        try await settle()
+        stage.covered = false
+        try await settle()
+        XCTAssertEqual(stage.reads, start + 1, "nothing heard behind the player")
+
+        watched(20)
+        try await until { stage.reads == start + 2 }
+    }
+
+    /// The window's own players: the one playing covers Home, picture in picture sets it aside.
+    func testThePlayerCoversHomeUntilPictureInPictureSetsItAsideOrItCloses() async throws {
+        let browser = Browser()
+        host(
+            MainView(nowPlaying: SystemNowPlayingCenter { _ in nil }, browser: browser).environment(model)
+                .environment(MainWindowState())
+                // An offscreen window is otherwise never active, and Home loads only in one that is.
+                .environment(\.scenePhase, .active), width: 1200, height: 760)
+        try await until { self.loads() >= 1 }
+        try await settle()
+        let start = loads()
+
+        browser.playing = PlayRequest(item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self))
+        try await settle()
+        changed(.library)
+        try await settle()
+        XCTAssertEqual(loads(), start, "covered from the start of playback")
+
+        browser.pictureInPicture = true
+        try await until { self.loads() == start + 1 }
+
+        browser.pictureInPicture = false
+        try await settle()
+        changed(.library)
+        try await settle()
+        XCTAssertEqual(loads(), start + 1, "covered again as the player comes back from picture in picture")
+
+        browser.playing = nil
+        try await until { self.loads() == start + 2 }
+        try await settle()
+        XCTAssertEqual(loads(), start + 2)
+    }
+
+    /// Full loads of Home, not its watch rows alone.
+    private func loads() -> Int { transport.queries(.get, homePath).filter { !$0.contains("rows=") }.count }
+
+    private func changed(_ group: Replica.Group) {
+        model.live.changed(Replica.Change(group: group, scope: .all), heardBy: 1)
+    }
+
+    private func watched(_ item: UID) {
+        model.live.changed(rows(.watched, ["watch_state": [key(1, item)]]), heardBy: 1)
+    }
+
+    private func catalog() throws -> CatalogModel {
+        let sync = try XCTUnwrap(model.sync)
+        return CatalogModel(
+            client: try XCTUnwrap(model.client), replica: sync.replica, queue: sync.queue, profileId: 1)
+    }
+
+    /// Home, or a screen of the title 20, shown and settled after what signing in set off.
+    private func stage(home: HomeModel?) async throws -> Stage {
+        let stage = Stage()
+        host(Behind(stage: stage, home: home, catalog: try catalog()).environment(model), width: 200, height: 200)
+        try await Task.sleep(for: .seconds(1))
+        return stage
+    }
+
+    private func host(_ view: some View, width: Double, height: Double) {
+        let controller = NSHostingController(rootView: AnyView(view))
+        controller.sizingOptions = []
+        let window = NSWindow(
+            contentRect: .init(x: 0, y: 0, width: width, height: height), styleMask: [.titled], backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = controller
+        self.window = window
+    }
+
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(400)) }
+}
