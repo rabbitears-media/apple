@@ -395,4 +395,43 @@ extension CatalogModelTests {
         await kit.heard(Replica.Change(group: .playlists, scope: .all))
         XCTAssertEqual(kit.catalog.members(of: 80), [32, 2], "a playlist change rereads the titles")
     }
+
+    func testAWatchStateReadByItemIsReadOnlyWhereTheProfileMaySeeIt() async throws {
+        let replica = try household()
+        let kit = await loaded(replica, 3)
+        let played = await loaded(replica, 3)
+        let robin = await loaded(replica, 2)
+        try await replica.seed { db in
+            for item: UID in [20, 2] { try db.watch(item, for: 3, watched: true) }
+            try db.watch(1, for: 2, watched: true)
+        }
+        await kit.heard(.watched([20, 2], of: 3))
+        XCTAssertEqual(kit.catalog.watch.keys.sorted(), [2], "Dune is past Kit’s ceiling")
+        for item: UID in [20, 2] { await played.refreshWatchState(item) }
+        XCTAssertEqual(played.catalog.watch.keys.sorted(), [2])
+        await robin.heard(.watched([1], of: 2))
+        XCTAssertNil(robin.catalog.watch[1], "Tots is kids’, out of Robin’s browsing")
+        await robin.refreshWatchState(1)
+        XCTAssertNotNil(robin.catalog.watch[1], "yet Robin may open it")
+    }
+
+    func testAWatchStateReadByItemLooksTheItemUpRatherThanPassingOverTheLibrary() async throws {
+        let replica = try household()
+        let plans = try await replica.read { db in
+            let (profile, item): (UID, UID) = (3, 20)
+            let queries: [(String, StatementArguments)] = [
+                (CatalogModel.namedWatchSQL, [profile, profile, ReplicaRows.json([item])]),
+                (CatalogModel.openWatchSQL, [profile, item, profile]),
+            ]
+            return try queries.map { sql, arguments in
+                try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN " + sql, arguments: arguments)
+                    .map { $0["detail"] as String }
+            }
+        }
+        for plan in plans {
+            let shown = plan.joined(separator: "\n")
+            XCTAssertFalse(plan.contains("SCAN item"), shown)
+            XCTAssertTrue(plan.contains("SEARCH item USING INDEX sqlite_autoindex_item_1 (id=?)"), shown)
+        }
+    }
 }

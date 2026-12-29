@@ -132,10 +132,11 @@ public final class CatalogModel {
     ) throws -> [WatchState] {
         try Row.fetchAll(
             db,
-            sql: """
+            sql: items == nil
+                ? """
                 SELECT * FROM \(ReplicaRows.watchStateTable)
                 WHERE account_id = ? AND item_id IN (SELECT item_id FROM profile_item WHERE account_id = ?)
-                """ + (items == nil ? "" : " AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))"),
+                """ : namedWatchSQL,
             arguments: [profile, profile] + (items.map { [ReplicaRows.json(Array($0))] } ?? [])
         ).map(ReplicaRows.watchState)
     }
@@ -177,6 +178,13 @@ public final class CatalogModel {
         for row in rows { members[row["owner"], default: []].append(row["item_id"]) }
         return members
     }
+
+    /// Correlated, so the view decides the named items alone, not the whole library.
+    nonisolated static let namedWatchSQL = """
+        SELECT * FROM \(ReplicaRows.watchStateTable) AS ws WHERE account_id = ?
+            AND EXISTS (SELECT 1 FROM profile_item p WHERE p.account_id = ? AND p.item_id = ws.item_id)
+            AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))
+        """
 
     /// Takes the profile's Hide setting as the server now has it, as after a change on another
     /// device: a different one reads the catalog again.
@@ -243,13 +251,8 @@ public final class CatalogModel {
         let state: WatchState?
         do {
             state = try await replica.read { db in
-                try Row.fetchOne(
-                    db,
-                    sql: """
-                        SELECT * FROM \(ReplicaRows.watchStateTable) WHERE account_id = ? AND item_id = ?
-                            AND item_id IN (SELECT item_id FROM profile_item_open WHERE account_id = ?)
-                        """, arguments: [profile, id, profile]
-                ).map(ReplicaRows.watchState)
+                try Row.fetchOne(db, sql: Self.openWatchSQL, arguments: [profile, id, profile]).map(
+                    ReplicaRows.watchState)
             }
         } catch {
             return
@@ -258,6 +261,12 @@ public final class CatalogModel {
         if let state { catalog.record(state) } else { catalog.forget(id) }
         marks += 1
     }
+
+    /// Correlated as `namedWatchSQL` is.
+    nonisolated static let openWatchSQL = """
+        SELECT * FROM \(ReplicaRows.watchStateTable) AS ws WHERE account_id = ? AND item_id = ?
+            AND EXISTS (SELECT 1 FROM profile_item_open p WHERE p.account_id = ? AND p.item_id = ws.item_id)
+        """
 
     /// Takes what a commit to the replica changed: the watch states it
     /// names, all of them for everything, the channels' and playlists'
