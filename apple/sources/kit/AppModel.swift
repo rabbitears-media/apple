@@ -161,14 +161,19 @@ public final class AppModel {
 
     /// The server's Me after a launch opened on the kept one. The profile
     /// shown still active takes it in place; a server answering otherwise
-    /// takes the launch as it would have gone. A server that does not answer
-    /// leaves the kept one, and a pick or switch made meanwhile stands.
+    /// takes the launch as it would have gone, and one that refuses this
+    /// build as too old shows that. A server that does not answer leaves the
+    /// kept one, and a pick or switch made meanwhile stands.
     private func refresh(_ endpoint: ServerEndpoint, _ client: Client) async {
         let shown = (phase, activeProfile?.id)
         let fresh: Components.Schemas.Me
         do {
             fresh = try await client.getMe().ok.body.json
         } catch {
+            if APIError.from(error)?.clientTooOld == true, self.endpoint == endpoint {
+                phase = .mismatched(.clientBehind(host: endpoint.display))
+                return
+            }
             guard APIError.from(error)?.code == .unauthorized, self.endpoint == endpoint else { return }
             forget()
             me = nil

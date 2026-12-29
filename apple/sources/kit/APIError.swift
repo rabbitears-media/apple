@@ -31,6 +31,9 @@ public struct APIError: Error, Equatable, Sendable {
         self.resumesAt = resumesAt
     }
 
+    /// The server's refusal of a client older than the oldest it supports, which only an app update ends.
+    public var clientTooOld: Bool { code.rawValue == "client_too_old" }
+
     /// The APIError inside an error the generated client threw, if any.
     public static func from(_ error: any Error) -> APIError? {
         if let error = error as? APIError { return error }

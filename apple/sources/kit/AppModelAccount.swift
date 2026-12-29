@@ -173,7 +173,8 @@ extension AppModel {
         } catch {
             if let notFound, APIError.from(error)?.status == 404 { throw notFound }
             // The server's refusals say why in their own words.
-            throw APIError.from(error) == nil ? await failure(error, at: endpoint) : AppError.from(error)
+            throw APIError.from(error).map(\.clientTooOld) ?? true
+                ? await failure(error, at: endpoint) : AppError.from(error)
         }
         try await adopt(endpoint, result, households: result.households ?? [])
     }

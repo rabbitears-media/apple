@@ -137,12 +137,13 @@ extension AppModel {
     }
 
     /// `AppError.from(error)`, reported as it reports, unless `server` answered with what this build can't
-    /// use: then the mismatch its Health names now. No answer, the server failing with a 5xx, an error status
-    /// in another shape than the server's own, as a proxy's page, and a Health that gets no answer or an
-    /// error status are no mismatch.
+    /// use: then the mismatch its Health names now, or, when it refused this build as too old, that.
+    /// No answer, the server failing with a 5xx, an error status in another shape than the server's own,
+    /// as a proxy's page, and a Health that gets no answer or an error status are no mismatch.
     func failure(
         _ error: any Error, at server: ServerEndpoint, file: String = #fileID, line: Int = #line
     ) async -> AppError {
+        if APIError.from(error)?.clientTooOld == true { return .mismatch(.clientBehind(host: server.display)) }
         let failure = AppError.from(error, file: file, line: line)
         let serversOwn = APIError.from(error).map { $0.status < 500 && $0.code != ._internal } ?? true
         guard failure != .unreachable, failure != .insecureServer, serversOwn else { return failure }

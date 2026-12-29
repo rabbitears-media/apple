@@ -23,7 +23,8 @@ extension AppModel {
                 .pollDeviceLink(path: .init(linkId: link.id), query: .init(token: link.pollToken)).ok.body.json
         } catch {
             if APIError.from(error)?.status == 404 { return .expired }
-            throw APIError.from(error) == nil ? await failure(error, at: server) : AppError.from(error)
+            throw APIError.from(error).map(\.clientTooOld) ?? true
+                ? await failure(error, at: server) : AppError.from(error)
         }
         if let result = poll.signIn { try await adopt(server, result) }
         return poll.status

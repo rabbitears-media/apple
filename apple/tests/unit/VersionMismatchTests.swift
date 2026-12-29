@@ -100,6 +100,39 @@ final class VersionMismatchTests: XCTestCase {
                 + "\(ActionQueue.apiVersion). Update whichever is older.")
     }
 
+    /// The server refuses a client below its floor, Health aside: the app asks for its own update, never
+    /// signing out or calling the server unreachable.
+    func testAServerThatRefusesThisAppAsTooOldAsksForAnAppUpdate() async {
+        transport.routes["GET /me"] = (.upgradeRequired, Fixtures.error("client_too_old"))
+        transport.routes["GET /health"] = (.ok, Self.health("0.90.0"))
+        await model.restore()
+        let behind = VersionMismatch.clientBehind(host: "media.example.test:8477")
+        XCTAssertEqual(model.phase, .mismatched(behind))
+        XCTAssertEqual(behind.title, "This app needs an update")
+        XCTAssertEqual(
+            behind.detail, "media.example.test:8477 no longer supports this version. Update Rabbit Ears to continue.")
+        XCTAssertEqual(store.token, "old")
+    }
+
+    /// A launch that opens on the kept Me learns of the refusal from the server's Me that follows.
+    func testAServerThatRefusesThisAppAsTooOldAfterAKeptLaunchAsksForAnAppUpdate() async throws {
+        let app = try SyncedApp()
+        defer { app.remove() }
+        _ = try await app.synced()
+        app.routes.routes["GET /me"] = (.upgradeRequired, Fixtures.error("client_too_old"))
+        let relaunched = app.relaunch()
+        await relaunched.restore()
+        XCTAssertEqual(relaunched.phase, .mismatched(.clientBehind(host: "rabbit.local")))
+        XCTAssertEqual(app.store.token, "tok-1")
+    }
+
+    func testSigningInToAServerThatRefusesThisAppAsTooOldAsksForAnAppUpdate() async {
+        transport.routes["POST /auth/sign-in"] = (.upgradeRequired, Fixtures.error("client_too_old"))
+        await assertThrows(.mismatch(.clientBehind(host: "rabbit.local"))) {
+            try await self.model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
+        }
+    }
+
     func testNoAnswerIsStillUnreachable() async {
         transport.failure = URLError(.cannotConnectToHost)
         await model.restore()
