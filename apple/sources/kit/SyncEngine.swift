@@ -230,33 +230,9 @@ public final class SyncEngine {
     ) throws -> (Bool, Replica.Changes) {
         guard try Int.fetchOne(db, sql: ActionQueue.changesQueued) == 0 else { return (false, .none) }
         var changes = Replica.Changes()
-        for table in page.tables ?? [] {
-            let (columns, key) = try shape(table.name, in: db)
-            let at = key.compactMap { table.columns.firstIndex(of: $0) }
-            guard Set(table.columns).isSubset(of: columns.keys), at.count == key.count
-            else { throw Failure.malformed("columns \(table.columns) of \(table.name)") }
-            let declared = table.columns.compactMap { columns[$0] }
-            let rest = table.columns.filter { !key.contains($0) }
-            let stored = quote(ReplicaPeople.stored(table.name))
-            let update =
-                rest.isEmpty
-                ? "NOTHING"
-                : "UPDATE SET " + rest.map { "\(quote($0)) = excluded.\(quote($0))" }.joined(separator: ", ")
-                    + " WHERE (\(rest.map { "\(stored).\(quote($0))" }.joined(separator: ", "))) IS NOT "
-                    + "(\(rest.map { "excluded.\(quote($0))" }.joined(separator: ", ")))"
-            let statement = try db.cachedStatement(
-                sql: "INSERT INTO \(stored) (\(table.columns.map(quote).joined(separator: ", "))) "
-                    + "VALUES (\(Array(repeating: "?", count: table.columns.count).joined(separator: ", "))) "
-                    + "ON CONFLICT (\(key.map(quote).joined(separator: ", "))) DO \(update)")
-            for row in table.rows {
-                guard row.count == table.columns.count else { throw Failure.malformed("a row of \(table.name)") }
-                let values = try zip(row, declared).map { try $0.databaseValue(declared: $1) }
-                try statement.execute(arguments: StatementArguments(values))
-                if db.changesCount > 0 { changes.insert(at.map { values[$0] }, in: table.name) }
-            }
-        }
+        for table in page.tables ?? [] { try upsert(table, in: db, into: &changes) }
         for tombstones in page.tombstones ?? [] {
-            let (columns, key) = try shape(tombstones.table, in: db)
+            guard let (columns, key) = try shape(tombstones.table, in: db) else { continue }
             let declared = key.compactMap { columns[$0] }
             let statement = try db.cachedStatement(
                 sql: "DELETE FROM \(quote(ReplicaPeople.stored(tombstones.table))) WHERE "
@@ -271,6 +247,37 @@ public final class SyncEngine {
         try ReplicaSearch.update(in: db, changed: changes.rows.mapValues { $0.map { $0[0] } })
         try db.execute(sql: "UPDATE sync_state SET version = ?, cursor = ?", arguments: [version, page.cursor])
         return (true, changes)
+    }
+
+    /// Writes `table`'s rows over the replica's, adding the keys of those that changed to `changes`. A newer
+    /// server's table or column, which nothing here reads, is passed over.
+    nonisolated private static func upsert(
+        _ table: Components.Schemas.SyncTable, in db: Database, into changes: inout Replica.Changes
+    ) throws {
+        guard let (columns, key) = try shape(table.name, in: db) else { return }
+        let held = table.columns.indices.filter { columns[table.columns[$0]] != nil }
+        let names = held.map { table.columns[$0] }
+        let at = key.compactMap { names.firstIndex(of: $0) }
+        guard at.count == key.count else { throw Failure.malformed("columns \(table.columns) of \(table.name)") }
+        let declared = names.compactMap { columns[$0] }
+        let rest = names.filter { !key.contains($0) }
+        let stored = quote(ReplicaPeople.stored(table.name))
+        let update =
+            rest.isEmpty
+            ? "NOTHING"
+            : "UPDATE SET " + rest.map { "\(quote($0)) = excluded.\(quote($0))" }.joined(separator: ", ")
+                + " WHERE (\(rest.map { "\(stored).\(quote($0))" }.joined(separator: ", "))) IS NOT "
+                + "(\(rest.map { "excluded.\(quote($0))" }.joined(separator: ", ")))"
+        let statement = try db.cachedStatement(
+            sql: "INSERT INTO \(stored) (\(names.map(quote).joined(separator: ", "))) "
+                + "VALUES (\(Array(repeating: "?", count: names.count).joined(separator: ", "))) "
+                + "ON CONFLICT (\(key.map(quote).joined(separator: ", "))) DO \(update)")
+        for row in table.rows {
+            guard row.count == table.columns.count else { throw Failure.malformed("a row of \(table.name)") }
+            let values = try zip(held.map { row[$0] }, declared).map { try $0.databaseValue(declared: $1) }
+            try statement.execute(arguments: StatementArguments(values))
+            if db.changesCount > 0 { changes.insert(at.map { values[$0] }, in: table.name) }
+        }
     }
 
     /// `touched`, an action's rows, by the keys a page names them by: each
@@ -290,14 +297,15 @@ public final class SyncEngine {
 
     /// A synced table's columns with their declared types, and its primary
     /// key in key order, as the replica file declares them, a people
-    /// table's under its private name. Views, the queue's tables and the
-    /// replica's own bookkeeping have no key here, so a page cannot write
-    /// them.
-    nonisolated private static func shape(_ table: String, in db: Database) throws -> ([String: String], [String]) {
+    /// table's under its private name; nil for a table it lacks. Views and
+    /// the replica's own bookkeeping have no key here, so a page cannot
+    /// write them; the queue's tables are not the replica file's.
+    nonisolated private static func shape(_ table: String, in db: Database) throws -> ([String: String], [String])? {
         let columns = try Row.fetchAll(
             db, sql: "SELECT name, pk, type FROM pragma_table_info(?, 'main')",
             arguments: [ReplicaPeople.stored(table)]
         ).map { (name: $0["name"] as String, pk: $0["pk"] as Int, type: $0["type"] as String) }
+        guard !columns.isEmpty else { return nil }
         let key = columns.filter { $0.pk > 0 }.sorted { $0.pk < $1.pk }.map(\.name)
         guard !key.isEmpty else { throw Failure.malformed("table \(table)") }
         return (Dictionary(uniqueKeysWithValues: columns.map { ($0.name, $0.type) }), key)

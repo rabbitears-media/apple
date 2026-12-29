@@ -214,14 +214,10 @@ final class SyncEngineTests: XCTestCase {
         .init("item", #"["id","kind","parsed_title"]"#, #"[[\#(id(number)),"movie","\#(title)"]]"#)
     }
 
-    func testAPageNamingWhatTheReplicaLacksIsRefusedWhole() async throws {
+    func testAPageWritingWhatNoPageMayOrMalformedIsRefusedWhole() async throws {
         try adopt(version: 5, titles: ["Antenna"])
         let item = #"["id","kind","parsed_title"]"#
         let pages = [
-            SyncFixture.diff(version: 8, tables: [Self.movie(3, "Dish"), .init("secret", #"["id"]"#, "[[\(id(1))]]")]),
-            SyncFixture.diff(
-                version: 8,
-                tables: [.init("item", #"["id","kind","parsed_title","path"]"#, #"[[\#(id(3)),"movie","D","/x"]]"#)]),
             SyncFixture.diff(
                 version: 8, tables: [Self.movie(3, "Dish"), .init("sync_state", #"["version"]"#, "[[99]]")]),
             SyncFixture.diff(
@@ -231,7 +227,6 @@ final class SyncEngineTests: XCTestCase {
                 version: 8, tables: [.init("item", #"["id","kind","parsed_title"]"#, #"[[\#(id(3)),"movie"]]"#)]),
             SyncFixture.diff(
                 version: 8, tables: [Self.movie(3, "Dish")], tombstones: [("watch_state", "[[\(id(1))]]")]),
-            SyncFixture.diff(version: 8, tables: [Self.movie(3, "Dish")], tombstones: [("action", "[[1]]")]),
             // An id cell that is not a canonical UUIDv7 string.
             SyncFixture.diff(
                 version: 8, tables: [Self.movie(3, "Dish"), .init("item", item, #"[["ABC","movie","X"]]"#)]),

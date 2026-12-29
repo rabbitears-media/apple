@@ -63,3 +63,27 @@ extension SyncEngineTests {
         try await expectState(["5 nil"])
     }
 }
+
+/// A newer server's page is read for what this build knows of it.
+extension SyncEngineTests {
+    func testAPageNamingATableOrColumnTheReplicaLacksAppliesTheRest() async throws {
+        let id = SyncFixture.id
+        try adopt(version: 5, titles: ["Antenna"])
+        changes { _ in
+            (
+                .ok,
+                SyncFixture.diff(
+                    version: 8,
+                    tables: [
+                        .init("item", #"["id","kind","parsed_title","path"]"#, #"[[\#(id(3)),"movie","Dish","/x"]]"#),
+                        .init("secret", #"["id"]"#, "[[\(id(1))]]"),
+                    ], tombstones: [("secret", "[[\(id(1))]]"), ("action", "[[1]]")])
+            )
+        }
+
+        try await engine().catchUp()
+
+        try await expectRows("SELECT parsed_title FROM item ORDER BY id", ["Antenna", "Dish"])
+        try await expectState(["8 nil"])
+    }
+}
