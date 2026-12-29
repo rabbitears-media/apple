@@ -16,6 +16,8 @@ public struct ServerEndpoint: Equatable, Hashable, Sendable {
     /// Where the server is reached now. Every copy shares it, and it is no
     /// part of the endpoint's identity.
     public let route: ServerRoute
+    /// What the server's Health last listed. Every copy shares it, and it is no part of the endpoint's identity.
+    public let features = ServerFeatures()
 
     public static func == (lhs: ServerEndpoint, rhs: ServerEndpoint) -> Bool { lhs.baseURL == rhs.baseURL }
     public func hash(into hasher: inout Hasher) { hasher.combine(baseURL) }
@@ -168,7 +170,8 @@ extension ServerEndpoint {
         let reached: (@Sendable () async -> Void)? = offline.map { store in { @Sendable in await store.reached() } }
         let middlewares: [any ClientMiddleware] =
             (offline.map { [OfflineMiddleware(store: $0)] } ?? []) + [
-                RouteMiddleware(route: route, reached: reached), ErrorMiddleware(locked: locked),
+                FeaturesMiddleware(features: features), RouteMiddleware(route: route, reached: reached),
+                ErrorMiddleware(locked: locked),
             ] + (token.map { [bearer($0)] } ?? [])
         return Client.connect(
             to: baseURL, token: nil, transport: transport ?? Client.sharedTransport, middlewares: middlewares)
