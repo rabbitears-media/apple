@@ -90,8 +90,9 @@ public final class HomeModel {
     }
 
     /// Draws the profile's kept answer, then asks the server for Home on
-    /// the device's calendar day. An answer that does not come leaves the
-    /// kept rows showing. True once the server's answer shows.
+    /// the device's calendar day. An answer that does not come, or does not
+    /// read, leaves the kept rows showing; one that does not read goes to
+    /// the server's Logs. True once the server's answer shows.
     @discardableResult
     public func load(
         _ catalog: CatalogModel, server: ServerEndpoint, now: Date = Date(), timeZone: TimeZone = .current
@@ -118,6 +119,7 @@ public final class HomeModel {
                 path: .init(profileId: profile), query: .init(date: OccasionsModel.day(now, in: timeZone))
             ).ok.body.json
         } catch {
+            ErrorReporter.reportUndecoded(error, at: "HomeModel.load")
             if mine == loads, !Task.isCancelled { loaded = true }
             return false
         }
@@ -147,6 +149,7 @@ public final class HomeModel {
                 query: .init(date: OccasionsModel.day(now, in: timeZone), rows: Self.watchRows)
             ).ok.body.json
         } catch {
+            ErrorReporter.reportUndecoded(error, at: "HomeModel.reloadWatchRows")
             return false
         }
         let order = await Self.order(profile, replica)

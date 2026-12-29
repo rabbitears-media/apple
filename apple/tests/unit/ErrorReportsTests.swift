@@ -354,3 +354,32 @@ extension ErrorReportsTests {
         await model.stop()
     }
 }
+
+/// What a Home that does not read tells the server's Logs.
+extension ErrorReportsTests {
+    func testAHomeThatDoesNotReadLeavesTheKeptRowsAndIsReported() async throws {
+        let replica = try replica()
+        _ = reporting(queue(replica), replica)
+
+        let (answered, settledEmpty) = await Self.loadUnreadableHome(on: transport, replica)
+
+        XCTAssertFalse(answered)
+        XCTAssertTrue(settledEmpty, "loaded, with no kept rows to show")
+        try await until { try await !entries(replica).isEmpty }
+        let reported = try await entries(replica)
+        XCTAssertEqual(reported.first?["context"] as? String, "getHome")
+        XCTAssertEqual((reported.first?["detail"] as? String)?.hasSuffix("HomeModel.load"), true)
+    }
+
+    /// Whether Home's answer showed, and whether Home settled loaded and empty, when that answer does not read.
+    @MainActor
+    private static func loadUnreadableHome(on transport: RoutingTransport, _ replica: Replica) async -> (Bool, Bool) {
+        transport.routes["GET /profiles/\(UID.n(1))/home"] = (.ok, #"{"rows":[{"kind":"next_up"}]}"#)
+        let server = ServerEndpoint(userInput: "192.168.1.9")!
+        let catalog = CatalogModel(
+            client: server.client(token: "t", transport: transport), replica: replica, profileId: 1)
+        let home = HomeModel()
+        let answered = await home.load(catalog, server: server)
+        return (answered, home.loaded && home.rows.isEmpty)
+    }
+}
