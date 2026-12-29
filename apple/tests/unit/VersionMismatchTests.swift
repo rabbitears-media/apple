@@ -27,8 +27,8 @@ final class VersionMismatchTests: XCTestCase {
 
     /// Me as server 0.59.1 sends it, before skipSegments.
     static let me0591 = Fixtures.me.replacing(#","skipSegments":false"#, with: "")
-    /// A Me this build can't read: it lacks a field the build requires.
-    static let unreadable = Fixtures.me.replacing(#""requests":false,"#, with: "")
+    /// A Me this build can't read, even leniently: it lacks the active profile a launch needs.
+    static let unreadable = Fixtures.me.replacing(#""activeProfileId":"\#(UID.n(1))","#, with: "")
 
     static func health(_ version: String) -> String {
         #"{"status":"ok","version":"\#(version)","setupRequired":false,"passwordReset":false}"#
@@ -42,6 +42,43 @@ final class VersionMismatchTests: XCTestCase {
         XCTAssertEqual(model.phase, .choosingProfile)
         XCTAssertNil(model.me?.skipSegments)
         XCTAssertFalse(model.offersSkipSegments)
+    }
+
+    /// A Me missing a field this build requires beyond what a launch needs still launches, with the feature
+    /// that field drives off, and the failure goes to the server's Logs.
+    func testAMeWithAFieldThatDoesNotReadLaunchesWithItsFeatureOff() async {
+        transport.routes["GET /me"] = (.ok, Fixtures.me.replacing(#""requests":false,"#, with: #""requests":"yes","#))
+        await model.restore()
+        XCTAssertEqual(model.phase, .choosingProfile)
+        XCTAssertEqual(model.me?.requests, false)
+        XCTAssertEqual(model.me?.skipSegments, false, "what reads is kept")
+        XCTAssertEqual(model.me?.household?.name, "Avery")
+        XCTAssertTrue(
+            ErrorReports.recent.withLock { $0 }.contains {
+                $0.context == "getMe" && $0.detail == "Me read without what did not read"
+            })
+    }
+
+    func testAProfileThatDoesNotReadIsLeftOutAndAnOptionalPartThatDoesNotReadIsDropped() async {
+        let me = Fixtures.me
+            .replacing(#""name":"Robin","isAdmin":false"#, with: #""name":"Robin""#)
+            .replacing(#""household":{"id""#, with: #""household":{"key""#)
+        transport.routes["GET /me"] = (.ok, me)
+        await model.restore()
+        XCTAssertEqual(model.phase, .choosingProfile)
+        XCTAssertEqual(model.profiles.map(\.name), ["Avery"])
+        XCTAssertNil(model.me?.household)
+        XCTAssertEqual(model.me?.gravatar, false)
+    }
+
+    func testSigningInWithAMeMissingAFieldOfItsOwnSignsIn() async throws {
+        let me = Fixtures.me.replacing(#""gravatar":false,"#, with: "")
+        transport.routes["POST /auth/sign-in"] = (.created, #"{"token":"tok-1","me":\#(me)}"#)
+        try await model.signIn(server: "rabbit.local", email: "a@example.test", password: "x")
+        XCTAssertEqual(model.phase, .choosingProfile)
+        XCTAssertEqual(model.me?.gravatar, false)
+        XCTAssertEqual(store.token, "tok-1")
+        XCTAssertTrue(ErrorReports.recent.withLock { $0 }.contains { $0.context == "signIn" })
     }
 
     func testAServerOlderThanTheReplayVersionNeedsAnUpdate() async {

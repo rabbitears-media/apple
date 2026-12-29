@@ -50,8 +50,17 @@ final class ErrorReporter: Sendable {
         weak var reporter: ErrorReporter?
     }
 
-    /// The signed-in session's; none before sign-in, when nothing is held.
+    /// The signed-in session's; none before sign-in, when nothing is held but what `reportOnceOpen` holds.
     private static let current = Mutex(Open())
+
+    private struct Waiting {
+        let message: String
+        let context: String
+        let detail: String?
+    }
+
+    /// What `reportOnceOpen` met before a session, for the next one to open; at most `batchLimit`.
+    private static let waiting = Mutex<[Waiting]>([])
 
     private struct State {
         var seen: Set<String> = []
@@ -75,14 +84,36 @@ final class ErrorReporter: Sendable {
         self.now = now
     }
 
-    /// Makes this the reporter `report` and `AppError.from` reach.
-    func open() { Self.current.withLock { $0.reporter = self } }
+    /// Makes this the reporter `report` and `AppError.from` reach, and reports what waited for it.
+    func open() {
+        Self.current.withLock { $0.reporter = self }
+        let waited = Self.waiting.withLock { waiting in
+            defer { waiting = [] }
+            return waiting
+        }
+        for entry in waited { report(entry.message, context: entry.context, detail: entry.detail) }
+    }
 
     func close() { Self.current.withLock { if $0.reporter === self { $0.reporter = nil } } }
 
     /// To the open session's reporter; nothing when signed out.
     static func report(_ message: String, context: String, detail: String? = nil) {
         current.withLock { $0.reporter }?.report(message, context: context, detail: detail)
+    }
+
+    /// As `report`, but what a sign-in meets before its session opens is reported once it does.
+    static func reportOnceOpen(_ message: String, context: String, detail: String? = nil) {
+        let reporter = current.withLock { open in
+            if open.reporter == nil {
+                waiting.withLock { waiting in
+                    if waiting.count < batchLimit {
+                        waiting.append(.init(message: message, context: context, detail: detail))
+                    }
+                }
+            }
+            return open.reporter
+        }
+        reporter?.report(message, context: context, detail: detail)
     }
 
     /// A failure to decode a response the server gave, which shows the API
