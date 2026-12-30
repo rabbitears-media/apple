@@ -185,7 +185,8 @@ extension AppModel {
             signOut: { [weak self] in await self?.signOut() })
         let changes = live.changes()
         sections = Task { [weak self] in
-            for await change in changes where change.group == .library {
+            // Both read the library table alone.
+            for await change in changes where change.group == .library && change.tables?.contains("library") != false {
                 await self?.loadLibrarySections()
                 await self?.downloads?.loadLibraries()
             }

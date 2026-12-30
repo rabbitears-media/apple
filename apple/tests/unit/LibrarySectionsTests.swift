@@ -40,4 +40,20 @@ final class LibrarySectionsTests: XCTestCase {
         try await until { app.model.librarySections == [.tv, .music] }
         XCTAssertEqual(app.model.librarySections, [.tv, .music])
     }
+
+    func testOnlyAChangeToTheLibrariesReadsThemAgain() async throws {
+        let app = try SyncedApp { try $0.library(1, "tv") }
+        defer { app.remove() }
+        let sync = try await app.synced()
+        try await until { app.model.librarySections == [.tv] }
+        try await sync.replica.write { db in
+            try db.library(2, "music")
+            return ((), reported(("track", key(7)), ("item", key(20))))
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(app.model.librarySections, [.tv], "a scan's tracks and titles leave the libraries as they are")
+        try await sync.replica.write { _ in ((), reported(("library", key(2)))) }
+        try await until { app.model.librarySections == [.tv, .music] }
+        XCTAssertEqual(app.model.librarySections, [.tv, .music])
+    }
 }

@@ -435,3 +435,24 @@ extension CatalogModelTests {
         }
     }
 }
+
+/// A commit reads the catalog again only when it changed what the catalog reads.
+extension CatalogModelTests {
+    func testAChangeOnlyToRowsTheCatalogDoesNotReadLeavesItUnread() async throws {
+        let replica = try household()
+        let model = await loaded(replica, 1)
+        let read = model.revision
+        await model.heard(rows(.library, ["track": [key(7)], "chapter": [key(8)], "holiday_date": [key(9)]]))
+        await model.heard(rows(.library, ["smart_list": [key(5)]]))
+        await model.heard(
+            rows(.household, ["friend_request": [key(9)], "profile_offer_in": [key(8)], "home_row": [key(1)]]))
+        XCTAssertEqual(model.revision, read)
+
+        await model.heard(rows(.library, ["track": [key(7)], "media_file": [key(6)]]))
+        XCTAssertEqual(model.revision, read + 1, "a file going missing makes its title unavailable")
+        await model.heard(rows(.household, ["account": [key(1)]]))
+        XCTAssertEqual(model.revision, read + 2, "Hide kids' content changes what the profile browses")
+        await model.heard(rows(.library, ["occasion_item": [key(4, 20)]]))
+        XCTAssertEqual(model.revision, read + 3, "an occasion's page reads its titles again on the catalog's revision")
+    }
+}

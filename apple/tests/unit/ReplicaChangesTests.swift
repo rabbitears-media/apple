@@ -220,6 +220,25 @@ final class ReplicaChangesTests: XCTestCase {
         let none = try await again.emitted(&more)
         XCTAssertEqual(none, [])
     }
+
+    func testAnotherProfilesStarsAllowListAndHomeRowsAreHeardByItAloneAndItsPeopleByAll() {
+        let onNow = [UID.n(2).databaseValue, "on_now".databaseValue]
+        XCTAssertEqual(
+            rows(.library, ["account_allow": [key(2, 20)], "item": [key(20)]]).heard(by: 1),
+            rows(.library, ["item": [key(20)]]))
+        XCTAssertNil(rows(.library, ["account_allow": [key(2, 20)]]).heard(by: 1))
+        XCTAssertEqual(
+            rows(.favorites, ["favorite": [key(1, 20), key(2, 20)], "favorite_collection": [key(2, 5)]]).heard(by: 1),
+            rows(.favorites, ["favorite": [key(1, 20)]]))
+        XCTAssertNil(rows(.favorites, ["favorite_playlist": [key(2, 5)]]).heard(by: 1))
+        XCTAssertEqual(
+            rows(.household, ["home_row": [onNow], "account": [key(2)]]).heard(by: 1),
+            rows(.household, ["account": [key(2)]]), "Robin's name and color show to everyone")
+        XCTAssertEqual(rows(.household, ["home_row": [onNow]]).heard(by: 2), rows(.household, ["home_row": [onNow]]))
+        XCTAssertNil(rows(.favorites, ["favorite": [key(1, 20)]]).heard(by: nil), "no profile, no stars")
+        XCTAssertEqual(
+            Replica.Change(group: .favorites, scope: .all).heard(by: 1), Replica.Change(group: .favorites, scope: .all))
+    }
 }
 
 /// An action reports the rows it touches, keyed as a page keys them; the

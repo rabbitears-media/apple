@@ -268,13 +268,27 @@ public final class CatalogModel {
             AND EXISTS (SELECT 1 FROM profile_item_open p WHERE p.account_id = ? AND p.item_id = ws.item_id)
         """
 
+    /// Tables of the library and the profiles that `load` reads nothing of.
+    /// The occasions' are not among them: an occasion's page reads its
+    /// titles again on `revision`.
+    static let unread: Set<String> = [
+        "track", "chapter", "holiday", "holiday_date", "holiday_color", "smart_list", "friend_request",
+        "friend_request_in", "friend_request_decline", "profile_offer", "profile_offer_in", "profile_offer_decline",
+        "home_row",
+    ]
+
+    /// Whether a commit changed what `load` reads of the library or the profiles.
+    static func reads(_ change: Replica.Change) -> Bool {
+        (change.group == .library || change.group == .household) && change.tables?.isSubset(of: unread) != true
+    }
+
     /// Takes what a commit to the replica changed: the watch states it
     /// names, all of them for everything, the channels' and playlists'
-    /// titles when playlists changed, or the whole catalog when the
-    /// library or the profiles changed.
+    /// titles when playlists changed, or the whole catalog when what it
+    /// reads of the library or the profiles changed.
     public func heard(_ change: Replica.Change) async {
         switch change.group {
-        case .library, .household: await load()
+        case .library, .household: if Self.reads(change) { await load() }
         case .watched:
             let (profile, items) = (profileId, change.watchStates)
             if items?.isEmpty == true { return }

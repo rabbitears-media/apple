@@ -26,6 +26,12 @@ extension Replica {
         .favorites: ["favorite", "favorite_playlist", "favorite_collection"],
     ]
 
+    /// Tables whose rows are each one profile's, its id first in their key.
+    static let profileRows: Set<String> = [
+        "watch_state", "playlist_progress", "collection_progress", "favorite", "favorite_playlist",
+        "favorite_collection", "account_allow", "home_row",
+    ]
+
     /// A row's primary key as the replica stores it, its parts in key order:
     /// an id as its 16 bytes, so a key a page writes and one an action
     /// touches compare equal.
@@ -95,13 +101,23 @@ extension Replica.Change {
         return Set((rows["watch_state"] ?? []).compactMap(Self.second))
     }
 
-    /// The change as `profile` hears it: a watch-group key of another
-    /// profile left out, and nil when none is left. With no profile active,
-    /// no watch-group key is heard.
+    /// The tables it names rows of; nil for everything.
+    var tables: Set<String>? {
+        guard case .rows(let rows) = scope else { return nil }
+        return Set(rows.keys)
+    }
+
+    /// The change as `profile` hears it: a key of another profile in a
+    /// table of `profileRows` left out, and nil when none is left. With no
+    /// profile active, no such key is heard.
     func heard(by profile: UID?) -> Self? {
-        guard group == .watched, case .rows(let rows) = scope else { return self }
+        guard case .rows(let rows) = scope else { return self }
         let own = profile?.databaseValue
-        let kept = rows.mapValues { keys in keys.filter { own != nil && $0.first == own } }.filter { !$0.value.isEmpty }
+        let kept = rows.reduce(into: [String: Set<Replica.Key>]()) { kept, row in
+            let keys =
+                Replica.profileRows.contains(row.key) ? row.value.filter { own != nil && $0.first == own } : row.value
+            if !keys.isEmpty { kept[row.key] = keys }
+        }
         return kept.isEmpty ? nil : .init(group: group, scope: .rows(kept))
     }
 

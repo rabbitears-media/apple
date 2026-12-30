@@ -181,8 +181,8 @@ extension AppModel {
             await catalog?.heard(change)
             // A profile changed, as its Hide setting or its name.
             if change.group == .household { await reload() }
-            // A ceiling or an allow list decides which stars the profile may open.
-            if change.group != .watched { await loadFavorites() }
+            // A ceiling or an allow list decides which stars the profile may open, which the catalog reads too.
+            if change.group == .favorites || CatalogModel.reads(change) { await loadFavorites() }
         }
     }
 }
