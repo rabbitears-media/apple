@@ -25,7 +25,8 @@ public final class PlayerClock {
     func pulse() { beat += 1 }
 }
 
-@MainActor
+/// Not isolated to the main actor, so its plain deinit removes the time observer: an `isolated deinit` aborts in
+/// swift_task_deinitOnExecutor on tvOS 26.0.
 private final class AVPlayerBeats {
     private let player: AVPlayer
     private var timeObserver: Any?
@@ -58,7 +59,7 @@ private final class AVPlayerBeats {
         ]
     }
 
-    isolated deinit {
+    deinit {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
     }
 }

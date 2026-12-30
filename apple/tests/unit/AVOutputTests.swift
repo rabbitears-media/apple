@@ -254,6 +254,18 @@ final class PlayerClockTests: XCTestCase {
         XCTAssertEqual(clock.beat, stopped, "a paused player beats")
     }
 
+    func testAReleasedClockDeinitializesWhileItsPlayerPlaysOn() throws {
+        let player = AVPlayer(url: try AVAudioOutputTests.audioFile(seconds: 5))
+        player.play()
+        weak var released: PlayerClock?
+        do {
+            let clock = PlayerClock(player: player)
+            released = clock
+        }
+        XCTAssertNil(released)
+        player.pause()
+    }
+
     func testACastClockBeatsOnEachReportAndWhileTheReceiverPlays() async throws {
         let channel = FakeCastChannel()
         let receiver = try await CastReceiver.connect(channel, server: "https://tv.example.com", name: "Den")
