@@ -282,6 +282,13 @@ public final class CatalogModel {
         (change.group == .library || change.group == .household) && change.tables?.isSubset(of: unread) != true
     }
 
+    /// Takes a batch of commits as one: a whole read for any that changed
+    /// what `load` reads, else each group's changes as one.
+    public func heard(_ batch: [Replica.Change]) async {
+        guard !batch.contains(where: Self.reads) else { return await load() }
+        for change in Replica.Change.merged(batch) { await heard(change) }
+    }
+
     /// Takes what a commit to the replica changed: the watch states it
     /// names, all of them for everything, the channels' and playlists'
     /// titles when playlists changed, or the whole catalog when what it

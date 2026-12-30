@@ -25,7 +25,7 @@ public final class LiveFeed {
     public private(set) var notice: String?
 
     @ObservationIgnored private var listeners: [UUID: AsyncStream<[LiveEvent]>.Continuation] = [:]
-    @ObservationIgnored private var watchers: [UUID: AsyncStream<Replica.Change>.Continuation] = [:]
+    @ObservationIgnored private var watchers: [UUID: AsyncStream<[Replica.Change]>.Continuation] = [:]
     /// The ids each of the latest watch changes named, by the `watched` count it raised; nil for everything.
     @ObservationIgnored private var watchLog: [(count: Int, ids: Set<UID>?)] = []
     static let watchLogLimit = 100
@@ -82,7 +82,10 @@ public final class LiveFeed {
         case .household: household += 1
         case .favorites: favorites += 1
         }
-        for watcher in watchers.values { watcher.yield(change) }
+        // A batch still waiting, which a watcher on the main actor cannot take meanwhile, takes the change in.
+        for watcher in watchers.values {
+            if case .dropped(let waiting) = watcher.yield([change]) { watcher.yield(waiting + [change]) }
+        }
     }
 
     /// Whether a watch change heard after `watched` was `count` may name one
@@ -94,10 +97,13 @@ public final class LiveFeed {
         return watchLog.contains { $0.count > count && ($0.ids.map { !$0.isDisjoint(with: ids) } ?? true) }
     }
 
-    /// Every change the replica commits from now on, as the active profile hears it.
-    public func changes() -> AsyncStream<Replica.Change> {
+    /// Every change the replica commits from now on, as the active profile
+    /// hears it, in order; those heard while a watcher handles a batch come
+    /// to it as the next one, so it handles a burst once.
+    public func changes() -> AsyncStream<[Replica.Change]> {
         let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(of: Replica.Change.self)
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: [Replica.Change].self, bufferingPolicy: .bufferingNewest(1))
         watchers[id] = continuation
         continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.watchers[id] = nil } }
         return stream
@@ -177,12 +183,12 @@ extension AppModel {
         // The first snapshot may have landed between the catalog's first read and listening.
         if catalog?.loaded == false { await catalog?.load() }
         await loadFavorites()
-        for await change in changes {
-            await catalog?.heard(change)
+        for await batch in changes {
+            await catalog?.heard(batch)
             // A profile changed, as its Hide setting or its name.
-            if change.group == .household { await reload() }
+            if batch.contains(where: { $0.group == .household }) { await reload() }
             // A ceiling or an allow list decides which stars the profile may open, which the catalog reads too.
-            if change.group == .favorites || CatalogModel.reads(change) { await loadFavorites() }
+            if batch.contains(where: { $0.group == .favorites || CatalogModel.reads($0) }) { await loadFavorites() }
         }
     }
 }

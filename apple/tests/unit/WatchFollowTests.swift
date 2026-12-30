@@ -18,8 +18,8 @@ final class WatchFollowTests: XCTestCase {
         let live = LiveFeed()
         let heard = Task { [live] in
             var changes: [Replica.Change] = []
-            for await change in live.changes() {
-                changes.append(change)
+            for await batch in live.changes() {
+                changes += batch
                 if changes.count == 3 { return changes }
             }
             return changes
@@ -42,6 +42,23 @@ final class WatchFollowTests: XCTestCase {
             ])
         XCTAssertEqual(live.watched, 2)
         XCTAssertEqual(live.playlists, 1)
+    }
+
+    func testChangesHeardWhileAWatcherIsBusyWaitForItAsOneBatchInOrder() async {
+        let live = LiveFeed()
+        var batches = live.changes().makeAsyncIterator()
+        let burst = [
+            rows(.library, ["item": [key(20)]]), watched(key(1, 20)), rows(.library, ["item": [key(21)]]),
+            Replica.Change(group: .household, scope: .all),
+        ]
+        for change in burst { live.changed(change, heardBy: 1) }
+        let first = await batches.next()
+        XCTAssertEqual(first, burst)
+        XCTAssertEqual([live.library, live.watched, live.household], [2, 1, 1], "each change still moves its count")
+
+        live.changed(rows(.favorites, ["favorite": [key(1, 20)]]), heardBy: 1)
+        let next = await batches.next()
+        XCTAssertEqual(next, [rows(.favorites, ["favorite": [key(1, 20)]])], "a batch taken is not heard again")
     }
 
     func testAWatchChangeNamesWhatItChangedSinceACount() {

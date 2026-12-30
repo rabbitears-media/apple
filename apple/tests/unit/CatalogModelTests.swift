@@ -455,4 +455,26 @@ extension CatalogModelTests {
         await model.heard(rows(.library, ["occasion_item": [key(4, 20)]]))
         XCTAssertEqual(model.revision, read + 3, "an occasion's page reads its titles again on the catalog's revision")
     }
+
+    func testABatchReadsTheCatalogOnceForAllItsLibraryAndProfileChanges() async throws {
+        let replica = try household()
+        let model = await loaded(replica, 1)
+        let read = model.revision
+        try await replica.seed { db in
+            try db.item(40, "movie", "Flow", rating: "PG")
+            try db.watch(2, for: 1, position: 60_000)
+        }
+        await model.heard([
+            rows(.library, ["item": [key(40)]]), rows(.household, ["account": [key(1)]]),
+            rows(.library, ["item": [key(41)]]), .watched([2], of: 1),
+        ])
+        XCTAssertEqual(model.revision, read + 1)
+        XCTAssertNotNil(model.catalog.item(40))
+        XCTAssertTrue(model.catalog.isInProgress(2), "the whole read takes the watch states too")
+
+        try await replica.seed { try $0.watch(20, for: 1, watched: true) }
+        await model.heard([rows(.library, ["track": [key(7)]]), .watched([20], of: 1)])
+        XCTAssertEqual(model.revision, read + 1)
+        XCTAssertTrue(model.catalog.isWatched(20), "with nothing to read whole, each change is taken as it names")
+    }
 }

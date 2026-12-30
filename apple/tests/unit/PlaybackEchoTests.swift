@@ -25,9 +25,9 @@ final class PlaybackEchoTests: XCTestCase {
         let stream = live.changes()
         return Task {
             var changes: [Replica.Change] = []
-            for await change in stream {
-                changes.append(change)
-                if changes.count == count { break }
+            for await batch in stream {
+                changes += batch
+                if changes.count >= count { break }
             }
             return changes
         }

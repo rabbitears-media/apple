@@ -186,7 +186,8 @@ extension AppModel {
         let changes = live.changes()
         sections = Task { [weak self] in
             // Both read the library table alone.
-            for await change in changes where change.group == .library && change.tables?.contains("library") != false {
+            for await batch in changes
+            where batch.contains(where: { $0.group == .library && $0.tables?.contains("library") != false }) {
                 await self?.loadLibrarySections()
                 await self?.downloads?.loadLibraries()
             }

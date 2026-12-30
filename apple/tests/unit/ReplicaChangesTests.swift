@@ -239,6 +239,22 @@ final class ReplicaChangesTests: XCTestCase {
         XCTAssertEqual(
             Replica.Change(group: .favorites, scope: .all).heard(by: 1), Replica.Change(group: .favorites, scope: .all))
     }
+
+    func testABatchMergesToOneChangeAGroupInGroupOrderAndEverythingOutweighsRows() {
+        let merged = Replica.Change.merged([
+            rows(.playlists, ["playlist": [key(5)]]), rows(.library, ["item": [key(20)], "edition": [key(3)]]),
+            rows(.watched, ["watch_state": [key(1, 20)]]), rows(.library, ["item": [key(21)]]),
+            rows(.playlists, ["playlist_entry": [key(6)]]), Replica.Change(group: .watched, scope: .all),
+        ])
+        XCTAssertEqual(
+            merged,
+            [
+                rows(.library, ["item": [key(20), key(21)], "edition": [key(3)]]),
+                Replica.Change(group: .watched, scope: .all),
+                rows(.playlists, ["playlist": [key(5)], "playlist_entry": [key(6)]]),
+            ])
+        XCTAssertEqual(Replica.Change.merged([]), [])
+    }
 }
 
 /// An action reports the rows it touches, keyed as a page keys them; the

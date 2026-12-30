@@ -101,6 +101,17 @@ extension Replica.Change {
         return Set((rows["watch_state"] ?? []).compactMap(Self.second))
     }
 
+    /// `changes` as one change a group, in `Group` order: of everything when any of its changes is.
+    static func merged(_ changes: [Self]) -> [Self] {
+        Replica.Group.allCases.compactMap { group in
+            let scopes = changes.filter { $0.group == group }.map(\.scope)
+            guard !scopes.isEmpty else { return nil }
+            var rows: [String: Set<Replica.Key>] = [:]
+            for case .rows(let named) in scopes { rows.merge(named) { $0.union($1) } }
+            return Self(group: group, scope: scopes.contains(.all) ? .all : .rows(rows))
+        }
+    }
+
     /// The tables it names rows of; nil for everything.
     var tables: Set<String>? {
         guard case .rows(let rows) = scope else { return nil }
