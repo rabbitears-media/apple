@@ -273,24 +273,17 @@ final class StationsModelWriteTests: XCTestCase {
         }
     }
 
-    /// Nothing is written when a program starts or ends, so a load wakes
-    /// the screens once at the soonest such moment among what it read.
-    func testALoadWakesTheBoardsOnceAtTheNextProgramBoundary() async throws {
-        let app = try SyncedApp { db in
-            try db.account(1, "Avery")
-            try db.item(20, "movie", "The Lantern Keeper")
-            try db.item(21, "movie", "Salt and Ember")
-            try db.station(5, "The Big Screen")
-            try db.program(20, station: 5, item: 20, starts: "2026-11-15T14:00:00Z", ends: "2026-11-15T15:52:00Z")
-            try db.program(21, station: 5, item: 21, starts: "2026-11-15T16:00:00Z", ends: "2026-11-15T18:18:00Z")
-            try db.station(6, "Kitchen Radio", kind: "music", timing: "continuous")
-            try db.program(30, station: 6, item: 21, starts: "2026-11-15T15:50:00Z", ends: "2026-11-15T16:05:00Z")
-        }
+    /// Nothing is written when a program starts or ends, so a load ticks
+    /// what is on once at the soonest such moment among what it read, which
+    /// moves no replica count.
+    func testALoadTicksWhatIsOnOnceAtTheNextProgramBoundary() async throws {
+        let app = try boundaryApp()
         defer { app.remove() }
         let sync = try await app.synced()
         var asked: [Date] = []
         let (released, release) = AsyncStream.makeStream(of: Void.self)
-        let model = stationsModel(sync.replica, now: "2026-11-15T15:55:00Z") { date in
+        let live = app.model.live
+        let model = stationsModel(sync.replica, now: "2026-11-15T15:55:00Z", live: live) { date in
             asked.append(date)
             for await _ in released { return }
             throw CancellationError()
@@ -301,13 +294,54 @@ final class StationsModelWriteTests: XCTestCase {
         let start = ISO8601DateFormatter().date(from: "2026-11-15T16:00:00Z")
         XCTAssertEqual(asked, [start], "one wake, at Salt and Ember’s start")
 
-        let before = app.model.live.stations
+        let (aired, stations) = (live.onAir, live.stations)
         release.yield()
-        try await until { app.model.live.stations > before }
-        XCTAssertEqual(app.model.live.stations, before + 1)
+        try await until { live.onAir > aired }
+        XCTAssertEqual(live.onAir, aired + 1)
+        XCTAssertEqual(live.stations, stations, "nothing was committed")
         _ = await model.list()
         try await until { asked.count == 2 }
         XCTAssertEqual(asked.count, 2, "the next load wakes again")
         release.finish()
+    }
+
+    /// The sidebar and Add to station show nothing on air, and a wake an
+    /// earlier boundary replaces never ticks.
+    func testOnlyWhatShowsWhatIsOnArmsAWakeAndAnEarlierOneReplacesIt() async throws {
+        let app = try boundaryApp()
+        defer { app.remove() }
+        let sync = try await app.synced()
+        var (asked, cancelled): ([Date], Int) = ([], 0)
+        let model = stationsModel(sync.replica, now: "2026-11-15T15:55:00Z", live: app.model.live) { date in
+            asked.append(date)
+            do { try await Task.sleep(for: .seconds(3600)) } catch {
+                cancelled += 1
+                throw error
+            }
+        }
+        await model.loadMine()
+        XCTAssertEqual(Set(model.mine.map(\.id)), [5, 6])
+        _ = await model.station(6)
+        try await until { asked.count == 1 }
+        _ = await model.list()
+        try await until { cancelled == 1 }
+        let instant = { (time: String) in ISO8601DateFormatter().date(from: "2026-11-15T\(time):00Z") }
+        XCTAssertEqual(asked, [instant("16:05"), instant("16:00")], "Kitchen Radio's song, then Salt and Ember")
+        XCTAssertEqual(cancelled, 1, "the later wake is gone")
+    }
+
+    /// The Big Screen (5) between The Lantern Keeper and Salt and Ember at
+    /// 16:00, and Kitchen Radio (6) playing a song to 16:05, both Avery's.
+    private func boundaryApp() throws -> SyncedApp {
+        try SyncedApp { db in
+            try db.account(1, "Avery")
+            try db.item(20, "movie", "The Lantern Keeper")
+            try db.item(21, "movie", "Salt and Ember")
+            try db.station(5, "The Big Screen")
+            try db.program(20, station: 5, item: 20, starts: "2026-11-15T14:00:00Z", ends: "2026-11-15T15:52:00Z")
+            try db.program(21, station: 5, item: 21, starts: "2026-11-15T16:00:00Z", ends: "2026-11-15T18:18:00Z")
+            try db.station(6, "Kitchen Radio", kind: "music", timing: "continuous")
+            try db.program(30, station: 6, item: 21, starts: "2026-11-15T15:50:00Z", ends: "2026-11-15T16:05:00Z")
+        }
     }
 }

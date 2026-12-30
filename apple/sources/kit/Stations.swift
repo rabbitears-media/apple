@@ -24,16 +24,15 @@ public final class StationsModel {
     public let profileId: UID
     private let replica: Replica
     private let queue: ActionQueue
+    private let live: LiveFeed
     private let now: @Sendable () -> Date
     /// Whose days and hours a schedule's days, ranges and today are.
     private let calendar: Calendar
     private let sleep: @MainActor (Date) async throws -> Void
-    /// When the one pending wake at a program's start or end is due.
-    @ObservationIgnored private var wakeAt: Date?
 
     /// Tests pass a `sleep` that returns when they say; it throws when cancelled.
     public init(
-        client: Client, replica: Replica, queue: ActionQueue, profileId: UID,
+        client: Client, replica: Replica, queue: ActionQueue, profileId: UID, live: LiveFeed,
         now: @escaping @Sendable () -> Date = Date.init, calendar: Calendar = .station,
         sleep: @escaping @MainActor (Date) async throws -> Void = { date in
             try await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
@@ -43,6 +42,7 @@ public final class StationsModel {
         self.replica = replica
         self.queue = queue
         self.profileId = profileId
+        self.live = live
         self.now = now
         self.calendar = calendar
         self.sleep = sleep
@@ -54,8 +54,9 @@ public final class StationsModel {
     /// One kind's stations, or every kind's; nil when they could not be read.
     public func list(_ kind: PlaylistKind? = nil) async -> [Station]? { await stations(kind: kind) }
 
+    /// The sidebar and Add to station show nothing on air, so this arms no wake.
     public func loadMine() async {
-        if let all = await list() { mine = all.filter(isOwner) }
+        if let all = await stations(waking: false) { mine = all.filter(isOwner) }
     }
 
     /// The profile's stations an item of this kind can be added to: none whose rules choose its titles.
@@ -138,27 +139,12 @@ public final class StationsModel {
         }
     }
 
-    private func stations(kind: PlaylistKind? = nil, id: UID? = nil) async -> [Station]? {
+    private func stations(kind: PlaylistKind? = nil, id: UID? = nil, waking: Bool = true) async -> [Station]? {
         let stations = await read { [profileId, calendar] db, at in
             try StationRows.stations(db, profile: profileId, kind: kind, id: id, at: at, calendar: calendar)
         }
-        wake(after: stations ?? [])
+        if waking { live.wake(after: stations ?? [], now: now(), sleep: sleep) }
         return stations
-    }
-
-    /// What is on changes when a program starts or ends, which commits nothing; the soonest such
-    /// moment among `stations` moves the stations count once, so every screen showing them reads them again.
-    private func wake(after stations: [Station]) {
-        let at = now()
-        let moments = stations.flatMap { [$0.onAir.now, $0.onAir.next].compactMap { $0 } }
-            .flatMap { [$0.startsAt, $0.endsAt] }.filter { $0 > at }
-        guard let next = moments.min(), wakeAt.map({ next < $0 }) ?? true else { return }
-        wakeAt = next
-        Task { [weak self, replica, sleep] in
-            guard (try? await sleep(next)) != nil else { return }
-            if self?.wakeAt == next { self?.wakeAt = nil }
-            replica.elapsed(.stations)
-        }
     }
 
     private func keep(_ station: Station) {

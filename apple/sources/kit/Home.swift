@@ -130,13 +130,15 @@ public final class HomeModel {
         return true
     }
 
-    /// Asks the server again for the watch rows alone and puts them in
-    /// place of those shown and kept; a full `load` instead until one has
-    /// shown. True once they show.
+    /// Asks the server again for the watch rows alone, or those of them
+    /// `only` names, and puts them in place of those shown and kept; a full
+    /// `load` instead until one has shown. True once they show.
     @discardableResult
     public func reloadWatchRows(
-        _ catalog: CatalogModel, server: ServerEndpoint, now: Date = Date(), timeZone: TimeZone = .current
+        _ catalog: CatalogModel, server: ServerEndpoint, only: [HomeRowKind]? = nil, now: Date = Date(),
+        timeZone: TimeZone = .current
     ) async -> Bool {
+        let kinds = only ?? Self.watchRows
         if whole { return await load(catalog, server: server, now: now, timeZone: timeZone) }
         loads += 1
         let mine = loads
@@ -146,7 +148,7 @@ public final class HomeModel {
         do {
             fresh = try await catalog.client.getHome(
                 path: .init(profileId: profile),
-                query: .init(date: OccasionsModel.day(now, in: timeZone), rows: Self.watchRows)
+                query: .init(date: OccasionsModel.day(now, in: timeZone), rows: kinds)
             ).ok.body.json
         } catch {
             ErrorReporter.reportUndecoded(error, at: "HomeModel.reloadWatchRows")
@@ -154,10 +156,10 @@ public final class HomeModel {
         }
         let order = await Self.order(profile, replica)
         let key = AppModel.keptHome(server, profile)
-        await Self.keepPatched(with: fresh.rows, order: order, as: key, replica)
+        await Self.keepPatched(kinds, with: fresh.rows, order: order, as: key, replica)
         let next = await Self.merged(fresh.rows, profile, replica)
         guard mine == loads, !Task.isCancelled else { return false }
-        rows = Self.patched(rows, with: next, kinds: Self.watchRows, order: order)
+        rows = Self.patched(rows, with: next, kinds: kinds, order: order)
         return true
     }
 
@@ -184,14 +186,14 @@ public final class HomeModel {
         if let data = try? DownloadStore.encoder.encode(home) { replica.keep(data, as: key) }
     }
 
-    /// The kept answer with its watch rows as `fresh` has them; none kept stays none.
+    /// The kept answer with its rows of `kinds` as `fresh` has them; none kept stays none.
     private nonisolated static func keepPatched(
-        with fresh: [HomeRow], order: [HomeRowKind], as key: String, _ replica: Replica
+        _ kinds: [HomeRowKind], with fresh: [HomeRow], order: [HomeRowKind], as key: String, _ replica: Replica
     ) async {
         guard let kept = replica.kept(key).flatMap({ try? DownloadStore.decoder.decode(Home.self, from: $0) }) else {
             return
         }
-        let rows = patched(kept.rows, with: fresh, kinds: watchRows, order: order)
+        let rows = patched(kept.rows, with: fresh, kinds: kinds, order: order)
         await keep(Home(rows: rows), as: key, replica)
     }
 
@@ -282,7 +284,6 @@ public final class HomeModel {
 /// What Home loads for: a change of any part asks for it again.
 struct HomeCause: Equatable {
     var profile: UID
-    var stations: Int
     var library: Int
     var household: Int
     var also: AnyHashable
@@ -298,13 +299,14 @@ struct HomeCause: Equatable {
 }
 
 /// Asks for Home again when it appears, the profile changes, the replica's
-/// stations, libraries or profiles change, `also` changes, the app returns
-/// to the foreground and the local day turns over; a change of the libraries
-/// or profiles alone asks a second after the last of its burst. A watch
-/// change asks for the watch rows alone once Home has shown, else for all of
-/// it: at once for one naming what Home shows, paced as `WatchPace` paces a
-/// list for any other. While a player covers Home, any of these asks once,
-/// as it is uncovered.
+/// libraries or profiles change, `also` changes, the app returns to the
+/// foreground and the local day turns over; a change of the libraries or
+/// profiles alone asks a second after the last of its burst. A watch change
+/// asks for the watch rows alone once Home has shown, else for all of it: at
+/// once for one naming what Home shows, paced as `WatchPace` paces a list for
+/// any other. A stations commit, or a program of a station Home shows
+/// starting or ending, asks for the On now row alone. While a player covers
+/// Home, any of these asks once, as it is uncovered.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
@@ -322,8 +324,8 @@ private struct HomeReload: ViewModifier {
     func body(content: Content) -> some View {
         let live = app.live
         let cause = HomeCause(
-            profile: catalog.profileId, stations: live.stations, library: live.library, household: live.household,
-            also: also, inView: scenePhase != .background, days: days)
+            profile: catalog.profileId, library: live.library, household: live.household, also: also,
+            inView: scenePhase != .background, days: days)
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
             .onChange(of: cause) { old, new in
@@ -332,6 +334,12 @@ private struct HomeReload: ViewModifier {
             }
             .onChange(of: covered) {
                 if !covered, owed { (owed, paced, asked) = (false, false, asked + 1) }
+            }
+            .onChange(of: home.rows.flatMap(\.stations), initial: true) { live.wake(after: $1) }
+            .onChange(of: [live.stations, live.onAir]) {
+                if covered { owed = true }
+                guard !covered, scenePhase != .background, let server = app.endpoint else { return }
+                Task { await home.reloadWatchRows(catalog, server: server, only: [.onNow]) }
             }
             .task(id: asked) {
                 guard cause.inView, let server = app.endpoint else { return }

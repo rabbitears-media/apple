@@ -51,4 +51,27 @@ extension HomeModelTests {
         XCTAssertFalse(reloaded)
         XCTAssertEqual(titles(home), [["Arrival"]], "the older watch answer does not return Heat to the screen")
     }
+
+    /// A program starting or ending reloads the On now row alone, on the screen and in the kept answer.
+    func testAnOnNowReloadAsksForThatRowAloneAndKeepsTheRest() async throws {
+        let replica = try library()
+        try answer(
+            1,
+            [
+                rows(.continueWatching, movie(20, "Dune", position: 60_000)), rows(.onNow, movie(21, "Arrival")),
+                rows(.recentlyAdded, movie(22, "Heat")),
+            ])
+        let home = HomeModel()
+        await home.load(catalog(replica), server: server)
+        try answer(1, [rows(.continueWatching, movie(21, "Arrival")), rows(.onNow, movie(20, "Dune"))])
+
+        let reloaded = await home.reloadWatchRows(catalog(replica), server: server, only: [.onNow])
+
+        XCTAssertTrue(reloaded)
+        XCTAssertEqual(transport.queries(.get, "/profiles/\(UID.n(1))/home").last?.hasSuffix("&rows=on_now"), true)
+        XCTAssertEqual(titles(home), [["Dune"], ["Dune"], ["Heat"]], "Continue watching as it was")
+        let kept = try DownloadStore.decoder.decode(
+            Home.self, from: XCTUnwrap(replica.kept(AppModel.keptHome(server, 1))))
+        XCTAssertEqual(kept.rows.map { $0.items.map(\.id) }, [[20], [20], [22]])
+    }
 }

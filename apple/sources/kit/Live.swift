@@ -21,6 +21,9 @@ public final class LiveFeed {
     /// Libraries and everything in them.
     public private(set) var library = 0
     public private(set) var favorites = 0
+    /// Counts the programs started or ended since what is on was read (`wake`), which commits nothing: what shows
+    /// what is on, and only that, reads it again when this moves.
+    public private(set) var onAir = 0
     /// A line shown for a few seconds over whatever is up, as "Moved to Living Room".
     public private(set) var notice: String?
 
@@ -36,6 +39,8 @@ public final class LiveFeed {
     /// The one poll of the server's events, which `start` and `stop` share.
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var pollers = 0
+    /// The one pending wake at a program's start or end, and when it is due.
+    @ObservationIgnored private var waking: (at: Date, task: Task<Void, Never>)?
 
     public init() {}
 
@@ -87,6 +92,30 @@ public final class LiveFeed {
             if case .dropped(let waiting) = watcher.yield([change]) { watcher.yield(waiting + [change]) }
         }
     }
+
+    /// Moves `onAir` once at the soonest start or end after `now` of what is
+    /// on or next among `stations`, which what shows them calls on each read;
+    /// an earlier moment replaces the wake armed. Tests pass a `sleep` that
+    /// returns when they say; it throws when cancelled.
+    public func wake(
+        after stations: [Station], now: Date = Date(),
+        sleep: @escaping @MainActor (Date) async throws -> Void = { date in
+            try await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
+        }
+    ) {
+        let moments = stations.flatMap { [$0.onAir.now, $0.onAir.next].compactMap { $0 } }
+            .flatMap { [$0.startsAt, $0.endsAt] }.filter { $0 > now }
+        guard let next = moments.min(), waking.map({ next < $0.at }) ?? true else { return }
+        waking?.task.cancel()
+        let task = Task { [weak self] in
+            guard (try? await sleep(next)) != nil, !Task.isCancelled, let self else { return }
+            waking = nil
+            aired()
+        }
+        waking = (next, task)
+    }
+
+    func aired() { onAir += 1 }
 
     /// Whether a watch change heard after `watched` was `count` may name one
     /// of `ids`, an item, playlist or collection; true for one of everything

@@ -150,7 +150,7 @@ final class SyncEndToEndTests: XCTestCase {
     private func assertStations(_ device: SyncDevice, _ profile: SyncServer.Profile) async throws {
         let (rest, who) = (profile.rest, profile.name)
         let stations = StationsModel(
-            client: rest, replica: device.replica, queue: device.queue, profileId: profile.id)
+            client: rest, replica: device.replica, queue: device.queue, profileId: profile.id, live: LiveFeed())
         let tuned = try await rest.listStations().ok.body.json.items
         let read = await stations.list() ?? []
         // The live position is each answer's own instant's.

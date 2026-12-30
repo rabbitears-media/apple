@@ -215,7 +215,7 @@ struct MainView: View {
             playlists = lists
             collections = CollectionsModel(replica: sync.replica, profileId: profile.id)
             stations = StationsModel(
-                client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id)
+                client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id, live: model.live)
             sections = Sections(
                 music: MusicBoard(music: MusicModel(client: client, replica: sync.replica, profileId: profile.id)),
                 youTube: YouTubeBoard(

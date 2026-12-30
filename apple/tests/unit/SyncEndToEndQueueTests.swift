@@ -125,7 +125,8 @@ extension SyncEndToEndTests {
         let (replica, queue, engine) = (device.replica, device.queue, device.engine)
         let playlists = PlaylistsModel(
             client: offline, replica: replica, queue: queue, profileId: adult.id)
-        let stations = StationsModel(client: offline, replica: replica, queue: queue, profileId: adult.id)
+        let stations = StationsModel(
+            client: offline, replica: replica, queue: queue, profileId: adult.id, live: LiveFeed())
 
         let made = await playlists.create(name: "Made offline", kind: .movies)
         let playlist = try XCTUnwrap(made, "createPlaylist")

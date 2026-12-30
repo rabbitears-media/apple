@@ -110,6 +110,7 @@ struct StationTile: View {
 }
 
 struct StationTiles: View {
+    @Environment(AppModel.self) private var app
     @Environment(StationsModel.self) private var stations
     @Environment(Browser.self) private var browser
     let kind: PlaylistKind
@@ -136,7 +137,7 @@ struct StationTiles: View {
                 ProgressView().frame(maxWidth: .infinity).padding(80)
             }
         }
-        .task(id: browser.returns) { list = await stations.list(kind) }
+        .task(id: [browser.returns, app.live.onAir]) { list = await stations.list(kind) }
     }
 
     static func count(_ list: [Station]?) -> String {

@@ -99,7 +99,7 @@ extension XCTestCase {
     @MainActor
     func stationsModel(
         _ replica: Replica, profile: UID = 1, transport: RoutingTransport = RoutingTransport(),
-        now: String = "2026-11-15T15:12:00Z", calendar: Calendar = utcCalendar,
+        now: String = "2026-11-15T15:12:00Z", calendar: Calendar = utcCalendar, live: LiveFeed = LiveFeed(),
         sleep: @escaping @MainActor (Date) async throws -> Void = { _ in try await Task.sleep(for: .seconds(3600)) }
     ) -> StationsModel {
         replica.viewer = profile
@@ -108,7 +108,7 @@ extension XCTestCase {
         let queue = ActionQueue(
             replica: replica, client: client, debounce: { try? await Task.sleep(for: .seconds(3600)) })
         return StationsModel(
-            client: client, replica: replica, queue: queue, profileId: profile, now: { instant },
+            client: client, replica: replica, queue: queue, profileId: profile, live: live, now: { instant },
             calendar: calendar, sleep: sleep)
     }
 }

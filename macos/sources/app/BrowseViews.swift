@@ -264,7 +264,8 @@ struct MainView: View {
         catalog = next
         let sets = CollectionsModel(replica: sync.replica, profileId: profile.id)
         collections = sets
-        let tuned = StationsModel(client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id)
+        let tuned = StationsModel(
+            client: client, replica: sync.replica, queue: sync.queue, profileId: profile.id, live: model.live)
         stations = tuned
         Task { await sets.load() }
         let player: MusicPlayer

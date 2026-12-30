@@ -114,9 +114,6 @@ public final class Replica: Sendable {
         }
     }
 
-    /// Moves `group` in `changes` with nothing committed, for what time alone changes.
-    public func elapsed(_ group: Group) { emit(.whole(group)) }
-
     /// The queue was damaged at open and replaced by an empty one.
     public var lostActions: Bool { state.withLock { $0.lostActions } }
 

@@ -66,8 +66,6 @@ extension Replica {
 
         static let everything = Changes(whole: Set(Group.allCases))
 
-        static func whole(_ group: Group) -> Changes { Changes(whole: [group]) }
-
         mutating func insert(_ key: Key, in table: String) { rows[table, default: []].insert(key) }
 
         /// A change for each group it names, in `Group` order; none for a write that changed nothing.

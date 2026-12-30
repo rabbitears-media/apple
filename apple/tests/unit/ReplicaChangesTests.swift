@@ -183,7 +183,7 @@ final class ReplicaChangesTests: XCTestCase {
         XCTAssertEqual(emitted, [])
     }
 
-    func testANewReplicaAndAnotherProfileShownReportEverythingAndTimeAloneItsGroup() async throws {
+    func testANewReplicaAndAnotherProfileShownReportEverything() async throws {
         let replica = try fixture.open()
         var changes = replica.changes.makeAsyncIterator()
         let everything = Replica.Group.allCases.map { Replica.Change(group: $0, scope: .all) }
@@ -196,10 +196,6 @@ final class ReplicaChangesTests: XCTestCase {
         replica.viewer = 1
         let shown = try await replica.emitted(&changes)
         XCTAssertEqual(shown, everything, "once, for the one change of profile")
-
-        replica.elapsed(.stations)
-        let elapsed = try await replica.emitted(&changes)
-        XCTAssertEqual(elapsed, [.init(group: .stations, scope: .all)])
     }
 
     func testOpeningAReplicaWhosePeopleMoveReportsEverythingAndOneAlreadyMovedNothing() async throws {

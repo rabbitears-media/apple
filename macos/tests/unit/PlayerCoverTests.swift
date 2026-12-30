@@ -252,4 +252,41 @@ extension PlayerCoverTests {
         try await settle()
         XCTAssertEqual(loads(), start + 2, "any other cause at once")
     }
+
+    func testAProgramStartingOrEndingOrAStationsCommitReloadsTheOnNowRowAlone() async throws {
+        let stage = try await stage(home: HomeModel())
+        let (start, aired) = (loads(), onNowLoads())
+        model.live.aired()
+        try await until { self.onNowLoads() == aired + 1 }
+        changed(.stations)
+        try await until { self.onNowLoads() == aired + 2 }
+        try await settle()
+        XCTAssertEqual(loads(), start, "Home is not loaded whole")
+
+        stage.covered = true
+        try await settle()
+        model.live.aired()
+        try await settle()
+        XCTAssertEqual(onNowLoads(), aired + 2, "nothing behind the player")
+        stage.covered = false
+        try await until { self.loads() == start + 1 }
+    }
+
+    func testAProgramOfAStationHomeShowsEndingReloadsTheOnNowRow() async throws {
+        let ends = ISO8601DateFormatter().string(from: Date().addingTimeInterval(3))
+        let lantern = Fixtures.program(20, "The Lantern Keeper", ends: ends)
+        let station: Station = Fixtures.decode(
+            Fixtures.station(5, "The Big Screen", onAir: Fixtures.onAir("on_air", now: lantern)))
+        let home = Home(rows: [HomeRow(kind: .onNow, entries: [HomeEntry(station: station)])])
+        let body = try XCTUnwrap(String(bytes: DownloadStore.encoder.encode(home), encoding: .utf8))
+        transport.routes["GET \(homePath)"] = (.ok, body)
+        _ = try await stage(home: HomeModel())
+        XCTAssertEqual(onNowLoads(), 0)
+        try await until { self.onNowLoads() == 1 }
+        XCTAssertEqual(model.live.onAir, 1, "one wake, as The Lantern Keeper ends")
+    }
+
+    private func onNowLoads() -> Int {
+        transport.queries(.get, homePath).filter { $0.hasSuffix("&rows=on_now") }.count
+    }
 }

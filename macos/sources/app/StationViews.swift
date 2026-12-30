@@ -140,7 +140,7 @@ struct StationGrid: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
-        .task(id: browser.revision) { list = await stations.list(kind) }
+        .task(id: [browser.revision, app.live.onAir]) { list = await stations.list(kind) }
     }
 }
 
@@ -209,7 +209,7 @@ struct StationScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: "\(id)/\(browser.revision)") {
+        .task(id: "\(id)/\(browser.revision)/\(app.live.onAir)") {
             station = await stations.station(id)
             failed = station == nil
             programs = await stations.schedule(of: id)

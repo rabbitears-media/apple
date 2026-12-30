@@ -56,7 +56,7 @@ final class AppContext {
         let previous = services
         let made = Services(
             client: client, sync: sync, endpoint: endpoint, profileId: profileId,
-            adult: model.activeProfile?.kind == .adult, center: center, capabilities: capabilities)
+            adult: model.activeProfile?.kind == .adult, live: model.live, center: center, capabilities: capabilities)
         model.live.follow(made.player)
         services = made
         servicesSignIn = signIn
@@ -83,7 +83,7 @@ final class Services {
     let speaker = AVAudioOutput()
 
     init(
-        client: Client, sync: SyncSession, endpoint: ServerEndpoint, profileId: UID, adult: Bool,
+        client: Client, sync: SyncSession, endpoint: ServerEndpoint, profileId: UID, adult: Bool, live: LiveFeed,
         center: any NowPlayingCenter, capabilities: SystemCapabilities
     ) {
         self.profileId = profileId
@@ -93,7 +93,8 @@ final class Services {
             client: client, replica: sync.replica, queue: sync.queue, profileId: profileId,
             adult: adult)
         collections = CollectionsModel(replica: sync.replica, profileId: profileId)
-        stations = StationsModel(client: client, replica: sync.replica, queue: sync.queue, profileId: profileId)
+        stations = StationsModel(
+            client: client, replica: sync.replica, queue: sync.queue, profileId: profileId, live: live)
         player = MusicPlayer(
             client: client, endpoint: endpoint, profileId: profileId, output: speaker, capabilities: capabilities)
         player.attach(center)
