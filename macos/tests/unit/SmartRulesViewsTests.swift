@@ -130,7 +130,15 @@ final class SmartRulesViewsTests: XCTestCase {
         try await show(page.frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.ground))
         try await TextRecognition.require()
         let view = try XCTUnwrap(window?.contentView)
-        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        let display = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        // Its own 8-bit sRGB bitmap: the caching one takes the color space of the display the window is on.
+        let bitmap = try XCTUnwrap(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: display.pixelsWide, pixelsHigh: display.pixelsHigh,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                bytesPerRow: 0, bitsPerPixel: 0
+            )?.retagging(with: .sRGB))
+        bitmap.size = display.size
         view.cacheDisplay(in: view.bounds, to: bitmap)
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
