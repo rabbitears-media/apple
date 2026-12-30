@@ -49,6 +49,7 @@ extension WatchTogetherModel {
         if let waitingEnds, now() >= waitingEnds {
             self.waitingEnds = nil
             withAnimation(.easeOut(duration: 0.4)) { waiting = nil }
+            keepTicking()
         }
         guard let id = current?.id, let hold = current?.hold else { return }
         if waiting == nil, let heldSince, now().timeIntervalSince(heldSince) >= Self.waitingShowsAfter {

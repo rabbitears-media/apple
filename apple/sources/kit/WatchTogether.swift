@@ -12,7 +12,7 @@ extension AppModel {
     /// server lists a kid only those on titles the kid may see.
     public func watchTogether(itemId: UID) -> WatchTogetherModel? {
         guard let client, let profile = activeProfile else { return nil }
-        return WatchTogetherModel(client: client, profileId: profile.id, itemId: itemId)
+        return WatchTogetherModel(client: client, profileId: profile.id, itemId: itemId, live: live)
     }
 }
 
@@ -33,6 +33,8 @@ public final class WatchTogetherModel {
     static let settle: TimeInterval = 3
     /// How long after the last screen showing it closes this device leaves, so a player rebuilt in place stays in.
     static let leaveGrace: Duration = .milliseconds(500)
+    /// The longest a failed poll waits: under the server's 30 s for a member to count as there.
+    static let retryAtMost: Duration = .seconds(15)
 
     public let itemId: UID
     /// The one this device is a member of, in its lobby or started.
@@ -55,6 +57,8 @@ public final class WatchTogetherModel {
 
     let client: Client
     let profileId: UID
+    /// Its Watch Together events list the title again while this device is in none.
+    let live: LiveFeed?
     let now: () -> Date
     @ObservationIgnored weak var output: (any VideoOutput)?
     /// Asked at each correction: the stream in play changes when a plan entry fails.
@@ -70,7 +74,13 @@ public final class WatchTogetherModel {
     @ObservationIgnored private var startRequested = false
     /// The screens in `run()`: details, the player, or both.
     @ObservationIgnored private var viewers = 0
-    @ObservationIgnored private var polling: Task<Void, Never>?
+    @ObservationIgnored var polling: Task<Void, Never>?
+    /// The server refused this device, signed out or locked: polling stops until a screen runs it again.
+    @ObservationIgnored var refused = false
+    /// Wakes the listing once this device is in one.
+    @ObservationIgnored var joined: AsyncStream<Void>.Continuation?
+    @ObservationIgnored var corrections: Task<Void, Never>?
+    @ObservationIgnored var holds: Task<Void, Never>?
     /// The leave the last screen to close set off; a screen that shows it again calls it off.
     @ObservationIgnored private var leaving: Task<Void, Never>?
     /// Left by this viewer; the server may list one until it notices.
@@ -90,10 +100,13 @@ public final class WatchTogetherModel {
         public let notice: String?
     }
 
-    public init(client: Client, profileId: UID, itemId: UID, now: @escaping () -> Date = Date.init) {
+    public init(
+        client: Client, profileId: UID, itemId: UID, live: LiveFeed? = nil, now: @escaping () -> Date = Date.init
+    ) {
         self.client = client
         self.profileId = profileId
         self.itemId = itemId
+        self.live = live
         self.now = now
     }
 
@@ -111,7 +124,17 @@ public final class WatchTogetherModel {
     public func run() async {
         viewers += 1
         leaving?.cancel()
-        if polling == nil { polling = Task { await keepPolling() } }
+        if polling == nil {
+            polling = Task {
+                await keepPolling()
+                // Refused: the next screen to show it tries again.
+                if !Task.isCancelled {
+                    polling = nil
+                    keepTicking()
+                }
+            }
+        }
+        keepTicking()
         while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
         viewers -= 1
         guard viewers == 0 else { return }
@@ -120,37 +143,9 @@ public final class WatchTogetherModel {
             guard !Task.isCancelled, viewers == 0 else { return }
             polling?.cancel()
             polling = nil
+            keepTicking()
             await leave()
         }
-    }
-
-    /// Lists the title until this profile is in one, then samples the clock
-    /// and holds a poll for each change while a second loop corrects drift.
-    private func keepPolling() async {
-        let stepped = sampleAgainAfterClockSteps()
-        defer { NotificationCenter.default.removeObserver(stepped) }
-        async let corrections: Void = correcting()
-        async let holds: Void = holding()
-        while !Task.isCancelled {
-            if current == nil {
-                await refresh()
-                try? await Task.sleep(for: .seconds(5))
-            } else if sampled < Self.samples {
-                sampled += 1
-                await poll()
-            } else {
-                let version = current?.version
-                let began = now()
-                let answered = await poll(held: true)
-                // A hold that ran out is asked again at once: a change in the gap would be heard late. A
-                // failure, or an answer that came back unchanged and quick, waits.
-                if current?.version == version && !(answered && now().timeIntervalSince(began) >= Self.heldAtLeast) {
-                    try? await Task.sleep(for: .seconds(1))
-                }
-            }
-        }
-        await corrections
-        await holds
     }
 
     public func refresh() async {
@@ -202,11 +197,13 @@ public final class WatchTogetherModel {
             receive(next)
             return true
         } catch {
-            // Gone means ended; any other failure waits for the next poll.
-            if APIError.from(error)?.status == 404, !left.contains(id) {
+            // Gone means ended, and a refusal stops polling; any other failure waits for the next poll.
+            let api = APIError.from(error)
+            if api?.status == 404, !left.contains(id) {
                 end()
                 ending = Ending(notice: nil)
             }
+            if let api, api.status == 401 || api.code == .deviceLocked { refused = true }
             return false
         }
     }
@@ -220,12 +217,14 @@ public final class WatchTogetherModel {
         self.transcoding = transcoding
         self.jumped = jumped
         if let current { follow(current) }
+        keepTicking()
     }
 
     public func detach() {
         output = nil
         playerOpen = false
         due?.cancel()
+        keepTicking()
     }
 
     /// Play together: every member starts at the shared position, each
@@ -303,6 +302,8 @@ public final class WatchTogetherModel {
         ending = nil
         heardHold(next)
         follow(next)
+        keepTicking()
+        joined?.yield()
     }
 
     /// Members gone from one that goes on, named for a few seconds.
@@ -358,7 +359,7 @@ public final class WatchTogetherModel {
     /// Never while buffering: the shared position runs on during a seek, so
     /// seeking again then would never let the player catch up. A held player
     /// waits on the hold's frame.
-    private func correct(_ output: any VideoOutput, force: Bool = false) {
+    func correct(_ output: any VideoOutput, force: Bool = false) {
         guard let current, due == nil, !output.isBuffering else { return }
         let target: Int64
         let allowed: Int64
@@ -376,13 +377,6 @@ public final class WatchTogetherModel {
         jumped(drift)
     }
 
-    private func correcting() async {
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(1))
-            if let output { correct(output) }
-        }
-    }
-
     private func end() {
         current = nil
         startRequested = false
@@ -392,6 +386,7 @@ public final class WatchTogetherModel {
         reported = nil
         due?.cancel()
         due = nil
+        keepTicking()
     }
 
     private func milliseconds(since start: Date, at date: Date) -> Int64 {

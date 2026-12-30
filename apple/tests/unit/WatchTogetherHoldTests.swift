@@ -57,6 +57,30 @@ final class WatchTogetherHoldTests: XCTestCase {
         }
     }
 
+    /// While a screen shows it, the drift check runs only while the player plays or holds the shared state,
+    /// and the hold check only during a hold or while its waiting list shows.
+    func testChecksRunOnlyWhileThereIsSomethingToCheck() async throws {
+        transport.routes["GET \(path)"] = (.ok, Fixtures.together(status: "joined", joined: true, version: 2))
+        let running = Task { await model.run() }
+        try await Task.sleep(for: .milliseconds(50))
+        model.attach(output)
+        XCTAssertNil(model.corrections, "paused")
+        XCTAssertNil(model.holds)
+        model.receive(Fixtures.decode(held(), as: WatchTogether.self))
+        XCTAssertNotNil(model.corrections)
+        XCTAssertNotNil(model.holds)
+        model.receive(
+            Fixtures.decode(
+                Fixtures.together(status: "joined", joined: true, playing: true, position: 65_000, version: 4),
+                as: WatchTogether.self))
+        XCTAssertNotNil(model.corrections)
+        XCTAssertNil(model.holds)
+        model.detach()
+        XCTAssertNil(model.corrections)
+        running.cancel()
+        await running.value
+    }
+
     func testEveryPollActionAndJoinSaysThisDeviceWaits() async {
         await hear(Fixtures.together(status: "joined", joined: true, version: 3))
         transport.routes["PUT \(path)/state"] = (.ok, Fixtures.together(status: "joined", joined: true, version: 4))

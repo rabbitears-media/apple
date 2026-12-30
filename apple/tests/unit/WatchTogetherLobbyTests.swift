@@ -227,6 +227,48 @@ final class WatchTogetherLobbyTests: XCTestCase {
         await third.value
     }
 
+    /// Outside one, details list the title once, then again only on a Watch Together event or a resync,
+    /// and check no drift or hold.
+    func testOutsideOneTheTitleIsListedAgainOnlyOnWatchTogetherEvents() async throws {
+        let live = LiveFeed()
+        let idle = WatchTogetherModel(
+            client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
+            profileId: 1, itemId: 20, live: live, now: { [unowned self] in clock })
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([]))
+        let details = Task { await idle.run() }
+        try await until { self.transport.queries(.get, "/watch-together").count == 1 }
+        idle.attach(output)
+        XCTAssertNil(idle.corrections)
+        XCTAssertNil(idle.holds)
+        live.tell([Fixtures.decode(#"{"kind":"playlist"}"#, as: LiveEvent.self)])
+        live.tell([Fixtures.decode(#"{"kind":"watch_together","change":"opened"}"#, as: LiveEvent.self)])
+        live.tell([])
+        try await until { self.transport.queries(.get, "/watch-together").count == 3 }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(transport.queries(.get, "/watch-together").count, 3, "not for a playlist")
+        details.cancel()
+        await details.value
+    }
+
+    func testOpeningOneFromIdleDetailsStartsItsPoll() async throws {
+        let idle = WatchTogetherModel(
+            client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
+            profileId: 1, itemId: 20, live: LiveFeed(), now: { [unowned self] in clock })
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([]))
+        transport.routes["GET /watch-together/\(UID.n(5))"] = (
+            .ok, Fixtures.together(status: "joined", joined: true, version: 2)
+        )
+        let details = Task { await idle.run() }
+        try await until { self.transport.queries(.get, "/watch-together").count == 1 }
+        transport.routes["POST /watch-together"] = (
+            .created, Fixtures.together(status: "joined", joined: true, version: 2)
+        )
+        await idle.open()
+        try await until { !self.transport.queries(.get, "/watch-together/\(UID.n(5))").isEmpty }
+        details.cancel()
+        await details.value
+    }
+
     func testClosingDetailsOutsideOneLeavesNothing() async throws {
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([]))
         let details = Task { await model.run() }
