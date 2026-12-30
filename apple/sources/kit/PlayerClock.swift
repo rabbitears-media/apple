@@ -10,7 +10,16 @@ public final class PlayerClock {
     public private(set) var beat = 0
     public internal(set) var paused: Bool
     public internal(set) var external: Bool
-    @ObservationIgnored private var source: AnyObject?
+    /// Holds `beat` still, as while nothing that shows time can be seen, and beats once on waking. `paused` and
+    /// `external` follow on.
+    @ObservationIgnored public var quiet = false {
+        didSet {
+            guard quiet != oldValue else { return }
+            source?.ticking = !quiet
+            pulse()
+        }
+    }
+    @ObservationIgnored private var source: AVPlayerBeats?
 
     public init(paused: Bool = true, external: Bool = false) {
         (self.paused, self.external) = (paused, external)
@@ -22,24 +31,20 @@ public final class PlayerClock {
         source = AVPlayerBeats(player, for: self)
     }
 
-    func pulse() { beat += 1 }
+    func pulse() { if !quiet { beat += 1 } }
 }
 
 /// Not isolated to the main actor, so its plain deinit removes the time observer: an `isolated deinit` aborts in
 /// swift_task_deinitOnExecutor on tvOS 26.0.
 private final class AVPlayerBeats {
     private let player: AVPlayer
+    private weak var clock: PlayerClock?
     private var timeObserver: Any?
     private var observations: [NSKeyValueObservation] = []
 
     init(_ player: AVPlayer, for clock: PlayerClock) {
-        self.player = player
-        // AVPlayer calls this as time advances and when it jumps, so a seek while paused shows.
-        timeObserver = player.addPeriodicTimeObserver(
-            forInterval: CMTime(value: 1, timescale: 4), queue: .main
-        ) { [weak clock] _ in
-            MainActor.assumeIsolated { clock?.pulse() }
-        }
+        (self.player, self.clock) = (player, clock)
+        ticking = true
         observations = [
             player.observe(\.timeControlStatus) { [weak clock] player, _ in
                 let paused = player.timeControlStatus == .paused
@@ -59,6 +64,24 @@ private final class AVPlayerBeats {
         ]
     }
 
+    /// Whether the periodic time observer is on. AVPlayer calls it as time advances and when it jumps, so a seek
+    /// while paused shows.
+    var ticking: Bool {
+        get { timeObserver != nil }
+        set {
+            if newValue, timeObserver == nil {
+                timeObserver = player.addPeriodicTimeObserver(
+                    forInterval: CMTime(value: 1, timescale: 4), queue: .main
+                ) { [weak clock] _ in
+                    MainActor.assumeIsolated { clock?.pulse() }
+                }
+            } else if !newValue, let timeObserver {
+                player.removeTimeObserver(timeObserver)
+                self.timeObserver = nil
+            }
+        }
+    }
+
     deinit {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
     }
@@ -70,17 +93,19 @@ extension MusicPlayer {
 }
 
 /// Runs its content again on each beat of the clock, so only what shows
-/// time is rebuilt as it passes.
+/// time is rebuilt as it passes. Unless `following`, as where it cannot be
+/// seen, the content runs only as the view around it does.
 public struct PlayerBeat<Content: View>: View {
     private let clock: PlayerClock
+    private let following: Bool
     private let content: () -> Content
 
-    public init(clock: PlayerClock, @ViewBuilder content: @escaping () -> Content) {
-        (self.clock, self.content) = (clock, content)
+    public init(clock: PlayerClock, following: Bool = true, @ViewBuilder content: @escaping () -> Content) {
+        (self.clock, self.following, self.content) = (clock, following, content)
     }
 
     public var body: some View {
-        _ = clock.beat
+        if following { _ = clock.beat }
         return content()
     }
 }

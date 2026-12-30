@@ -99,6 +99,10 @@ struct LiveUpdates: ViewModifier {
             .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
                 await model.followWatchTogethers(inView: scenePhase != .background)
             }
+            // Nothing shows the music's time out of view, as with the screen locked.
+            .task(id: "\(services.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
+                services?.speaker.clock.quiet = scenePhase == .background
+            }
             // A playlist's tile and page show how much of it is watched.
             .rereadingOnWatch { await services?.playlists.load() }
             .onChange(of: model.live.stations) { browser.revision += 1 }

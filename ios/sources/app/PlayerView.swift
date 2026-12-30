@@ -85,7 +85,7 @@ struct PlayerSurface: View {
             } else if output.clock.external {
                 AirPlayNotice(name: capabilities.airPlayName)
             }
-            PlayerBeat(clock: model.output.clock) {
+            PlayerBeat(clock: model.output.clock, following: !browser.pictureInPicture) {
                 if let cue = model.cue(at: now) {
                     CaptionText(cue, size: 18)
                         .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)

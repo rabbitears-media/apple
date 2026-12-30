@@ -254,6 +254,25 @@ final class PlayerClockTests: XCTestCase {
         XCTAssertEqual(clock.beat, stopped, "a paused player beats")
     }
 
+    func testAQuietClockHoldsItsBeatFollowsThePauseAndBeatsAgainAsItWakes() async throws {
+        let player = AVPlayer(url: try AVAudioOutputTests.audioFile(seconds: 10))
+        let clock = PlayerClock(player: player)
+        player.play()
+        try await until { clock.beat > 2 }
+        clock.quiet = true
+        let quiet = clock.beat
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(clock.beat, quiet, "a quiet clock beats")
+        player.pause()
+        try await until { clock.paused }
+        XCTAssertEqual(clock.beat, quiet)
+        clock.quiet = false
+        XCTAssertEqual(clock.beat, quiet + 1, "the time shown may have moved while quiet")
+        player.play()
+        try await until { clock.beat > quiet + 3 }
+        player.pause()
+    }
+
     func testAReleasedClockDeinitializesWhileItsPlayerPlaysOn() throws {
         let player = AVPlayer(url: try AVAudioOutputTests.audioFile(seconds: 5))
         player.play()

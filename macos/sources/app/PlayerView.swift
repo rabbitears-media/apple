@@ -71,7 +71,7 @@ struct PlayerSurface: View {
             Color.black
             VideoSurface(pip: pip, close: leave)
             if output.clock.external { AirPlayNotice(name: nil) }
-            PlayerBeat(clock: output.clock) {
+            PlayerBeat(clock: output.clock, following: !browser.pictureInPicture) {
                 if let cue = model.cue(at: now) {
                     CaptionText(cue, size: 22)
                         .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
