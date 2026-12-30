@@ -14,7 +14,7 @@ final class OfflineBrowseTests: XCTestCase {
     var store: DownloadStore { harness.store }
 
     override func setUp() async throws {
-        harness = DownloadHarness()
+        harness = await DownloadHarness()
         let objects = [
             "GET /music/albums/\(UID.n(50))": Fixtures.album(50, "In Rainbows"),
             "GET /music/artists/\(UID.n(40))": Fixtures.artist,

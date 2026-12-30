@@ -19,7 +19,7 @@ final class CarPlayOfflineTests: XCTestCase {
             CarPlayGate(phase: .signedOut, profile: nil, online: false, reachable: true, downloadedMusic: true),
             .notSignedIn)
 
-        let harness = DownloadHarness()
+        let harness = await DownloadHarness()
         harness.objects["GET /me"] = Fixtures.me
         harness.objects["GET /music/songs/\(UID.n(5))"] = Fixtures.song(5, "Reckoner", album: 50, track: 7)
         harness.objects["GET /music/albums/\(UID.n(50))"] = Fixtures.album(50, "In Rainbows")

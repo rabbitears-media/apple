@@ -50,6 +50,14 @@ public final class DownloadStore {
     var sessions: [UID: LocalSession] = [:]
     /// By profile: what its last whole refresh resolved and described from.
     var refreshed: [UID: RefreshBasis] = [:]
+    /// Reads the ledger the last launch wrote off the main actor, then takes
+    /// it in; nil once in, or wiped. Until then nothing is written or swept.
+    var loading: Task<Void, Never>?
+    /// The ledger's write in flight, which takes in every change made before it ends.
+    var writing: Task<Void, Never>?
+    var unsaved = false
+    /// What the last write wrote, so an unchanged ledger is not written again.
+    var written: Data?
 
     /// How the store reaches the server while signed in.
     struct Link {
@@ -76,22 +84,12 @@ public final class DownloadStore {
         self.downloader = downloader
         self.pollInterval = pollInterval
         self.now = now
-        if let data = try? Data(contentsOf: ledgerFile) {
-            if let saved = try? Self.decoder.decode(DownloadLedger.self, from: data) {
-                ledger = saved
-                ledger.keepOldInstallsKeepRules()
-            } else {
-                // A ledger this version cannot read holds nothing; the files it described go.
-                collect()
-            }
-        }
-        // No one awaits the fetch a title was in once its process ends; the next keeps a file that
-        // landed meanwhile, or resumes from the resume data.
-        for (id, title) in ledger.titles {
-            switch title.state {
-            case .preparing, .downloading: ledger.titles[id]?.state = .pending
-            default: break
-            }
+        let file = ledgerFile
+        loading = Task { [weak self] in
+            let read = await Self.read(file)
+            guard let self, !Task.isCancelled else { return }
+            loading = nil
+            take(read)
         }
     }
 
@@ -119,11 +117,13 @@ public final class DownloadStore {
 
     // MARK: Signing in and out
 
-    /// Signed in on `endpoint`: a different server's downloads go first.
-    /// A local play's watch state goes to `plays`.
+    /// Signed in on `endpoint`, once the last launch's ledger is in: a
+    /// different server's downloads go first. A local play's watch state
+    /// goes to `plays`.
     func connect(
         client: Client, endpoint: ServerEndpoint, token: String, replica: Replica? = nil, plays: LocalPlays? = nil
-    ) {
+    ) async {
+        await load()
         if let server = ledger.server, server != endpoint.baseURL { wipe() }
         ledger.server = endpoint.baseURL
         link = Link(client: client, endpoint: endpoint, token: token)
@@ -135,6 +135,8 @@ public final class DownloadStore {
 
     /// Signed out or revoked: every download and what describes it goes.
     public func wipe() {
+        loading?.cancel()
+        loading = nil
         link = nil
         replica = nil
         plays = nil
@@ -365,6 +367,7 @@ public final class DownloadStore {
     /// file in media/ no stored title holds, and the artwork nothing kept
     /// shows with; its transfer stops and the server lets its claim go.
     func collect() {
+        guard loading == nil else { return }
         let held = Set(ledger.requests.flatMap(\.titles))
         let me = me
         for (id, title) in ledger.titles where !held.contains(id) {
@@ -386,37 +389,4 @@ public final class DownloadStore {
         }
         save()
     }
-
-    // MARK: Storage
-
-    func save() {
-        let fileManager = FileManager.default
-        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        var url = directory
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? url.setResourceValues(values)
-        guard let data = try? Self.encoder.encode(ledger) else { return }
-        try? data.write(to: ledgerFile, options: .atomic)
-    }
-
-    /// What this device keeps for itself: the ledger and the kept answers, which hold enum values as
-    /// the server sent them.
-    nonisolated static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.userInfo[.keepsUnknownValues] = true
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            var container = encoder.singleValueContainer()
-            try container.encode(ServerDates().encode(date))
-        }
-        return encoder
-    }()
-
-    nonisolated static let decoder: JSONDecoder = {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            try ServerDates().decode(decoder.singleValueContainer().decode(String.self))
-        }
-        return decoder
-    }()
 }

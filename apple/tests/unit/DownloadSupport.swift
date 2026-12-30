@@ -196,7 +196,7 @@ final class DownloadHarness {
         set { server.locked { $0.objects = newValue } }
     }
 
-    init(endpoint: ServerEndpoint = ServerEndpoint(baseURL: URL(string: "http://rabbit.local:8477")!)) {
+    init(endpoint: ServerEndpoint = ServerEndpoint(baseURL: URL(string: "http://rabbit.local:8477")!)) async {
         self.endpoint = endpoint
         let box = box
         store = DownloadStore(
@@ -205,7 +205,7 @@ final class DownloadHarness {
         client = endpoint.client(token: "tok-1", transport: transport, offline: store)
         // swiftlint:disable:next force_try
         replica = try! fixture.v1 { db in try db.account(1, "Avery") }
-        store.connect(client: client, endpoint: endpoint, token: "tok-1", replica: replica, plays: plays.plays)
+        await store.connect(client: client, endpoint: endpoint, token: "tok-1", replica: replica, plays: plays.plays)
         transport.respond = { [server] in server.answer($0) }
     }
 
@@ -273,12 +273,14 @@ final class DownloadHarness {
         return plan
     }
 
-    /// Waits out the pump and transfers a request or setting started in a task of its own, then pumps once more.
+    /// Waits out the pump and transfers a request or setting started in a task of its own, then pumps once more
+    /// and waits for the ledger to be written.
     func settle() async {
         for _ in 0..<500 where store.pumping || !store.transfers.isEmpty {
             try? await Task.sleep(for: .milliseconds(2))
         }
         await store.pump()
+        await store.writing?.value
     }
 }
 

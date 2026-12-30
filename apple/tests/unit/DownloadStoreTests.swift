@@ -11,7 +11,7 @@ final class DownloadStoreTests: XCTestCase {
     var store: DownloadStore { harness.store }
 
     override func setUp() async throws {
-        harness = DownloadHarness()
+        harness = await DownloadHarness()
     }
 
     func testOneCopyServesEveryRequestAndProfileUntilTheLastGoes() async throws {
@@ -50,6 +50,7 @@ final class DownloadStoreTests: XCTestCase {
         try await harness.download(.title(20))
         let reopened = DownloadStore(
             directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await reopened.load()
         XCTAssertEqual(reopened.titles[20]?.state, .onDevice)
         XCTAssertEqual(reopened.requests.map(\.target), [.title(20)])
         let values = try harness.directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
@@ -64,8 +65,10 @@ final class DownloadStoreTests: XCTestCase {
         store.ledger.titles[20]?.state = .downloading(0.4)
         store.ledger.titles[21]?.state = .preparing(0.1)
         store.save()
+        await store.writing?.value
         let reopened = DownloadStore(
             directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await reopened.load()
         XCTAssertEqual(reopened.titles[20]?.state, .pending)
         XCTAssertEqual(reopened.titles[21]?.state, .pending)
     }
@@ -336,7 +339,7 @@ final class DownloadStoreTests: XCTestCase {
         harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
         try await harness.download(.title(20))
         let other = ServerEndpoint(baseURL: URL(string: "http://other.local:8477")!)
-        store.connect(client: other.client(token: "t", transport: harness.transport), endpoint: other, token: "t")
+        await store.connect(client: other.client(token: "t", transport: harness.transport), endpoint: other, token: "t")
         XCTAssertTrue(store.requests.isEmpty)
     }
 }

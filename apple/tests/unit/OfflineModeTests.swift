@@ -13,7 +13,7 @@ final class OfflineModeTests: XCTestCase {
     var store: DownloadStore { harness.store }
 
     override func setUp() async throws {
-        harness = DownloadHarness()
+        harness = await DownloadHarness()
         harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
         try await harness.download(.title(20))
     }
@@ -26,7 +26,7 @@ final class OfflineModeTests: XCTestCase {
 
     /// Signed in at the server's public address, with a title downloaded.
     private func atPublicAddress() async throws {
-        harness = DownloadHarness(endpoint: ServerEndpoint(baseURL: URL(string: "https://media.example.com")!))
+        harness = await DownloadHarness(endpoint: ServerEndpoint(baseURL: URL(string: "https://media.example.com")!))
         harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
         try await harness.download(.title(20))
     }

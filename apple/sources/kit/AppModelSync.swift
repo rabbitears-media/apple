@@ -205,7 +205,7 @@ extension AppModel {
                     try? await queue.recordPlay(item: item, edition: edition, as: profile, at: at)
                 })
         }
-        downloads?.connect(client: client, endpoint: endpoint, token: token, replica: sync?.replica, plays: plays)
+        await downloads?.connect(client: client, endpoint: endpoint, token: token, replica: sync?.replica, plays: plays)
         return client
     }
 

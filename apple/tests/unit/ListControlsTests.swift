@@ -188,7 +188,7 @@ final class ListControlsTests: XCTestCase {
     }
 
     func testDownloadedIsOneFilterEveryListOfferingItShares() async throws {
-        let harness = DownloadHarness()
+        let harness = await DownloadHarness()
         let model = try await signedIn(downloads: harness.store)
         XCTAssertEqual(model.filtersOffered(.movies), [.unwatched, .favorites, .downloaded])
         model.setFilters(.init(on: [.unwatched, .downloaded]), for: .movies)

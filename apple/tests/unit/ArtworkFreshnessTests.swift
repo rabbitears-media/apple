@@ -14,7 +14,7 @@ import XCTest
 @MainActor
 final class ArtworkFreshnessTests: XCTestCase {
     func testArtSeenOnlineIsShownOfflineByAStoreMadeSince() async throws {
-        let harness = DownloadHarness()
+        let harness = await DownloadHarness()
         let kept = URLCache(
             memoryCapacity: 1 << 20, diskCapacity: 16 << 20, directory: harness.directory.appending(path: "Cache"))
         try await harness.replica.seed { db in

@@ -176,7 +176,7 @@ final class TroubleshootingTests: XCTestCase {
 @MainActor
 final class DownloadClearTests: XCTestCase {
     func testClearingDownloadsKeepsTheirPreferencesAndResettingDoesNot() async throws {
-        let harness = DownloadHarness()
+        let harness = await DownloadHarness()
         harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
         try await harness.download(.title(20))
         var settings = harness.store.settings(1)

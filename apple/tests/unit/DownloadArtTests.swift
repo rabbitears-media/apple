@@ -14,7 +14,7 @@ final class DownloadArtTests: XCTestCase {
     var store: DownloadStore { harness.store }
 
     override func setUp() async throws {
-        harness = DownloadHarness()
+        harness = await DownloadHarness()
         try await harness.replica.seed { db in
             try db.account(2, "Robin")
             try db.item(10, "show", "Severance")

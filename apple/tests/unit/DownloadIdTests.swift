@@ -44,6 +44,7 @@ extension DownloadStoreTests {
 
         let reopened = DownloadStore(
             directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await reopened.load()
         XCTAssertEqual(reopened.settings(2).keep, [7: true])
         XCTAssertEqual(reopened.titles[20]?.state, .onDevice)
         XCTAssertEqual(reopened.titles[20]?.libraryId, 7)
@@ -51,7 +52,7 @@ extension DownloadStoreTests {
         XCTAssertEqual(reopened.requests.first?.titles, [20])
     }
 
-    func testALedgerWithTheOldAllowanceAndQualityStillLoads() throws {
+    func testALedgerWithTheOldAllowanceAndQualityStillLoads() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "old ledger \(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -62,6 +63,7 @@ extension DownloadStoreTests {
             """#
         try Data(old.utf8).write(to: directory.appending(path: "ledger.json"))
         let store = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await store.load()
         XCTAssertFalse(store.wifiOnly)
         XCTAssertEqual(store.settings(1).quality(library: 2, kind: .movie), ._1080p)
     }
@@ -81,6 +83,7 @@ extension DownloadStoreTests {
             """#
         try Data(old.utf8).write(to: directory.appending(path: "ledger.json"))
         let upgraded = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await upgraded.load()
         for profile: UID in [1, 2] {
             let settings = upgraded.settings(profile)
             XCTAssertTrue(settings.keeps(library: 3, kind: .movie), "profile \(profile)")
@@ -93,10 +96,11 @@ extension DownloadStoreTests {
         try await harness.download(.show(10))
         let reopened = DownloadStore(
             directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await reopened.load()
         XCTAssertTrue(reopened.settings(1).keeps(library: 2, kind: .episode), "a new install’s stays new")
     }
 
-    func testANumericLedgerLoadsEmptyAndWhatItKeptIsSwept() throws {
+    func testANumericLedgerLoadsEmptyAndWhatItKeptIsSwept() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "v1 ledger \(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let media = directory.appending(path: "media")
@@ -119,6 +123,7 @@ extension DownloadStoreTests {
         try Data(v1.utf8).write(to: directory.appending(path: "ledger.json"))
 
         let store = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await store.load()
         XCTAssertTrue(store.requests.isEmpty)
         XCTAssertTrue(store.titles.isEmpty)
         XCTAssertEqual(store.settings(1).keep, [:])
@@ -168,5 +173,45 @@ extension DownloadStoreTests {
         for other in ["/api/v2/artwork/w342/a.jpg", "/api/v2/items/\(id)/artwork/poster", "/artwork/w500/a.jpg"] {
             XCTAssertNil(ArtworkStore.artworkPath(other), other)
         }
+    }
+
+    /// Read and written off the main actor: nothing is written over or swept
+    /// from what the last launch wrote before it is in, and an unchanged
+    /// ledger is not written again.
+    func testTheLedgerIsInBeforeAnythingIsWrittenOrSweptAndOnlyAChangeIsWritten() async throws {
+        harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
+        try await harness.download(.title(20))
+        let reopened = DownloadStore(
+            directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
+        reopened.save()
+        reopened.collect()
+        await reopened.load()
+        await reopened.writing?.value
+        XCTAssertEqual(reopened.titles[20]?.state, .onDevice)
+        XCTAssertTrue(harness.exists(20))
+        let onDisk = try DownloadStore.decoder.decode(DownloadLedger.self, from: Data(contentsOf: store.ledgerFile))
+        XCTAssertEqual(onDisk.titles[20]?.state, .onDevice)
+
+        let wiped = DownloadStore(directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
+        wiped.wipe()
+        await wiped.load()
+        XCTAssertTrue(wiped.titles.isEmpty, "a sign-out while the ledger is read keeps nothing of it")
+
+        // A store of its own, which nothing else writes for.
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let quiet = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
+        await quiet.load()
+        let path = quiet.ledgerFile.path(percentEncoded: false)
+        let modified = { try FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date }
+        quiet.wifiOnly = false
+        await quiet.writing?.value
+        let written = try XCTUnwrap(try modified())
+        quiet.save()
+        await quiet.writing?.value
+        XCTAssertEqual(try modified(), written, "an unchanged ledger is not written again")
+        quiet.wifiOnly = true
+        await quiet.writing?.value
+        XCTAssertNotEqual(try modified(), written)
     }
 }

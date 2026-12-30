@@ -147,7 +147,7 @@ extension DownloadStoreTests {
         let box = harness.box
         let reopened = DownloadStore(
             directory: harness.directory, downloader: downloader, facts: { box.facts }, pollInterval: .milliseconds(1))
-        reopened.connect(client: harness.client, endpoint: harness.endpoint, token: "tok-1")
+        await reopened.connect(client: harness.client, endpoint: harness.endpoint, token: "tok-1")
         await reopened.pump()
         XCTAssertEqual(batches.count, 1)
         let files = downloader.requests.compactMap { $0.url?.path() }.filter { $0.hasSuffix("/file") }
@@ -178,9 +178,10 @@ extension DownloadStoreTests {
         let reopened = DownloadStore(
             directory: harness.directory, downloader: FakeDownloader(), facts: { box.facts },
             pollInterval: .milliseconds(1))
+        await reopened.load()
         XCTAssertEqual(reopened.titles[20]?.state, .onDevice)
         XCTAssertEqual(reopened.titles[21]?.state, .pending)
-        reopened.connect(client: harness.client, endpoint: harness.endpoint, token: "tok-1")
+        await reopened.connect(client: harness.client, endpoint: harness.endpoint, token: "tok-1")
         await reopened.pump()
         XCTAssertEqual(reopened.titles[21]?.state, .onDevice)
         XCTAssertEqual(batches.count, 3)

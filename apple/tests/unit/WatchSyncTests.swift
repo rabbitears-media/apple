@@ -14,7 +14,7 @@ final class WatchSyncTests: XCTestCase {
     var calls: [PlayLog.Call] { harness.plays.calls }
 
     override func setUp() async throws {
-        harness = DownloadHarness()
+        harness = await DownloadHarness()
         try await harness.replica.seed { db in
             try db.item(20, "movie", "Dune", runtime: 100)
             try db.item(21, "movie", "Arrival", runtime: 100)

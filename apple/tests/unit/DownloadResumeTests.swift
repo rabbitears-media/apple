@@ -100,6 +100,8 @@ extension DownloadStoreTests {
         try await harness.download(.title(30), profile: 4)
         try await harness.download(.title(31), profile: 4)
         try await activate(1)
+        // A pump that set out while Quinn was active finishes first.
+        await harness.settle()
         let before = harness.transport.paths(.post).filter { $0 == "/profiles/\(UID.n(4))/downloads/batch" }.count
         try await harness.download(.title(30), profile: 1)
         try await harness.download(.title(32), profile: 2)

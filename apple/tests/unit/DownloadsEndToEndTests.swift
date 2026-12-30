@@ -87,7 +87,7 @@ final class DownloadsEndToEndTests: XCTestCase {
         let endpoint = ServerEndpoint(baseURL: server)
         let client = endpoint.client(token: token, offline: store)
         let plays = PlayLog()
-        store.connect(client: client, endpoint: endpoint, token: token, plays: plays.plays)
+        await store.connect(client: client, endpoint: endpoint, token: token, plays: plays.plays)
         let me = try await client.getMe().ok.body.json
         _ = try await client.unlockProfile(path: .init(profileId: me.account.id), body: .json(.init())).noContent
 

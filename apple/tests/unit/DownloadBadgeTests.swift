@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class DownloadBadgeTests: XCTestCase {
     func testATitleIsBadgedOnTheDeviceAndAContainerWhenItsOwnRequestIsWhole() async throws {
-        let harness = DownloadHarness()
+        let harness = await DownloadHarness()
         let store = harness.store
         harness.resolves["playlist/\(UID.n(3))"] = [
             Fixtures.downloadTitle(5, "song"), Fixtures.downloadTitle(6, "song"),

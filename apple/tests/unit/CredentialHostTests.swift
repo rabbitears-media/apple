@@ -37,7 +37,7 @@ final class CredentialHostTests: XCTestCase {
 
     func testADownloadsSubtitleOffTheServerIsNeverFetched() async throws {
         for prefix in Foreign.prefixes("rabbit.example.com") {
-            let harness = DownloadHarness(endpoint: Self.server)
+            let harness = await DownloadHarness(endpoint: Self.server)
             harness.transport.respond = Foreign.subtitles(at: prefix, from: harness.server)
             harness.resolves["item/\(UID.n(5))"] = [Fixtures.downloadTitle(5, "movie")]
             try await harness.download(.title(5))
