@@ -288,14 +288,23 @@ struct HomeCause: Equatable {
     var also: AnyHashable
     var inView: Bool
     var days: Int
+
+    /// Only the libraries or the profiles moved since `old`, as each commit of a sync's burst moves them.
+    func paced(after old: HomeCause) -> Bool {
+        var moved = old
+        (moved.library, moved.household) = (library, household)
+        return moved == self
+    }
 }
 
 /// Asks for Home again when it appears, the profile changes, the replica's
 /// stations, libraries or profiles change, `also` changes, the app returns
-/// to the foreground and the local day turns over. A watch change asks for
-/// the watch rows alone once Home has shown, else for all of it: at once for
-/// one naming what Home shows, paced as `WatchPace` paces a list for any other.
-/// While a player covers Home, any of these asks once, as it is uncovered.
+/// to the foreground and the local day turns over; a change of the libraries
+/// or profiles alone asks a second after the last of its burst. A watch
+/// change asks for the watch rows alone once Home has shown, else for all of
+/// it: at once for one naming what Home shows, paced as `WatchPace` paces a
+/// list for any other. While a player covers Home, any of these asks once,
+/// as it is uncovered.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
@@ -305,6 +314,8 @@ private struct HomeReload: ViewModifier {
     @Environment(AppModel.self) private var app
     @State private var days = 0
     @State private var asked = 0
+    /// The last cause to change was a commit of the libraries or the profiles.
+    @State private var paced = false
     /// A cause changed while covered.
     @State private var owed = false
 
@@ -315,12 +326,19 @@ private struct HomeReload: ViewModifier {
             also: also, inView: scenePhase != .background, days: days)
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
-            .onChange(of: cause) { if covered { owed = true } else { asked += 1 } }
+            .onChange(of: cause) { old, new in
+                paced = new.paced(after: old)
+                if covered { owed = true } else { asked += 1 }
+            }
             .onChange(of: covered) {
-                if !covered, owed { (owed, asked) = (false, asked + 1) }
+                if !covered, owed { (owed, paced, asked) = (false, false, asked + 1) }
             }
             .task(id: asked) {
                 guard cause.inView, let server = app.endpoint else { return }
+                // The burst's next commit starts this again.
+                if paced { try? await Task.sleep(for: .seconds(1)) }
+                guard !Task.isCancelled else { return }
+                paced = false
                 await home.load(catalog, server: server)
             }
             .rereadingOnWatch(naming: home.shown) {

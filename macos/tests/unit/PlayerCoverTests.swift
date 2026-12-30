@@ -169,7 +169,8 @@ final class PlayerCoverTests: XCTestCase {
                 // An offscreen window is otherwise never active, and Home loads only in one that is.
                 .environment(\.scenePhase, .active), width: 1200, height: 760)
         try await until { self.loads() >= 1 }
-        try await settle()
+        // Past the load signing in's commits ask a second after the last.
+        try await Task.sleep(for: .seconds(2))
         let start = loads()
 
         browser.playing = PlayRequest(item: Fixtures.decode(Fixtures.item(20, "movie", "Dune"), as: Item.self))
@@ -210,11 +211,12 @@ final class PlayerCoverTests: XCTestCase {
             client: try XCTUnwrap(model.client), replica: sync.replica, queue: sync.queue, profileId: 1)
     }
 
-    /// Home, or a screen of the title 20, shown and settled after what signing in set off.
+    /// Home, or a screen of the title 20, shown and settled after what signing in set off, whose
+    /// commits Home loads for a second after the last.
     private func stage(home: HomeModel?) async throws -> Stage {
         let stage = Stage()
         host(Behind(stage: stage, home: home, catalog: try catalog()).environment(model), width: 200, height: 200)
-        try await Task.sleep(for: .seconds(1))
+        try await Task.sleep(for: .seconds(2))
         return stage
     }
 
@@ -230,4 +232,24 @@ final class PlayerCoverTests: XCTestCase {
     }
 
     private func settle() async throws { try await Task.sleep(for: .milliseconds(400)) }
+}
+
+/// Home in view, as each kind of change asks for it.
+extension PlayerCoverTests {
+    func testABurstOfLibraryAndProfileCommitsLoadsHomeOnceASecondAfterTheLast() async throws {
+        let stage = try await stage(home: HomeModel())
+        let start = loads()
+        for group in [Replica.Group.library, .household, .library, .library] {
+            changed(group)
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTAssertEqual(loads(), start, "each commit of a sync's burst waits for the next")
+        try await until { self.loads() == start + 1 }
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertEqual(loads(), start + 1, "one load for the burst")
+
+        stage.also += 1
+        try await settle()
+        XCTAssertEqual(loads(), start + 2, "any other cause at once")
+    }
 }
