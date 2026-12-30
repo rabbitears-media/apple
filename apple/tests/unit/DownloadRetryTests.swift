@@ -33,3 +33,52 @@ extension DownloadStoreTests {
         }
     }
 }
+
+/// A sync asks the server again only for what can have changed or a retry can fix.
+extension DownloadStoreTests {
+    /// Standing requests resolve with the replica's library and the profile's settings, so a sync that finds
+    /// neither changed since the last one asks the server nothing again.
+    func testASyncResolvesAgainOnlyOnceTheReplicaOrTheProfilesSettingsMove() async throws {
+        harness.resolves["item/\(UID.n(10))"] = [Fixtures.downloadTitle(101, "episode")]
+        try await harness.download(.show(10))
+        let resolves = { self.harness.transport.paths(.post).filter { $0.hasSuffix("/downloads/resolve") }.count }
+        await store.sync(profile: 1)
+        let once = resolves()
+        await store.sync(profile: 1)
+        XCTAssertEqual(resolves(), once)
+
+        harness.resolves["item/\(UID.n(10))"] = [
+            Fixtures.downloadTitle(101, "episode"), Fixtures.downloadTitle(102, "episode"),
+        ]
+        try await harness.replica.seed { try $0.execute(sql: "UPDATE sync_state SET version = version + 1") }
+        await store.sync(profile: 1)
+        XCTAssertEqual(resolves(), once + 1)
+        XCTAssertEqual(store.request(.show(10), profile: 1)?.titles, [101, 102])
+
+        harness.resolves["item/\(UID.n(10))"] = [
+            Fixtures.downloadTitle(101, "episode"), Fixtures.downloadTitle(102, "episode"),
+            Fixtures.downloadTitle(103, "episode", watched: true),
+        ]
+        var settings = store.settings(1)
+        settings.keep[1] = false
+        store.setSettings(settings, for: 1)
+        await store.sync(profile: 1)
+        XCTAssertEqual(store.request(.show(10), profile: 1)?.titles, [101, 102])
+        settings.keep[1] = true
+        store.setSettings(settings, for: 1)
+        await store.sync(profile: 1)
+        XCTAssertEqual(
+            store.request(.show(10), profile: 1)?.titles, [101, 102, 103], "a library keeping watched titles again")
+    }
+
+    func testASyncClaimsAgainWhatFailedButNotWhatTheServerRefusesForGood() async throws {
+        harness.refusing = [2: Fixtures.error("conflict", "no file"), 3: Fixtures.error("bad_request", "Not a title")]
+        harness.resolves["item/\(UID.n(50))"] = (1...3).map { Fixtures.downloadTitle(UID.n($0), "song") }
+        try await harness.download(.album(50))
+        harness.refusing = [:]
+        await store.sync(profile: 1)
+        await harness.settle()
+        XCTAssertEqual(store.titles[2]?.state, .failed("Nothing this device can keep"))
+        XCTAssertEqual(store.titles[3]?.state, .onDevice)
+    }
+}

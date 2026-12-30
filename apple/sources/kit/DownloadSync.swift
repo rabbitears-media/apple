@@ -98,8 +98,13 @@ extension DownloadStore {
         for profile in known.subtracting(me.profiles.map(\.id)) { wipe(profile: profile) }
     }
 
+    /// Resolves standing requests and reads art again only when the replica
+    /// or the profile's settings moved since the last whole refresh.
     private func refresh(profile: UID, _ link: Link) async {
         let held = Array(Set(requests(for: profile).flatMap(\.titles))).sorted()
+        // Read before resolving, so what lands meanwhile is new to the next sync.
+        let basis = await refreshBasis(profile)
+        let current = basis != nil && refreshed[profile] == basis
         do {
             if !held.isEmpty {
                 for chunk in stride(from: 0, to: held.count, by: 5000) {
@@ -110,7 +115,7 @@ extension DownloadStore {
                     drop(Set(answer.remove), profile: profile)
                 }
             }
-            for request in requests(for: profile) where request.target.standing {
+            for request in requests(for: profile) where request.target.standing && !current {
                 guard let titles = try await resolve(request.target, profile: profile, link) else {
                     remove(request.target, profile: profile)
                     continue
@@ -121,16 +126,23 @@ extension DownloadStore {
         } catch {
             return lost(error, profile: profile)
         }
-        // Art moves to a new address, so what is on the device is kept at the one named now.
-        for id in held {
-            if let title = ledger.titles[id], case .onDevice = title.state {
-                await describe(title, profile: profile, link)
-            }
+        if !current {
+            // Art moves to a new address, so what is on the device is kept at the one named now.
+            let onDevice = held.compactMap { ledger.titles[$0] }.filter { $0.state == .onDevice }
+            await describe(onDevice, profile: profile, link)
         }
-        for (id, title) in ledger.titles {
+        for (id, title) in ledger.titles where title.state != .unkeepable {
             if case .failed = title.state { ledger.titles[id]?.state = .pending }
         }
         collect()
+        refreshed[profile] = basis
+    }
+
+    /// The replica's sync version and the profile's settings now; nil when the replica cannot say.
+    private func refreshBasis(_ profile: UID) async -> RefreshBasis? {
+        let version =
+            (try? await replica?.read { try Int64.fetchOne($0, sql: "SELECT version FROM sync_state") }) ?? nil
+        return version.map { RefreshBasis(version: $0, settings: settings(profile)) }
     }
 
     /// The server's unauthorized is a device it no longer knows, its not_found such a profile.
@@ -169,19 +181,22 @@ extension DownloadStore {
 
     // MARK: Artwork
 
-    /// Keeps the artwork a title shows with, its parents' included, at the
-    /// addresses the replica names for `profile`; whatever the server does
-    /// not answer is left out.
-    func describe(_ title: StoredTitle, profile: UID, _ link: Link) async {
-        let (id, kind) = (title.itemId, title.kind)
-        // The art keys name the title and each item that holds it, art or not.
+    /// Keeps the artwork each title shows with, its parents' included, at
+    /// the addresses the replica names for `profile`, read in one go;
+    /// whatever the server does not answer is left out.
+    func describe(_ titles: [StoredTitle], profile: UID, _ link: Link) async {
+        // The art keys name each title and each item that holds it, art or not.
         let read = try? await replica?.read { db in
-            let keys = try Self.art(of: id, kind, profile, db)
-            return (try Self.addresses(keys, profile, db), Set(keys.map(\.id)).subtracting([id]))
+            try titles.map { title in
+                let keys = try Self.art(of: title.itemId, title.kind, profile, db)
+                return (try Self.addresses(keys, profile, db), Set(keys.map(\.id)).subtracting([title.itemId]))
+            }
         }
-        let files = await keepArt(read?.0 ?? [], link.client)
-        ledger.titles[title.itemId]?.art = files
-        if let above = read?.1 { ledger.titles[title.itemId]?.above = Array(above) }
+        for (index, title) in titles.enumerated() {
+            let files = await keepArt(read?[index].0 ?? [], link.client)
+            ledger.titles[title.itemId]?.art = files
+            if let above = read?[index].1 { ledger.titles[title.itemId]?.above = Array(above) }
+        }
     }
 
     /// Each key's address for the profile once, in the keys' order; art with none is left out.

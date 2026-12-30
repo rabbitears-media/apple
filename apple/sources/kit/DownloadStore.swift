@@ -48,12 +48,21 @@ public final class DownloadStore {
     /// The last time a call found no server, which offline answers trust for a while.
     var unreachableSince: Date?
     var sessions: [UID: LocalSession] = [:]
+    /// By profile: what its last whole refresh resolved and described from.
+    var refreshed: [UID: RefreshBasis] = [:]
 
     /// How the store reaches the server while signed in.
     struct Link {
         let client: Client
         let endpoint: ServerEndpoint
         let token: String
+    }
+
+    /// What a profile's standing requests resolve and its titles' art is
+    /// read from: the replica, at its sync version, and the profile's settings.
+    struct RefreshBasis: Equatable {
+        let version: Int64
+        let settings: DownloadSettings
     }
 
     public init(

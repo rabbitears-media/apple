@@ -148,9 +148,9 @@ extension DownloadStore {
                         claimed(download, profile: batch.profile)
                     } else {
                         let error = result.error
-                        ledger.titles[result.itemId]?.state = .failed(
+                        ledger.titles[result.itemId]?.state =
                             error?.code == .conflict
-                                ? "Nothing this device can keep" : error?.message ?? "The server answered nothing")
+                            ? .unkeepable : .failed(error?.message ?? "The server answered nothing")
                     }
                 }
                 save()
@@ -217,7 +217,7 @@ extension DownloadStore {
             if landed, size.map(Int64.init) != ready.sizeBytes { try await fetch(nil) }
             ledger.titles[id]?.sizeBytes = ready.sizeBytes
             let subtitles = await keepSubtitles(of: ready, link)
-            await describe(title, profile: claim.profileId, link)
+            await describe([title], profile: claim.profileId, link)
             guard ledger.titles[id] != nil else {
                 try? FileManager.default.removeItem(at: destination)
                 return true
@@ -332,7 +332,7 @@ extension DownloadStore {
             ledger.titles[id]?.state = .pending
             return true
         case 409 where message != nil:
-            ledger.titles[id]?.state = .failed("Nothing this device can keep")
+            ledger.titles[id]?.state = .unkeepable
             return true
         default:
             ledger.titles[id]?.state = .failed(message ?? "The server answered \(status)")

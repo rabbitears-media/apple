@@ -85,6 +85,9 @@ public enum DownloadState: Codable, Equatable, Sendable {
     case onDevice
     case failed(String)
 
+    /// The server's 409: it will never let this device keep the title, so only Retry asks again.
+    static let unkeepable = Self.failed("Nothing this device can keep")
+
     /// What the Downloads list says of it.
     public var label: String {
         switch self {
