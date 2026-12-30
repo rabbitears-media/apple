@@ -30,6 +30,16 @@ extension PlayerModelTests {
         XCTAssertEqual(throughputReports, 1)
     }
 
+    func testAReportedPauseStopsTheReporterUntilThePlayerPlaysAgain() async throws {
+        await model.start()
+        XCTAssertNotNil(model.reporter)
+        output.pause()
+        await model.tick()
+        XCTAssertNil(model.reporter, "a paused player wakes every report interval")
+        output.play()
+        try await until { self.model.reporter != nil }
+    }
+
     func testAPauseTheToggleReportedIsNotReportedAgainByATick() async {
         await model.start()
         output.pause()

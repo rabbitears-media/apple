@@ -26,6 +26,18 @@ extension MusicPlayerTests {
         XCTAssertEqual(positionReports(), [false, true, true, false], "resume reports before it plays")
     }
 
+    func testAPauseOrAnInterruptionStopsTheReporterAndResumeStartsIt() async {
+        await player.play(Fixtures.songs(1), source: "")
+        XCTAssertNotNil(player.reporter)
+        await player.pause()
+        XCTAssertNil(player.reporter, "a paused song wakes every report interval")
+        await player.resume()
+        XCTAssertNotNil(player.reporter)
+        output.pause()
+        await player.interrupted(.began)
+        XCTAssertNil(player.reporter)
+    }
+
     func testAnInterruptionReportsThePauseOnceAndTheTicksStayQuiet() async {
         await player.play(Fixtures.songs(1), source: "")
         output.pause()

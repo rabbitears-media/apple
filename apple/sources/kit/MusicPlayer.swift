@@ -26,7 +26,7 @@ public final class MusicPlayer: PlaysHere {
     let capabilities: any CapabilitySource
     private let activateSession: @MainActor () -> Void
     private var center: (any NowPlayingCenter)?
-    private var reporter: Task<Void, Never>?
+    var reporter: Task<Void, Never>?
     /// Whether the song playing was chosen rather than reached by the queue.
     private var picked = false
     private var failures = 0
@@ -86,6 +86,7 @@ public final class MusicPlayer: PlaysHere {
         guard playing else { return await openings.settled() }
         output.pause()
         playing = false
+        reportWhilePlaying()
         publish()
         await openings.settled()
         try? await reportPosition()
@@ -108,6 +109,7 @@ public final class MusicPlayer: PlaysHere {
         activateSession()
         output.play()
         playing = true
+        reportWhilePlaying()
         publish()
     }
 
@@ -185,6 +187,7 @@ public final class MusicPlayer: PlaysHere {
         case .began:
             interruptedWhilePlaying = playing
             playing = false
+            reportWhilePlaying()
             publish()
             if interruptedWhilePlaying { try? await reportPosition() }
         case .ended(let shouldResume):
@@ -290,9 +293,15 @@ public final class MusicPlayer: PlaysHere {
         if paused { output.pause() } else { output.play() }
         playing = !paused
         publish()
+        reportWhilePlaying()
+    }
+
+    /// Ticks every report interval while playing; a pause stops it.
+    private func reportWhilePlaying() {
         reporter?.cancel()
+        reporter = nil
         // The receiver reports the position itself.
-        guard cast == nil else { return }
+        guard playing, cast == nil else { return }
         reporter = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: PlayerModel.reportInterval)

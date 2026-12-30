@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import RabbitEarsAPI
 
 extension PlayerModel {
@@ -13,16 +14,45 @@ extension PlayerModel {
         if let together { await together.play() } else { output.play() }
     }
 
-    /// Whether a tick belongs to a pause, which is reported once, when its toggle has not. The first tick after
-    /// a pause ended by something other than `resume`, such as the picture in picture window, ends it.
+    /// Whether a tick belongs to a pause, which is reported once, when its toggle has not; the ticks then stop
+    /// until the output plays. The first tick after a pause ended by something other than `resume`, such as the
+    /// picture in picture window, ends it.
     func tickedWhilePaused(_ session: UID) async -> Bool {
         if output.isPaused {
             if pausedSince == nil { await reportPosition() }
+            reportOnPlay()
             return true
         }
         guard pausedSince != nil else { return false }
         await endPause(session)
         return true
+    }
+
+    /// Ticks every report interval; `tickedWhilePaused` stops it for a pause.
+    func report() {
+        reporter?.cancel()
+        reporter = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: PlayerModel.reportInterval)
+                guard let self, !Task.isCancelled else { return }
+                await self.tick()
+            }
+        }
+    }
+
+    /// Stops the reporter, since a reported pause sends nothing until it ends, and starts it again once the output
+    /// plays.
+    func reportOnPlay() {
+        reporter?.cancel()
+        reporter = nil
+        withObservationTracking {
+            _ = output.clock.paused
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, reporter == nil, !stopped, stream != nil, cast == nil else { return }
+                if output.clock.paused { reportOnPlay() } else { report() }
+            }
+        }
     }
 
     /// Tells the server a reported pause is over. Where it ended the session meanwhile, as it does after 30

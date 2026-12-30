@@ -50,7 +50,7 @@ public final class PlayerModel: PlaysHere {
     var playedLanguage: String?
     /// Subtitles were picked in the menu; until then each stream's start picks them.
     private var subtitlesPicked = false
-    private var reporter: Task<Void, Never>?
+    var reporter: Task<Void, Never>?
     /// The pause in play has been reported; ticks send nothing until it ends.
     var pausedSince: Date?
     /// Fails the entry in play when it has not started within the window.
@@ -197,14 +197,7 @@ public final class PlayerModel: PlaysHere {
             guard cast == nil else { return }
             await catchUp(since: facts)
             guard !stopped else { return }
-            reporter?.cancel()
-            reporter = Task { [weak self] in
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: PlayerModel.reportInterval)
-                    guard let self, !Task.isCancelled else { return }
-                    await self.tick()
-                }
-            }
+            report()
         }.value
     }
 
