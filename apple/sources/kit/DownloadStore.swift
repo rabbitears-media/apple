@@ -36,6 +36,9 @@ public final class DownloadStore {
     var pumpAgain = false
     /// By title: each transfer in flight; true unless the server stopped it.
     var transfers: [UID: Task<Bool, Never>] = [:]
+    /// By title: the share each transfer in flight has fetched, kept out of
+    /// the ledger so only what shows it re-renders as it moves.
+    var shares: [UID: Double] = [:]
     var watchingPath = false
     var waitingToPump = false
     /// Pumps stopped in a row, which lengthen the wait before the next.
@@ -217,11 +220,17 @@ public final class DownloadStore {
 
     /// The request's state as one line: on the device, or how far along and what holds it up.
     public func state(_ request: DownloadRequest) -> String {
-        let states = request.titles.compactMap { ledger.titles[$0]?.state }
+        let states = request.titles.compactMap { ledger.titles[$0].map(shown) }
         let done = states.filter { $0 == .onDevice }.count
         if done == states.count { return DownloadState.onDevice.label }
         let blocker = states.first { $0 != .onDevice && $0 != .pending } ?? .pending
         return "\(done) of \(states.count) · \(blocker.label)"
+    }
+
+    /// The title's state, with a transfer's share as fetched now.
+    private func shown(_ title: StoredTitle) -> DownloadState {
+        guard case .downloading = title.state, let share = shares[title.itemId] else { return title.state }
+        return .downloading(share)
     }
 
     // MARK: Preferences

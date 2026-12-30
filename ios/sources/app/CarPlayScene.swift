@@ -47,6 +47,21 @@ final class CarPlayController: NSObject {
     private var connected = true
     /// Rises with every observe(), so only the newest observation re-arms.
     private var observation = 0
+    /// What `update` shows, as `observe` last read it.
+    private var seen: Seen?
+    /// The queue Up next last showed.
+    private var upNextQueue: AudioQueue?
+
+    private struct Seen: Equatable {
+        let phase: AppModel.Phase
+        let profile: Account?
+        let downloadedMusic: Bool
+        let current: MusicSong?
+        let tuned: Bool
+        let starred: Bool
+        let queue: AudioQueue?
+        let alert: String?
+    }
 
     init(interface: CPInterfaceController, context: AppContext) {
         self.interface = interface
@@ -76,25 +91,28 @@ final class CarPlayController: NSObject {
         CPNowPlayingTemplate.shared.remove(self)
     }
 
-    /// Re-runs `update` whenever the sign-in, the profile or the player changes.
+    /// Re-runs `update` whenever what it shows of the sign-in, the profile or the player changes.
     private func observe() {
         observation += 1
         let mine = observation
-        withObservationTracking {
-            _ = context.model.phase
-            _ = context.model.serverActiveProfile
-            _ = downloadedMusic
-            _ = player?.current
-            _ = context.model.favorites.ids
-            _ = player?.queue
-            _ = player?.alert
+        seen = withObservationTracking {
+            shows
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.connected, mine == self.observation else { return }
-                self.update()
+                if self.shows != self.seen { self.update() }
                 self.observe()
             }
         }
+    }
+
+    private var shows: Seen {
+        let current = player?.current
+        return Seen(
+            phase: context.model.phase, profile: context.model.serverActiveProfile, downloadedMusic: downloadedMusic,
+            current: current, tuned: player?.station != nil,
+            starred: current.map { context.model.favorites.contains($0.id) } ?? false, queue: player?.queue,
+            alert: player?.alert)
     }
 
     private func update() {
@@ -108,7 +126,8 @@ final class CarPlayController: NSObject {
         }
         templates.markPlaying(player?.current)
         showNowPlayingButtons()
-        if let upNext, let player {
+        if let upNext, let player, player.queue != upNextQueue {
+            upNextQueue = player.queue
             templates.fill(upNext, CarPlayLibrary.upNext(player.queue, maxItems: limits.maxItems))
         }
         syncAlert()
@@ -328,6 +347,7 @@ extension CarPlayController: @MainActor CPNowPlayingTemplateObserver {
         let template = CPListTemplate(title: list.title, sections: [])
         templates.fill(template, list)
         upNext = template
+        upNextQueue = player.queue
         interface.pushTemplate(template, animated: true, completion: nil)
     }
 }

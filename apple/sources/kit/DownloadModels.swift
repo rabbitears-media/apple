@@ -80,6 +80,7 @@ public enum DownloadState: Codable, Equatable, Sendable {
     /// Its transfer waits on the server, which sends nothing until the file
     /// is ready; the share is never shown, as nothing updates it meanwhile.
     case preparing(Double)
+    /// The share as the first bytes arrived; the store's `shares` holds it since.
     case downloading(Double)
     case onDevice
     case failed(String)

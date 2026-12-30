@@ -1,5 +1,6 @@
 import Foundation
 import HTTPTypes
+import Observation
 import RabbitEarsAPI
 import XCTest
 
@@ -53,12 +54,53 @@ extension DownloadStoreTests {
         XCTAssertEqual(store.state(try XCTUnwrap(store.request(.title(20), profile: 1))), "0 of 1 · Preparing")
 
         steps.add("bytes")
-        for _ in 0..<500 where store.titles[20]?.state == .preparing(0) { try await Task.sleep(for: .milliseconds(2)) }
-        XCTAssertEqual(store.titles[20]?.state.label, "Downloading 25%")
+        let request = try XCTUnwrap(store.request(.title(20), profile: 1))
+        for _ in 0..<500 where store.state(request) == "0 of 1 · Preparing" {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTAssertEqual(store.state(request), "0 of 1 · Downloading 25%")
         steps.add("done")
         try await downloading.value
         XCTAssertEqual(store.titles[20]?.state, .onDevice)
         XCTAssertEqual(DownloadState.preparing(0.4).label, "Preparing", "a stored share is never shown")
+    }
+
+    /// Only the Downloads list shows a transfer's share, in whole percents;
+    /// badges, menus and grids read nothing that moves with it.
+    func testATransfersProgressMovesOnlyItsRequestsStateOncePerWholePercent() async throws {
+        let steps = Events()
+        harness.downloader.onFetch = { progress in
+            progress(0.25)
+            while !steps.all.contains("done") { try? await Task.sleep(for: .milliseconds(2)) }
+        }
+        harness.resolves["item/\(UID.n(20))"] = [Fixtures.downloadTitle(20, "movie")]
+        let downloading = Task { try await harness.download(.title(20)) }
+        let shown = { self.store.request(.title(20), profile: 1).map(self.store.state) }
+        for _ in 0..<500 where shown() != "0 of 1 · Downloading 25%" { try await Task.sleep(for: .milliseconds(2)) }
+        let request = try XCTUnwrap(store.request(.title(20), profile: 1))
+        XCTAssertEqual(store.state(request), "0 of 1 · Downloading 25%")
+
+        let moved = Events()
+        withObservationTracking {
+            _ = store.badged(20, profile: 1)
+            _ = store.playable(profile: 1)
+            _ = store.request(.title(20), profile: 1)
+        } onChange: {
+            moved.add("tile")
+        }
+        withObservationTracking {
+            _ = store.state(request)
+        } onChange: {
+            moved.add("row")
+        }
+        store.progressed(20, 0.259)
+        XCTAssertEqual(moved.all, [], "the percent shown is the same")
+        store.progressed(20, 0.5)
+        XCTAssertEqual(moved.all, ["row"])
+        XCTAssertEqual(store.state(request), "0 of 1 · Downloading 50%")
+        steps.add("done")
+        try await downloading.value
+        XCTAssertEqual(store.titles[20]?.state, .onDevice)
     }
 
     func testATitleTheBatchRefusesFailsAloneWithTheWordingOfASingleClaim() async throws {

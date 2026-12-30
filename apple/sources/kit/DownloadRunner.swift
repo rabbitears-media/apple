@@ -32,6 +32,7 @@ extension DownloadStore {
             transfers[id] = Task { [weak self] in
                 let going = await self?.download(id, link) ?? true
                 self?.transfers[id] = nil
+                self?.shares[id] = nil
                 return going
             }
         }
@@ -339,11 +340,15 @@ extension DownloadStore {
         }
     }
 
-    private func progressed(_ id: UID, _ share: Double) {
+    /// The ledger hears only that bytes arrived; the share goes to `shares`, and only a new whole percent of it.
+    func progressed(_ id: UID, _ share: Double) {
         switch ledger.titles[id]?.state {
-        case .preparing, .downloading: ledger.titles[id]?.state = .downloading(share)
+        case .preparing: ledger.titles[id]?.state = .downloading(share)
+        case .downloading: break
         default: return
         }
+        guard Int(share * 100) != shares[id].map({ Int($0 * 100) }) else { return }
+        shares[id] = share
     }
 
     /// Low Data Mode never carries a transfer, and a metered path only
