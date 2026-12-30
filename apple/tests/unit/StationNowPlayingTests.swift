@@ -60,6 +60,27 @@ final class StationNowPlayingTests: XCTestCase {
         await showing.value
     }
 
+    func testAStationIsSentAgainOnlyWhenWhatIsOnChanges() async throws {
+        let center = FakeNowPlaying()
+        let start = Date.now
+        var station = station
+        let showing = Task {
+            await center.showStation(
+                { self.skips.station(station, at: self.twenty.addingTimeInterval(Date.now.timeIntervalSince(start))) },
+                stop: {})
+        }
+        try await until { center.shown.count == 1 }
+        try await Task.sleep(for: .milliseconds(1_300))
+        XCTAssertEqual(center.shown.count, 1, "sent again as the program ran on")
+        station.onAir.now = nil
+        try await until { center.shown.count == 2 }
+        XCTAssertNil(center.shown.last ?? nil)
+        try await Task.sleep(for: .milliseconds(1_300))
+        XCTAssertEqual(center.shown.count, 2, "sent again off the air")
+        showing.cancel()
+        await showing.value
+    }
+
     func testPlayPauseOnAStationOnlyWakesItsControls() async throws {
         let center = FakeNowPlaying()
         var (stops, wakes) = (0, 0)

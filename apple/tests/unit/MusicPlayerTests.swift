@@ -229,6 +229,13 @@ final class MusicPlayerTests: XCTestCase {
         XCTAssertNotNil(center.onCommand)
     }
 
+    func testTheTenSecondReportLeavesNowPlayingAlone() async {
+        await player.play(Fixtures.songs(1), source: "")
+        let shown = center.shown.count
+        await player.tick()
+        XCTAssertEqual(center.shown.count, shown, "the system runs the elapsed time on itself")
+    }
+
     func testADetachedPlayerHearsNoCommandsAndShowsNothingUntilAttachedAgain() async throws {
         await player.play(Fixtures.songs(3), source: "")
         await player.pause()

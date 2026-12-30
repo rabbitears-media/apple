@@ -17,7 +17,7 @@ public struct NowPlayingInfo: Equatable, Sendable {
     /// The item whose artwork stands for the song: its album.
     public let artworkItemId: UID
     public let durationMs: Int64?
-    public let elapsedMs: Int64
+    public var elapsedMs: Int64
     public let playing: Bool
     public let shuffled: Bool
     public let repeatMode: RepeatMode
@@ -25,6 +25,19 @@ public struct NowPlayingInfo: Equatable, Sendable {
     public let stopOnly: Bool
     /// A video, whose transport skips and scrubs instead of moving through a queue; nil for music.
     public var video: VideoTransport?
+}
+
+extension NowPlayingInfo {
+    /// Whether the system shows `next` already, `elapsed` after `sent` was shown: it runs the elapsed time on
+    /// at the rate shown, so only a change, or a time a second or more off that, is worth sending.
+    static func shows(_ next: NowPlayingInfo?, sent: NowPlayingInfo?, after elapsed: Duration) -> Bool {
+        guard var ran = sent, let next else { return next == sent }
+        if ran.playing { ran.elapsedMs += Int64(elapsed / .milliseconds(1)) }
+        let off = abs(next.elapsedMs - ran.elapsedMs)
+        guard ran.playing ? off < 1000 : off == 0 else { return false }
+        ran.elapsedMs = next.elapsedMs
+        return ran == next
+    }
 }
 
 /// The system's transport buttons, from the lock screen, a headset or the car.

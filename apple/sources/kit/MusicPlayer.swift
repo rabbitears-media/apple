@@ -175,7 +175,6 @@ public final class MusicPlayer: PlaysHere {
     /// The ten-second report while playing: keeps the profile's Recently played and the server's session current.
     public func tick() async {
         if playing { try? await reportPosition() }
-        publish()
     }
 
     /// The system has already paused the output; this keeps `playing` and

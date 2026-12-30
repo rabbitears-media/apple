@@ -82,6 +82,42 @@ final class VideoNowPlayingTests: XCTestCase {
         XCTAssertEqual(center.shown.count, count, "a closed player leaves the center to the music")
     }
 
+    func testAPausedVideoIsSentOnceAndAgainOnlyWhenItMoves() async throws {
+        let center = FakeNowPlaying()
+        let output = FakeOutput()
+        output.isPaused = true
+        output.positionMs = 5_000
+        let showing = Task {
+            await center.showVideo({ self.video(output) }, output: output, toggle: {}, seek: { _ in }, skip: { _ in })
+        }
+        try await until { center.shown.count == 1 }
+        try await Task.sleep(for: .milliseconds(1_300))
+        XCTAssertEqual(center.shown.count, 1, "sent again with nothing changed")
+        output.positionMs = 9_000
+        try await until { center.shown.last??.elapsedMs == 9_000 }
+        showing.cancel()
+        await showing.value
+    }
+
+    /// The system runs the elapsed time on at the rate sent, so only a change, or a time off that, is sent again.
+    func testWhatTheSystemShowsAlreadyIsNotSentAgain() {
+        let sent = info(elapsedMs: 60_000, playing: true)
+        func shows(_ next: NowPlayingInfo?, sent: NowPlayingInfo?, after seconds: Double = 2) -> Bool {
+            NowPlayingInfo.shows(next, sent: sent, after: .seconds(seconds))
+        }
+        XCTAssertTrue(shows(info(elapsedMs: 62_400, playing: true), sent: sent))
+        XCTAssertFalse(shows(info(elapsedMs: 63_500, playing: true), sent: sent), "a seek ahead")
+        XCTAssertFalse(shows(info(elapsedMs: 60_500, playing: true), sent: sent), "a seek back")
+        XCTAssertFalse(shows(info(elapsedMs: 62_000, playing: false), sent: sent), "a pause")
+        XCTAssertFalse(shows(info(elapsedMs: 62_000, playing: true, title: "Cosmos Laundromat"), sent: sent))
+        let paused = info(elapsedMs: 60_000, playing: false)
+        XCTAssertTrue(shows(paused, sent: paused, after: 30))
+        XCTAssertFalse(shows(info(elapsedMs: 60_500, playing: false), sent: paused), "a seek while paused")
+        XCTAssertTrue(shows(nil, sent: nil))
+        XCTAssertFalse(shows(nil, sent: sent))
+        XCTAssertFalse(shows(sent, sent: nil))
+    }
+
     func testTheMusicLettingGoLeavesTheCenterToAVideoThatTookItFirst() async throws {
         let center = FakeNowPlaying()
         let music = NSObject()
@@ -143,6 +179,12 @@ final class VideoNowPlayingTests: XCTestCase {
             XCTAssertTrue(player.usesExternalPlaybackWhileExternalScreenIsActive)
         }
     #endif
+
+    private func info(elapsedMs: Int64, playing: Bool, title: String = "Sprite Fright") -> NowPlayingInfo {
+        NowPlayingInfo(
+            title: title, artist: "", album: "", artworkItemId: 7, durationMs: 629_000, elapsedMs: elapsedMs,
+            playing: playing, shuffled: false, repeatMode: .off, stopOnly: false, video: skips)
+    }
 
     private func video(_ output: FakeOutput) -> NowPlayingInfo {
         skips.nowPlaying(title: "Sprite Fright", subtitle: nil, itemId: 7, durationMs: 629_000, output: output)

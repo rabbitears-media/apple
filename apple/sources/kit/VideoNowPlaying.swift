@@ -39,7 +39,7 @@ extension VideoTransport {
 
 extension NowPlayingCenter {
     /// Takes the system's transport for a video player and publishes it
-    /// each second until the calling task is cancelled. The music player
+    /// as it changes until the calling task is cancelled. The music player
     /// leaves it to the video whether it detaches before or after, and takes
     /// it back once the player closes, so nothing is cleared here.
     /// The commands go to the player's own `toggle`, `seek` and `skip`.
@@ -52,8 +52,18 @@ extension NowPlayingCenter {
             VideoTransport.perform(command, paused: output.isPaused, toggle: toggle, seek: seek, skip: skip)
         }
         commandOwner = nil
+        await keepShowing(info)
+    }
+
+    /// Looks at `info` each second and shows it where the system does not show it already.
+    private func keepShowing(_ info: () -> NowPlayingInfo?) async {
+        var sent: (info: NowPlayingInfo?, at: ContinuousClock.Instant)?
         while !Task.isCancelled {
-            show(info())
+            let next = info()
+            if sent.map({ !NowPlayingInfo.shows(next, sent: $0.info, after: .now - $0.at) }) ?? true {
+                show(next)
+                sent = (next, .now)
+            }
             try? await Task.sleep(for: .seconds(1))
         }
     }
@@ -86,9 +96,6 @@ extension NowPlayingCenter {
             }
         }
         commandOwner = nil
-        while !Task.isCancelled {
-            show(info())
-            try? await Task.sleep(for: .seconds(1))
-        }
+        await keepShowing(info)
     }
 }
