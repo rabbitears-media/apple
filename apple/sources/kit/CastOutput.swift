@@ -201,7 +201,8 @@ public final class CastOutput: VideoOutput, AudioOutput {
         clock.pulse()
         guard isPlaying else {
             beats?.cancel()
-            return beats = nil
+            beats = nil
+            return
         }
         guard beats == nil else { return }
         beats = Task { [weak self] in
