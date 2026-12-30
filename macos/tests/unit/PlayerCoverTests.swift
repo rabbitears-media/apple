@@ -89,7 +89,7 @@ final class PlayerCoverTests: XCTestCase {
         XCTAssertEqual(loads(), start + 1, "one load for all it missed")
     }
 
-    func testHomeUncoveredWithNothingMissedLoadsNothingButAReturnToTheForegroundMissedIsALoad() async throws {
+    func testHomeUncoveredWithNothingMissedLoadsNothingButAReturnFromTheBackgroundMissedIsALoad() async throws {
         let stage = try await stage(home: HomeModel())
         let start = loads()
         stage.covered = true
@@ -98,9 +98,15 @@ final class PlayerCoverTests: XCTestCase {
         try await settle()
         XCTAssertEqual(loads(), start, "nothing missed")
 
+        stage.phase = .inactive
+        try await settle()
+        stage.phase = .active
+        try await settle()
+        XCTAssertEqual(loads(), start, "an alert or Control Center over the app is no return to it")
+
         stage.covered = true
         try await settle()
-        stage.phase = .inactive
+        stage.phase = .background
         try await settle()
         stage.phase = .active
         try await settle()
@@ -108,7 +114,7 @@ final class PlayerCoverTests: XCTestCase {
         stage.covered = false
         try await until { self.loads() == start + 1 }
         try await settle()
-        XCTAssertEqual(loads(), start + 1, "back in the foreground behind the player, its cause as it was")
+        XCTAssertEqual(loads(), start + 1, "back from the background behind the player, its cause as it was")
     }
 
     /// As on iOS and tvOS, where closing the player is itself a cause of Home's.

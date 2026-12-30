@@ -92,8 +92,8 @@ struct LiveUpdates: ViewModifier {
                 await model.followLive(catalog, inView: scenePhase != .background)
             }
             // Back in view, the downloads catch up: watch changes made offline go up, then what is new comes down.
-            .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .active)") {
-                guard scenePhase == .active, let profile = model.activeProfile?.id else { return }
+            .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+                guard scenePhase != .background, let profile = model.activeProfile?.id else { return }
                 await model.downloads?.sync(profile: profile)
             }
             .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
@@ -159,8 +159,8 @@ struct MainView: View {
         }
         // The libraries a server has decide the tabs: asked on sign-in, a profile's change and return to the app.
         // The profile is read again then too, for a Hide kids' content changed on another device.
-        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .active)") {
-            guard scenePhase == .active else { return }
+        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+            guard scenePhase != .background else { return }
             await model.reload()
             await model.loadLibrarySections()
         }

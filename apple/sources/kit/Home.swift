@@ -286,7 +286,7 @@ struct HomeCause: Equatable {
     var library: Int
     var household: Int
     var also: AnyHashable
-    var active: Bool
+    var inView: Bool
     var days: Int
 }
 
@@ -312,7 +312,7 @@ private struct HomeReload: ViewModifier {
         let live = app.live
         let cause = HomeCause(
             profile: catalog.profileId, stations: live.stations, library: live.library, household: live.household,
-            also: also, active: scenePhase == .active, days: days)
+            also: also, inView: scenePhase != .background, days: days)
         content
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
             .onChange(of: cause) { if covered { owed = true } else { asked += 1 } }
@@ -320,11 +320,11 @@ private struct HomeReload: ViewModifier {
                 if !covered, owed { (owed, asked) = (false, asked + 1) }
             }
             .task(id: asked) {
-                guard cause.active, let server = app.endpoint else { return }
+                guard cause.inView, let server = app.endpoint else { return }
                 await home.load(catalog, server: server)
             }
             .rereadingOnWatch(naming: home.shown) {
-                guard scenePhase == .active, let server = app.endpoint else { return }
+                guard scenePhase != .background, let server = app.endpoint else { return }
                 await home.reloadWatchRows(catalog, server: server)
             }
     }

@@ -181,8 +181,8 @@ struct MainView: View {
             browser.open(item)
         }
         // The profile too is read again on return, for a Hide kids' content changed on another device.
-        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .active)") {
-            guard scenePhase == .active else { return }
+        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+            guard scenePhase != .background else { return }
             await model.reload()
             await model.loadLibrarySections()
         }

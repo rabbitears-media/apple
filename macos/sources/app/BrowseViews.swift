@@ -82,8 +82,8 @@ struct MainView: View {
         .environment(browser)
         .downloadPrompt(prompt, store: model.downloads)
         // In view, the downloads catch up: watch changes made offline go up, then what is new comes down.
-        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .active)") {
-            guard scenePhase == .active, let profile = model.activeProfile?.id else { return }
+        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+            guard scenePhase != .background, let profile = model.activeProfile?.id else { return }
             Task {
                 // The profile too, for a Hide kids' content changed on another device.
                 await model.reload()
