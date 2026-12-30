@@ -16,7 +16,9 @@ public final class DownloadStore {
     /// A title waits rather than leave the device less free storage than this.
     public static let reserveBytes: Int64 = 2 << 30
 
-    var ledger = DownloadLedger()
+    var ledger = DownloadLedger() { didSet { playableSets = [:] } }
+    /// By profile: `playable` as the ledger has it now.
+    @ObservationIgnored var playableSets: [UID: Set<UID>] = [:]
     let directory: URL
     let downloader: any Downloader
     let now: () -> Date

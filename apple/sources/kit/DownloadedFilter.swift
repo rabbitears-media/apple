@@ -5,13 +5,17 @@ extension DownloadStore {
     /// What the profile can play from this device: each title on it, and each
     /// season, show, album, artist and channel that holds one. A title kept
     /// before its holders were recorded counts alone until the next sync.
+    /// Built once per change to the ledger, which every caller follows, cached answer or not.
     public func playable(profile: UID) -> Set<UID> {
+        let ledger = ledger
+        if let ids = playableSets[profile] { return ids }
         var ids = Set<UID>()
-        for id in Set(requests(for: profile).flatMap(\.titles)) {
+        for id in Set(ledger.requests.filter { $0.profileId == profile }.flatMap(\.titles)) {
             guard let title = ledger.titles[id], title.state == .onDevice else { continue }
             ids.insert(id)
             ids.formUnion(title.above ?? [])
         }
+        playableSets[profile] = ids
         return ids
     }
 

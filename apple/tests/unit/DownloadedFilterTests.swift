@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import Observation
 import RabbitEarsAPI
 import XCTest
 
@@ -48,6 +49,21 @@ final class DownloadedFilterTests: XCTestCase {
 
         store.ledger.titles[20]?.state = .pending
         XCTAssertFalse(store.isPlayable(20, profile: 1), "a title still downloading is not playable")
+    }
+
+    /// Every tile asks; the set is built once per ledger, and each asker still follows the ledger.
+    func testATileAskingAfterTheSetIsBuiltStillFollowsTheLedger() async throws {
+        try await harness.download(.title(20))
+        XCTAssertTrue(store.isPlayable(20, profile: 1))
+        let moved = Events()
+        withObservationTracking {
+            _ = store.isPlayable(20, profile: 1)
+        } onChange: {
+            moved.add("tile")
+        }
+        store.ledger.titles[20]?.state = .pending
+        XCTAssertEqual(moved.all, ["tile"])
+        XCTAssertFalse(store.isPlayable(20, profile: 1))
     }
 
     func testOfflinePlayIsBlockedForEachRowAndTileWithNothingHere() async throws {

@@ -6,8 +6,8 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// What happened first: claims sent and fetches started.
-private final class Events: @unchecked Sendable {
+/// What happened, in order, as claims sent and fetches started.
+final class Events: @unchecked Sendable {
     private let lock = NSLock()
     private var log: [String] = []
     var all: [String] { lock.withLock { log } }
