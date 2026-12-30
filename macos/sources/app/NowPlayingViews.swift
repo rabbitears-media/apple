@@ -6,11 +6,13 @@ struct MiniPlayer: View {
     @Environment(MusicPlayer.self) private var player
     @Environment(Browser.self) private var browser
     let audio: AVAudioOutput
+    /// On the page in view, whose time follows the clock.
+    let top: Bool
     @State private var scrubbing: Double?
 
     var body: some View {
         if let tuner = player.station {
-            StationMiniPlayer(tuner: tuner, audio: audio)
+            StationMiniPlayer(tuner: tuner, audio: audio, top: top)
         } else if let song = player.current {
             HStack(spacing: 16) {
                 Button {
@@ -32,7 +34,7 @@ struct MiniPlayer: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Now playing: \(song.title), \(song.artistName)")
                 Transport()
-                PlayerBeat(clock: audio.clock) {
+                PlayerBeat(clock: audio.clock, following: top) {
                     let time = player.time(song, scrubbing: scrubbing)
                     let (position, duration) = (time.position, time.duration)
                     HStack(spacing: 10) {
@@ -65,6 +67,7 @@ struct StationMiniPlayer: View {
     @Environment(Browser.self) private var browser
     let tuner: StationTuner
     let audio: AVAudioOutput
+    let top: Bool
 
     var body: some View {
         let station = tuner.station
@@ -102,7 +105,7 @@ struct StationMiniPlayer: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
-            PlayerBeat(clock: audio.clock) {
+            PlayerBeat(clock: audio.clock, following: top) {
                 let time = player.time(song)
                 HStack(spacing: 10) {
                     Text(Format.clock(seconds: time.position)).monospacedDigit().fixedSize()

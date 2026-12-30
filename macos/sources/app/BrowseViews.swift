@@ -17,9 +17,10 @@ extension AppModel {
 
 extension View {
     /// On each page, not around the stack: a pushed page fills the detail column over anything beside the stack.
-    fileprivate func miniPlayer(_ music: MusicPlayer?, _ audio: AVAudioOutput?) -> some View {
+    /// Only the `top` page's, the one in view, follows the clock.
+    fileprivate func miniPlayer(_ music: MusicPlayer?, _ audio: AVAudioOutput?, top: Bool) -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity).safeAreaInset(edge: .bottom, spacing: 0) {
-            if let music, let audio { MiniPlayer(audio: audio).environment(music) }
+            if let music, let audio { MiniPlayer(audio: audio, top: top).environment(music) }
         }
     }
 }
@@ -60,14 +61,14 @@ struct MainView: View {
                             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }
-                    .miniPlayer(music, audio)
+                    .miniPlayer(music, audio, top: browser.path.isEmpty)
                     .navigationDestination(for: Route.self) { route in
                         if let catalog {
                             RouteDestination(route: route, capabilities: capabilities)
                                 .environment(catalog).environment(music).environment(playlists)
                                 .environment(collections).environment(stations)
                                 .page(route, in: browser, root: rootTitle ?? section.title)
-                                .miniPlayer(music, audio)
+                                .miniPlayer(music, audio, top: browser.path.last == route)
                         }
                     }
                 }
