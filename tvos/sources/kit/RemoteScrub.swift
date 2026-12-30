@@ -116,6 +116,12 @@ public struct RemoteScrub {
         return signed(Double(min(Self.maxSteps, last.steps + 1)) * step(last.direction), last.direction)
     }
 
+    /// When `nextStep` runs out; nil while it offers none.
+    public var nextStepEnds: Double? {
+        guard let last, last.steps > 1 else { return nil }
+        return last.time + Self.quickGap
+    }
+
     /// "40 s", "1 min", "2 min 30 s".
     public static func amount(_ seconds: Double) -> String {
         let whole = Int(abs(seconds).rounded())

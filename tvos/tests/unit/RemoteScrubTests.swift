@@ -131,6 +131,16 @@ final class RemoteScrubTests: XCTestCase {
         XCTAssertNil(remote.nextStep(at: 3.5), "not while scanning")
     }
 
+    func testTheNextQuickClickRunsOutAQuickGapAfterTheLastClick() {
+        var remote = RemoteScrub()
+        _ = remote.move(.forward, at: 0)
+        XCTAssertNil(remote.nextStepEnds, "one click offers no next step")
+        _ = remote.move(.forward, at: 0.3)
+        XCTAssertEqual(remote.nextStepEnds ?? 0, 0.9, accuracy: 0.0001)
+        XCTAssertNotNil(remote.nextStep(at: 0.89))
+        XCTAssertNil(remote.nextStep(at: 0.91))
+    }
+
     func testAmountsReadInSecondsAndMinutes() {
         XCTAssertEqual(RemoteScrub.amount(40), "40 s")
         XCTAssertEqual(RemoteScrub.amount(-60), "1 min")

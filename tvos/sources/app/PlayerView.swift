@@ -331,8 +331,9 @@ extension PlayerSurface {
         let position = scrubbing ?? playing
         let total = Double(timeline.durationMs ?? 0) / 1000
         let chapters = model.chapters
-        // The badges' click window runs out by the clock, and playback is paused while scrubbing.
-        TimelineView(.animation(minimumInterval: 0.25, paused: scrubbing == nil)) { _ in
+        // The badges' click window runs out by the clock; all else in them changes with the view's state.
+        let windowEnds = remote.nextStepEnds.map { Date.now.addingTimeInterval($0 - Self.now) }
+        TimelineView(.explicit([Date.now] + (windowEnds.map { [$0] } ?? []))) { _ in
             ScrubTrack(
                 position: position, duration: total, scrubbing: scrubbing != nil,
                 preview: scrubbing.flatMap { model.previewURL(at: $0) }, origin: playing,
