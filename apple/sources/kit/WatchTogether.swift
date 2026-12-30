@@ -196,7 +196,7 @@ public final class WatchTogetherModel {
             let sent = now()
             let next = try await client.getWatchTogether(
                 path: .init(watchTogetherId: id),
-                query: .init(after: held ? current?.version : nil, rttMs: latestRoundTrip, waits: true)
+                query: .init(afterVersion: held ? current?.version : nil, rttMs: latestRoundTrip, waits: true)
             ).ok.body.json
             if !held { clock(next, sent: sent) }
             receive(next)

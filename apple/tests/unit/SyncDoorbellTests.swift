@@ -11,7 +11,7 @@ extension SyncEngineTests {
     func testTheDoorbellCatchesUpOnEntryAndOnEachRing() async throws {
         try adopt(version: 5, titles: ["Antenna"])
         changes { query in
-            query == "schema=1&since=5"
+            query == "schema=1&afterVersion=5"
                 ? (.ok, SyncFixture.diff(version: 6, tables: [Self.movie(3, "Dish")]))
                 : (.ok, SyncFixture.diff(version: 7))
         }
@@ -28,8 +28,9 @@ extension SyncEngineTests {
 
         await engine().follow()
 
-        XCTAssertEqual(queries, ["schema=1&since=5", "schema=1&since=6"])
-        XCTAssertEqual(transport.routes.queries(.get, "/sync/version"), ["after=6", "after=6", "after=7"])
+        XCTAssertEqual(queries, ["schema=1&afterVersion=5", "schema=1&afterVersion=6"])
+        XCTAssertEqual(
+            transport.routes.queries(.get, "/sync/version"), ["afterVersion=6", "afterVersion=6", "afterVersion=7"])
         let signOuts = await calls.signOuts
         XCTAssertEqual(signOuts, 1, "a device the server no longer knows is signed out")
     }
@@ -100,7 +101,7 @@ extension SyncEngineTests {
 
         await fulfillment(of: [done], timeout: 5)
         await following.value
-        XCTAssertEqual(queries, ["schema=1&since=5", "schema=1&since=5"])
+        XCTAssertEqual(queries, ["schema=1&afterVersion=5", "schema=1&afterVersion=5"])
     }
 
     func testCatchUpsAtOnceShareOnePass() async throws {
@@ -114,7 +115,7 @@ extension SyncEngineTests {
         _ = try await (first, second)
         try await engine.catchUp()
 
-        XCTAssertEqual(queries, ["schema=1&since=5", "schema=1&since=8"])
+        XCTAssertEqual(queries, ["schema=1&afterVersion=5", "schema=1&afterVersion=8"])
         let flushes = await calls.flushes
         XCTAssertEqual(flushes, 2)
     }
@@ -133,14 +134,16 @@ extension SyncEngineTests {
         try await engine.catchUp()
         try await starter.value
 
-        XCTAssertEqual(queries, ["schema=1&since=5", "schema=1&since=8"])
+        XCTAssertEqual(queries, ["schema=1&afterVersion=5", "schema=1&afterVersion=8"])
     }
 
     func testALocalResetSnapshotsAgainAndKeepsUnsentActions() async throws {
         try adopt(version: 5, titles: ["Antenna"])
         try await replica.seed { try $0.execute(sql: ReplicaFixture.enqueue("a")) }
         try serve(version: 12, titles: ["Zed"])
-        changes { $0.contains("since=") ? (.ok, SyncFixture.diff(version: 12)) : (.ok, SyncFixture.mode("snapshot")) }
+        changes {
+            $0.contains("afterVersion=") ? (.ok, SyncFixture.diff(version: 12)) : (.ok, SyncFixture.mode("snapshot"))
+        }
         let calls = calls
         let fixture = fixture!
         let replica = replica!
@@ -153,7 +156,7 @@ extension SyncEngineTests {
 
         let queues = await calls.queues
         XCTAssertEqual(queues, [["a"], ["a"]], "the action outlives the reset and is flushed after it")
-        XCTAssertEqual(queries, ["schema=1", "schema=1&since=12", "schema=1&since=12"])
+        XCTAssertEqual(queries, ["schema=1", "schema=1&afterVersion=12", "schema=1&afterVersion=12"])
         try await expectRows("SELECT parsed_title FROM item", ["Zed"])
         try await expectState(["12 nil"])
     }

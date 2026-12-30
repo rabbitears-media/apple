@@ -144,7 +144,7 @@ public final class SyncEngine {
         while true {
             let held = try await held()
             let page = try await client.getSyncChanges(
-                query: .init(schema: Int(held.schema), since: held.version, cursor: held.cursor)
+                query: .init(schema: Int(held.schema), afterVersion: held.version, after: held.cursor)
             ).ok.body.json
             ranges = page.ranges
             guard page.mode != .unsupported, Self.supports(page.ranges, schema: held.schema) else {
@@ -183,7 +183,7 @@ public final class SyncEngine {
 
     private func rang() async throws -> Bool {
         guard let version = try await held().version else { return true }
-        return try await client.waitSyncVersion(query: .init(after: version)).ok.body.json.changed
+        return try await client.waitSyncVersion(query: .init(afterVersion: version)).ok.body.json.changed
     }
 
     private func pause(_ wait: Duration, _ sleep: @escaping @Sendable (Duration) async -> Void) async {

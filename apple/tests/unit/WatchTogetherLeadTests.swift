@@ -42,7 +42,7 @@ final class WatchTogetherLeadTests: XCTestCase {
             "the first action had no round trip to report")
         XCTAssertEqual(
             transport.queries(.get, "/watch-together/\(UID.n(5))"),
-            ["after=3&rttMs=0&waits=true", "rttMs=0&waits=true", "after=3&rttMs=0&waits=true"])
+            ["afterVersion=3&rttMs=0&waits=true", "rttMs=0&waits=true", "afterVersion=3&rttMs=0&waits=true"])
     }
 
     /// A step of this device's clock, as a time server's correction, puts the offset out by as much.
@@ -54,7 +54,9 @@ final class WatchTogetherLeadTests: XCTestCase {
         )
         await model.open()
         let running = Task { await model.run() }
-        try await until("sampling is done") { transport.queries(.get, together).contains { $0.contains("after=") } }
+        try await until("sampling is done") {
+            transport.queries(.get, together).contains { $0.contains("afterVersion=") }
+        }
         XCTAssertEqual(model.offsetMs, 60_000)
         transport.routes["GET \(together)"] = (
             .ok, Fixtures.together(status: "joined", joined: true, serverTime: 1_000_065_000)
@@ -83,7 +85,7 @@ final class WatchTogetherLeadTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(400))
         running.cancel()
         await running.value
-        let held = transport.queries(.get, "/watch-together/\(UID.n(5))").filter { $0.contains("after=") }
+        let held = transport.queries(.get, "/watch-together/\(UID.n(5))").filter { $0.contains("afterVersion=") }
         XCTAssertGreaterThan(held.count, 2, "an unchanged answer that took 30 s waits for nothing")
     }
 }

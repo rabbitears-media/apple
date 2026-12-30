@@ -25,7 +25,7 @@ final class SyncedApp {
         routes.respond = { sent in
             switch sent.path {
             case "/sync/changes":
-                sent.query.contains("since=")
+                sent.query.contains("afterVersion=")
                     ? (.ok, SyncFixture.diff(version: 1)) : (.ok, SyncFixture.mode("snapshot"))
             case "/sync/actions": ActionQueueCase.answer(sent)
             default: nil
@@ -294,7 +294,7 @@ final class AppModelSyncTests: XCTestCase {
         let second = Task { await app.model.followLive(nil, inView: true) }
         try await until { !app.routes.queries(.get, "/sync/version").isEmpty }
         try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(app.routes.queries(.get, "/sync/version"), ["after=1"])
+        XCTAssertEqual(app.routes.queries(.get, "/sync/version"), ["afterVersion=1"])
         first.cancel()
         second.cancel()
         await first.value

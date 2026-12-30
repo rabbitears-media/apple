@@ -311,7 +311,7 @@ final class WatchTogetherModelTests: XCTestCase {
         await model.poll(held: true)
         XCTAssertEqual(model.offsetMs, 60_000, "a held answer says nothing of the clock")
         XCTAssertEqual(
-            transport.queries(.get, "/watch-together/\(UID.n(5))"), ["waits=true", "after=2&rttMs=0&waits=true"])
+            transport.queries(.get, "/watch-together/\(UID.n(5))"), ["waits=true", "afterVersion=2&rttMs=0&waits=true"])
     }
 
     func testPlayTogetherOnDetailsPlaysForAllAndOpensThePlayer() async {

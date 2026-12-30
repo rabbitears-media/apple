@@ -59,7 +59,9 @@ enum ContractSet: String, CaseIterable {
     /// getSyncChanges' answers: a diff to a replica that has a version, else the first page.
     func syncChanges(_ sent: RoutingTransport.Sent) throws -> (HTTPResponse.Status, String)? {
         guard sent.path == "/sync/changes" else { return nil }
-        return (.ok, try text(sent.query.contains("since=") ? "getSyncChanges-diff.json" : "getSyncChanges.json"))
+        return (
+            .ok, try text(sent.query.contains("afterVersion=") ? "getSyncChanges-diff.json" : "getSyncChanges.json")
+        )
     }
 
     /// The account Me's device signed in as, the household's adult, read apart from the kit's decoding.
@@ -117,7 +119,7 @@ final class ContractFixtureTests: XCTestCase {
             XCTAssertFalse(stream.streamUrl.isEmpty, name)
             let first = try await client.getSyncChanges(query: .init(schema: 1)).ok.body.json
             XCTAssertEqual(first.mode, .snapshot, name)
-            let diff = try await client.getSyncChanges(query: .init(schema: 1, since: 42)).ok.body.json
+            let diff = try await client.getSyncChanges(query: .init(schema: 1, afterVersion: 42)).ok.body.json
             XCTAssertEqual(diff.mode, .diff, name)
             let file = try await Data(
                 collecting: client.getSyncSnapshot(query: .init(schema: 1)).ok.body.applicationVnd_sqlite3,

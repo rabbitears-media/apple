@@ -37,7 +37,7 @@ final class SyncEngineTests: XCTestCase {
             flush: flush ?? { await calls.flushed() }, signOut: signOut ?? { await calls.signedOut() })
     }
 
-    /// Answers getSyncChanges by its query, as "schema=1&since=5"; others go to the routes.
+    /// Answers getSyncChanges by its query, as "schema=1&afterVersion=5"; others go to the routes.
     func changes(_ answer: @escaping (String) -> (HTTPResponse.Status, String)?) {
         transport.routes.respond = { $0.path == "/sync/changes" ? answer($0.query) : nil }
     }
@@ -104,11 +104,13 @@ final class SyncEngineTests: XCTestCase {
 
     func testAColdStartTakesASnapshotThenCatchesUpFromItsVersion() async throws {
         try serve(version: 9, titles: ["Antenna", "Bunny"])
-        changes { $0.contains("since=") ? (.ok, SyncFixture.diff(version: 9)) : (.ok, SyncFixture.mode("snapshot")) }
+        changes {
+            $0.contains("afterVersion=") ? (.ok, SyncFixture.diff(version: 9)) : (.ok, SyncFixture.mode("snapshot"))
+        }
 
         try await engine().catchUp()
 
-        XCTAssertEqual(queries, ["schema=1", "schema=1&since=9"])
+        XCTAssertEqual(queries, ["schema=1", "schema=1&afterVersion=9"])
         XCTAssertEqual(transport.routes.queries(.get, "/sync/snapshot"), ["schema=1"])
         XCTAssertEqual(transport.routes.sent.first?.authorization, "Bearer tok")
         try await expectRows("SELECT parsed_title FROM item ORDER BY id", ["Antenna", "Bunny"])
@@ -163,7 +165,7 @@ final class SyncEngineTests: XCTestCase {
 
         try await engine().catchUp()
 
-        XCTAssertEqual(queries, ["schema=1&since=5"])
+        XCTAssertEqual(queries, ["schema=1&afterVersion=5"])
         try await expectRows(
             "SELECT id, parsed_title, audience FROM item ORDER BY id", ["1 Cable kids", "3 Dish nil"],
             "a column the page leaves out keeps its value")
@@ -184,9 +186,9 @@ final class SyncEngineTests: XCTestCase {
         var failing = true
         changes { query in
             switch query {
-            case "schema=1&since=5":
+            case "schema=1&afterVersion=5":
                 return (.ok, SyncFixture.diff(version: 5, cursor: cursor, tables: [Self.movie(3, "Dish")]))
-            case "schema=1&since=5&cursor=p2%2B%2F%3D":
+            case "schema=1&afterVersion=5&after=p2%2B%2F%3D":
                 if failing { return (.internalServerError, Fixtures.error("internal")) }
                 return (.ok, SyncFixture.diff(version: 8, tables: [Self.movie(4, "Eel")]))
             default: return nil
@@ -205,7 +207,7 @@ final class SyncEngineTests: XCTestCase {
         let restarted = try fixture.open()
         try await engine(restarted).catchUp()
 
-        XCTAssertEqual(queries.last, "schema=1&since=5&cursor=p2%2B%2F%3D")
+        XCTAssertEqual(queries.last, "schema=1&afterVersion=5&after=p2%2B%2F%3D")
         try await expectRows("SELECT id FROM item ORDER BY id", ["1", "3", "4"], in: restarted)
         try await expectState(["8 nil"], in: restarted)
     }
@@ -254,12 +256,12 @@ final class SyncEngineTests: XCTestCase {
         try adopt(version: 5, titles: ["Antenna"])
         try serve(version: 12, titles: ["Zed"])
         changes {
-            $0 == "schema=1&since=5" ? (.ok, SyncFixture.mode("snapshot")) : (.ok, SyncFixture.diff(version: 12))
+            $0 == "schema=1&afterVersion=5" ? (.ok, SyncFixture.mode("snapshot")) : (.ok, SyncFixture.diff(version: 12))
         }
 
         try await engine().catchUp()
 
-        XCTAssertEqual(queries, ["schema=1&since=5", "schema=1&since=12"])
+        XCTAssertEqual(queries, ["schema=1&afterVersion=5", "schema=1&afterVersion=12"])
         try await expectRows("SELECT parsed_title FROM item", ["Zed"])
         try await expectState(["12 nil"])
         try await expectSearch("zed", [1])
@@ -279,7 +281,8 @@ final class SyncEngineTests: XCTestCase {
 
         let flushes = await calls.flushes
         XCTAssertEqual(flushes, 2)
-        XCTAssertEqual(queries, ["schema=1&since=5", "schema=1&since=5"], "the dropped page is read again")
+        XCTAssertEqual(
+            queries, ["schema=1&afterVersion=5", "schema=1&afterVersion=5"], "the dropped page is read again")
         try await expectRows("SELECT id FROM item ORDER BY id", ["1", "3"])
         try await expectState(["8 nil"])
     }
