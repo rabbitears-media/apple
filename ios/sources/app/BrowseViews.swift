@@ -134,7 +134,7 @@ struct MainView: View {
             if let catalog, let services {
                 tabs(catalog, services).smartRulesSheet(browser: browser, services: services)
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        if browser.playing == nil { TogetherBannerView(browser: browser) }
+                        if browser.playing == nil && browser.tuning == nil { TogetherBannerView(browser: browser) }
                     }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
