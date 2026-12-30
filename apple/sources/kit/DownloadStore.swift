@@ -279,17 +279,24 @@ public final class DownloadStore {
         Task { await pump() }
     }
 
-    /// Sets what a request covers from a resolution: everything available,
-    /// but in a standing request not the watched titles of a library that
-    /// removes them. New titles wait to download, each at its library's
-    /// quality; dropped ones go when nothing else holds them. `quality` is
-    /// what the Downloads list names the request's.
-    func apply(_ resolved: [DownloadTitle], to target: DownloadTarget, profile: UID, quality: DownloadQuality) {
+    /// What a request for `target` keeps of a resolution: everything
+    /// available of a known kind, but in a standing request not the watched
+    /// titles of a library that removes them.
+    func kept(_ resolved: [DownloadTitle], for target: DownloadTarget, profile: UID) -> [DownloadTitle] {
         let settings = settings(profile)
-        let covered = resolved.filter { title in
+        return resolved.filter { title in
             title.available && title.kind.isKnown
                 && !(target.standing && title.watched && !settings.keeps(library: title.libraryId, kind: title.kind))
         }
+    }
+
+    /// Sets what a request covers from a resolution, as `kept` filters it.
+    /// New titles wait to download, each at its library's quality; dropped
+    /// ones go when nothing else holds them. `quality` is what the Downloads
+    /// list names the request's.
+    func apply(_ resolved: [DownloadTitle], to target: DownloadTarget, profile: UID, quality: DownloadQuality) {
+        let settings = settings(profile)
+        let covered = kept(resolved, for: target, profile: profile)
         let ids = covered.map(\.itemId)
         ledger.settings[profile] = settings
         if let index = ledger.requests.firstIndex(where: { $0.profileId == profile && $0.target == target }) {

@@ -257,6 +257,11 @@ extension AppModel {
         }
     }
 
+    /// A session's art through `client`, at the addresses `artAddress` reads.
+    func artworkStore(_ client: Client) -> ArtworkStore {
+        ArtworkStore(client: client, kept: .shared) { [weak self] in await self?.artAddress($0) }
+    }
+
     /// The address the replica names for a key's art as the active profile is shown it.
     func artAddress(_ key: ArtKey) async -> String? {
         guard let profile = activeProfile?.id, let replica = sync?.replica else { return nil }

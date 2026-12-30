@@ -140,14 +140,15 @@ final class ArtworkTests: XCTestCase {
             try db.art(1, poster: "a", backdrop: "b")
             try db.collection(9, "Dune Collection", movies: [1])
         }
+        transport.image = Self.png(width: 8, height: 8)
         let store = Self.store(transport, replica)
-        let poster = await store.data(collection: 9, .poster)
+        let poster = await store.image(collection: 9, .poster, maxPixel: 8)
         let item = await store.data(1, .poster)
-        let backdrop = await store.data(collection: 9, .backdrop)
-        let other = await store.data(collection: 8, .poster)
-        XCTAssertEqual(poster, Data("jpg".utf8))
-        XCTAssertEqual(item, poster)
-        XCTAssertEqual(backdrop, poster)
+        let backdrop = await store.image(collection: 9, .backdrop, maxPixel: 8)
+        let other = await store.image(collection: 8, .poster, maxPixel: 8)
+        XCTAssertNotNil(poster)
+        XCTAssertEqual(item, transport.image)
+        XCTAssertNotNil(backdrop)
         XCTAssertNil(other)
         XCTAssertEqual(transport.paths, ["/artwork/w500/a.jpg", "/artwork/w1280/b.jpg"])
     }
@@ -257,12 +258,12 @@ final class ArtworkTests: XCTestCase {
     func testAnAvatarIsFetchedOnlyWhenTheServerHasOne() async {
         let transport = ArtworkTransport()
         let store = ArtworkStore(client: ServerEndpoint.default.client(token: "tok", transport: transport))
-        let none = await store.avatar(Fixtures.decode(Fixtures.adult, as: Account.self))
+        let none = await store.avatar(PersonFace(Fixtures.decode(Fixtures.adult, as: Account.self)))
         XCTAssertNil(none)
         XCTAssertTrue(transport.paths.isEmpty)
         let pictured = Fixtures.adult.replacingOccurrences(
             of: #""filterMode""#, with: #""avatarUrl":"/api/v2/profiles/\#(UID.n(1))/avatar","filterMode""#)
-        let picture = await store.avatar(Fixtures.decode(pictured, as: Account.self))
+        let picture = await store.avatar(PersonFace(Fixtures.decode(pictured, as: Account.self)))
         XCTAssertEqual(picture, Data("jpg".utf8))
         XCTAssertEqual(transport.paths, ["/profiles/\(UID.n(1))/avatar"])
     }

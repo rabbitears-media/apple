@@ -250,7 +250,7 @@ extension AppModel {
         URLCache.shared.removeAllCachedResponses()
         let client = await connect(endpoint, token: token, fresh: true)
         self.client = client
-        artwork = ArtworkStore(client: client, kept: .shared) { [weak self] in await self?.artAddress($0) }
+        artwork = artworkStore(client)
         // A snapshot that does not come now comes when the sync loop next reaches the server.
         try? await sync?.engine.catchUp()
         libraryUpdate = nil

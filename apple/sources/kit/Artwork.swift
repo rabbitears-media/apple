@@ -80,12 +80,6 @@ public final class ArtworkStore {
         return await data(imageUrl: url)
     }
 
-    /// A collection's own image, else its first movie's; nil when none has one.
-    public func data(collection id: UID, _ kind: Kind) async -> Data? {
-        guard let url = await located(ArtKey(id: id, kind: kind, collection: true)) else { return nil }
-        return await data(imageUrl: url)
-    }
-
     /// The image an address the data carries names, as a posterUrl or headshotUrl, decoded no larger
     /// than `maxPixel`; nil when it cannot be had.
     public func image(url: String, maxPixel: Int) async -> CGImage? {
@@ -129,8 +123,6 @@ public final class ArtworkStore {
     public func avatarImage(_ account: Account, maxPixel: Int) async -> CGImage? {
         await avatarImage(PersonFace(account), maxPixel: maxPixel)
     }
-
-    public func avatar(_ account: Account) async -> Data? { await avatar(PersonFace(account)) }
 
     /// The server's cached picture of a profile; nil, unasked, when the server said it has none.
     public func avatar(_ face: PersonFace) async -> Data? {

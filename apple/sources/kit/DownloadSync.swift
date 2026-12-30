@@ -18,12 +18,8 @@ extension DownloadStore {
         } catch {
             throw AppError.from(error, unauthorized: .signedOut)
         }
-        let settings = settings(profile)
-        let kept = titles.filter { title in
-            title.available && title.kind.isKnown
-                && !(target.standing && title.watched && !settings.keeps(library: title.libraryId, kind: title.kind))
-        }
-        return DownloadPlan(profileId: profile, target: target, quality: quality, titles: kept)
+        return DownloadPlan(
+            profileId: profile, target: target, quality: quality, titles: kept(titles, for: target, profile: profile))
     }
 
     /// Plans and keeps a request in one go, unless it is big enough to ask about first; then the plan is answered.
