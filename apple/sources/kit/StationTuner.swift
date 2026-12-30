@@ -31,7 +31,11 @@ public final class StationTuner {
     @ObservationIgnored private var waker: Task<Void, Never>?
     /// When the last ask was answered.
     @ObservationIgnored private var answered: ContinuousClock.Instant?
+    /// Asks in a row the server failed or could not be reached for.
+    @ObservationIgnored private var failures = 0
     static let retuneGap = Duration.seconds(1)
+    /// A failed ask is asked again after 5 s, twice as long each time after, this many times.
+    static let retries = 6
 
     /// What is on is read from `replica` as `profileId` sees it at `now`.
     /// Tests pass a `sleep` that returns at once; it throws when cancelled.
@@ -59,7 +63,7 @@ public final class StationTuner {
     /// Tunes in: the stream of what is on at its live position, or nil when
     /// the station is off the air. Any other refusal is thrown; one from a
     /// server that failed or could not be reached wakes the player to ask
-    /// again in a few seconds.
+    /// again, later each time, until the last retry leaves the error up.
     public func ask(_ request: Components.Schemas.StationPlaybackRequest) async throws -> PlaybackStream? {
         // Every client asks again a second after its last ask at the soonest, so a stream that ends at once,
         // or a program end the device's clock has already passed, cannot retune in a tight loop.
@@ -71,12 +75,14 @@ public final class StationTuner {
         do {
             let tuned = try await client.startStationPlayback(path: .init(stationId: station.id), body: .json(request))
                 .created.body.json
+            failures = 0
             station.onAir = tuned.onAir
             offAir = false
             live = tuned.stream.live == true
             wake(at: tuned.onAir.now?.endsAt ?? (live ? tuned.onAir.next?.startsAt : nil))
             return tuned.stream
         } catch let error where APIError.from(error)?.code == .offAir {
+            failures = 0
             offAir = true
             live = false
             // The refusal carries only when; the station says whether that is a gap or off schedule, and what is next.
@@ -84,15 +90,21 @@ public final class StationTuner {
             wake(at: APIError.from(error)?.resumesAt)
             return nil
         } catch {
-            if APIError.from(error).map({ $0.status >= 500 }) ?? true { wake(at: Date(timeIntervalSinceNow: 5)) }
+            if APIError.from(error).map({ $0.status >= 500 }) ?? true {
+                failures += 1
+                wake(at: failures > Self.retries ? nil : Date(timeIntervalSinceNow: 5 * pow(2, Double(failures - 1))))
+            }
             throw error
         }
     }
 
     /// Arms the wait again for the same instant, as the app comes to the
     /// foreground or the device wakes, when a wait slept through may not fire.
+    /// After the last retry failed it asks again at once.
     public func resume() {
-        wake(at: wakeAt)
+        guard failures > Self.retries else { return wake(at: wakeAt) }
+        failures = 0
+        wake(at: Date())
     }
 
     /// Stops waking, as on leaving the station.

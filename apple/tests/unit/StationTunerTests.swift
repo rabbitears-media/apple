@@ -16,8 +16,9 @@ final class StationTunerTests: XCTestCase {
     var slept: [Date] = []
     /// The pauses between retunes the tuner asked for, which pass at once.
     var paused: [Duration] = []
-    /// The first wait passes at once; later ones, or every one when false, hold until the test ends.
+    /// The first `wakesPassing` waits pass at once; later ones, or every one when false, hold until the test ends.
     var wakesAtOnce = true
+    var wakesPassing = 1
     /// Answers to the station's playback asks, first to last; the last repeats.
     /// Read off the main actor while each test awaits the request.
     nonisolated(unsafe) var answers: [(HTTPResponse.Status, String)] = []
@@ -44,7 +45,9 @@ final class StationTunerTests: XCTestCase {
             client: client, replica: replica, station: Fixtures.decode(Fixtures.bigScreen),
             sleep: { [unowned self] date in
                 self.slept.append(date)
-                if !self.wakesAtOnce || self.slept.count > 1 { try await Task.sleep(for: .seconds(3600)) }
+                if !self.wakesAtOnce || self.slept.count > self.wakesPassing {
+                    try await Task.sleep(for: .seconds(3600))
+                }
             },
             pause: { [unowned self] in self.paused.append($0) })
         player = PlayerModel(
@@ -55,12 +58,12 @@ final class StationTunerTests: XCTestCase {
         tuner.cancel()
     }
 
-    private func tuned(session: UID = 7, position: Int64 = 4_328_000) -> (HTTPResponse.Status, String) {
+    func tuned(session: UID = 7, position: Int64 = 4_328_000) -> (HTTPResponse.Status, String) {
         let onAir = Fixtures.onAir("on_air", now: Fixtures.lantern, position: position, next: Fixtures.salt)
         return (.created, #"{"stream":\#(Fixtures.stream(session: session, position: position)),"onAir":\#(onAir)}"#)
     }
 
-    private var asks: Int { transport.paths(.post).filter { $0 == Self.ask }.count }
+    var asks: Int { transport.paths(.post).filter { $0 == Self.ask }.count }
 
     func testTuningInSendsTheSnapshotAndPlaysAtTheLivePosition() async throws {
         wakesAtOnce = false
@@ -342,7 +345,7 @@ final class MusicStationTests: XCTestCase {
         tuner.cancel()
     }
 
-    private var asks: Int { transport.paths(.post).filter { $0 == "/stations/\(UID.n(6))/playback" }.count }
+    var asks: Int { transport.paths(.post).filter { $0 == "/stations/\(UID.n(6))/playback" }.count }
 
     func testAStationPlaysItsSongAndLeavesTheQueueAsItWas() async {
         await player.tune(tuner)
