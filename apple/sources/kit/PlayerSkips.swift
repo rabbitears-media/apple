@@ -23,9 +23,6 @@ public final class PlayerSkipping {
 }
 
 extension PlayerModel {
-    /// How often the playhead is checked against the file's segments, as a browser's timeupdate fires.
-    static let segmentInterval = Duration.milliseconds(250)
-
     /// A seek of the viewer's, through `together` when given: a segment it lands in shows its Skip
     /// control, and auto leaves it.
     public func seek(toMs ms: Int64, together: WatchTogetherModel?) {
@@ -44,9 +41,10 @@ extension PlayerModel {
             toMs: segment.skipTarget(durationMs: segmentDurationMs, together: together != nil), together: together)
     }
 
-    /// Watches the playhead against the segments of `summary`, the file loaded to start at `startMs`. A new
-    /// file's are read with the profile's modes as the replica holds them; the same file loaded again, as
-    /// after a change of quality, keeps what this playback has skipped.
+    /// Watches the playhead against the segments of `summary`, the file loaded to start at `startMs`, on each
+    /// beat of the output's clock: as time passes and on a seek, never while paused. A new file's are read
+    /// with the profile's modes as the replica holds them; the same file loaded again, as after a change of
+    /// quality, keeps what this playback has skipped. A file with none, and a station, watches nothing.
     func startSegments(_ summary: MediaSummary?, from startMs: Int64) async {
         skipping.awaitsStart = startMs > 0
         if let summary, summary.id != skipping.file {
@@ -56,9 +54,11 @@ extension PlayerModel {
         }
         skipping.durationMs = summary?.durationMs
         skipping.watch?.cancel()
+        skipping.watch = nil
+        guard !skipping.skips.segments.isEmpty else { return }
+        let beats = Observations { [weak self] in self?.output.clock.beat }
         skipping.watch = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: PlayerModel.segmentInterval)
+            for await _ in beats {
                 guard let self, !Task.isCancelled else { return }
                 checkSegment()
                 if stopped { return }

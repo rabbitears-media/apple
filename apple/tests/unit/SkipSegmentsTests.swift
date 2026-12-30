@@ -240,6 +240,22 @@ extension PlayerModelTests {
         XCTAssertEqual(output.seeks, [90_000], "play started in the intro")
     }
 
+    func testThePlayheadIsCheckedOnTheOutputsBeatsSoAPausedPlayerChecksNothing() async throws {
+        try serveSegments(intro: "auto")
+        await model.start()
+        output.positionMs = 30_200
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertEqual(output.seeks, [], "checked with no beat of the clock")
+        output.clock.pulse()
+        try await until { self.output.seeks == [90_000] }
+    }
+
+    func testAFileWithNoSegmentsWatchesNoPlayhead() async throws {
+        try serveFile { _ in }
+        await model.start()
+        XCTAssertNil(model.skipping.watch)
+    }
+
     func testAPlayerThatEndsItsSessionShowsNoControl() async throws {
         try serveSegments()
         await model.start()

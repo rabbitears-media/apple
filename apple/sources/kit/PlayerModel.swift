@@ -281,6 +281,7 @@ public final class PlayerModel: PlaysHere {
         stopped = true
         reporter?.cancel()
         startWatch?.cancel()
+        skipping.watch?.cancel()
         output.stop()
         stream = nil
     }
@@ -294,6 +295,7 @@ public final class PlayerModel: PlaysHere {
     func endSession() async {
         reporter?.cancel()
         startWatch?.cancel()
+        skipping.watch?.cancel()
         guard let session = stream?.sessionId else { return }
         let position = output.positionMs
         output.stop()
