@@ -80,6 +80,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Rabbit Ears plays from the media server on your network.
+        NSBonjourServices: [_rabbit-ears._tcp]
     dependencies:
       - target: RabbitEarsKit
         embed: true

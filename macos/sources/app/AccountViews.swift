@@ -22,6 +22,7 @@ struct ServerField: View {
     @Environment(AppModel.self) private var model
     @Bindable var address: ServerCheck
     @FocusState private var focused: Bool
+    @State private var discovery = ServerDiscovery()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -39,8 +40,20 @@ struct ServerField: View {
             if case .failed(.notAnswering) = address.state {
                 Button("Try Again") { Task { await address.retry(with: model) } }.buttonStyle(LinkButtonStyle())
             }
+            if address.server == nil, !discovery.servers.isEmpty {
+                Text("On this network").font(.system(size: 12)).foregroundStyle(Theme.secondary).padding(.top, 4)
+                ForEach(discovery.servers, id: \.self) { server in
+                    Button("\(server.name) · \(server.endpoint.display)") {
+                        address.text = server.endpoint.display
+                        check()
+                    }
+                    .buttonStyle(LinkButtonStyle())
+                }
+            }
         }
         .onChange(of: focused) { _, focused in if !focused { check() } }
+        .onAppear { discovery.start() }
+        .onDisappear { discovery.stop() }
         .task {
             if address.text.isEmpty { address.text = model.lastServer }
             await address.run(with: model)
