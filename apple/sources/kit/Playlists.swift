@@ -258,11 +258,12 @@ public final class PlaylistsModel {
         }
     }
 
-    /// Moves an entry to `position` counted from 0 at the top.
-    public func move(_ entry: PlaylistEntry, to position: Int) async {
+    /// Moves an entry to follow `after`, the entry shown above its new place, or to the top when nil; entries
+    /// hidden from the profile keep their order around it.
+    public func move(_ entry: PlaylistEntry, after: UID?) async {
         await write {
             let rank = try await replica.read {
-                try PlaylistRows.rank($0, playlist: entry.playlistId, except: entry.id, at: position)
+                try PlaylistRows.rank($0, playlist: entry.playlistId, except: entry.id, after: after)
             }
             try await queue.rankEntry(as: profileId, entry, rank: rank)
             try await reload()

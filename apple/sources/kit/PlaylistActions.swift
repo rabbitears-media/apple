@@ -226,9 +226,26 @@ extension PlaylistRows {
     /// `except`, as the server's rankAt: past the end is last, and no key
     /// sorts between two equal ranks, so a place between them lands after both.
     static func rank(_ db: Database, playlist: UID, except: UID?, at position: Int) throws -> String {
-        let ranks = try String.fetchAll(
-            db, sql: "SELECT rank FROM playlist_entry WHERE playlist_id = ? AND id IS NOT ? ORDER BY rank, id",
-            arguments: [playlist, except])
+        try key(try stored(db, playlist, except).map(\.rank), at: position)
+    }
+
+    /// A rank for the place straight after the entry `after`, or at the top when nil, among the playlist's
+    /// entries other than `except`: where a move lands when entries between `after` and the next shown one are
+    /// hidden, which keep their order. An `after` no longer there is last.
+    static func rank(_ db: Database, playlist: UID, except: UID?, after: UID?) throws -> String {
+        let entries = try stored(db, playlist, except)
+        let position = after.map { after in entries.firstIndex { $0.id == after }.map { $0 + 1 } ?? entries.count }
+        return try key(entries.map(\.rank), at: position ?? 0)
+    }
+
+    private static func stored(_ db: Database, _ playlist: UID, _ except: UID?) throws -> [(id: UID, rank: String)] {
+        try Row.fetchAll(
+            db, sql: "SELECT id, rank FROM playlist_entry WHERE playlist_id = ? AND id IS NOT ? ORDER BY rank, id",
+            arguments: [playlist, except]
+        ).map { ($0["id"], $0["rank"]) }
+    }
+
+    private static func key(_ ranks: [String], at position: Int) throws -> String {
         let at = min(max(0, position), ranks.count)
         let lower = at > 0 ? ranks[at - 1] : nil
         return try FractionalIndex.key(between: lower, and: ranks[at...].first { $0 != lower })

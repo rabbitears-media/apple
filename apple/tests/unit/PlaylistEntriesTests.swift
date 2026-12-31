@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import RabbitEarsAPI
 import XCTest
 
@@ -128,7 +129,7 @@ final class PlaylistEntriesTests: XCTestCase {
         }
         let entriesRead = await model.entries(of: 4)
         let entries = try XCTUnwrap(entriesRead)
-        await model.move(entries[3], to: 1)
+        await model.move(entries[3], after: entries[0].id)
         let body = try XCTUnwrap(try synced.lastBody())
         XCTAssertEqual(body["rank"] as? String, "a0V")
         XCTAssertNil(body["position"])
@@ -140,7 +141,7 @@ final class PlaylistEntriesTests: XCTestCase {
         let order1 = await model.entries(of: 4)?.map(\.id)
         XCTAssertEqual(order1, [40, 43, 41, 42])
 
-        await model.move(entries[0], to: 2)
+        await model.move(entries[0], after: entries[2].id)
         XCTAssertEqual(try synced.lastBody()?["rank"] as? String, "a2", "between equal ranks lands after both")
         let order2 = await model.entries(of: 4)?.map(\.id)
         XCTAssertEqual(order2, [43, 41, 42, 40])
@@ -158,6 +159,40 @@ final class PlaylistEntriesTests: XCTestCase {
                 "removePlaylistEntry DELETE \(path)/\(UID.n(41))",
             ])
         XCTAssertNil(model.error)
+    }
+
+    func testAMoveLandsWhereTheShownListPutsItWhateverIsHiddenBetween() async throws {
+        try await synced.replica.seed { db in
+            for (number, rank, rating) in [(40, "a0", "PG"), (41, "a1", "PG-13"), (42, "a2", "PG"), (43, "a3", "PG")] {
+                try db.item(.n(20 + number), "movie", "Movie \(number)", rating: rating)
+                try db.entry(.n(number), in: 4, item: .n(20 + number), rank: rank)
+            }
+            try db.execute(sql: "UPDATE playlist_share SET access = 'write'")
+        }
+        func stored() async throws -> [UID] {
+            try await synced.replica.read {
+                try UID.fetchAll(
+                    $0, sql: "SELECT id FROM playlist_entry WHERE playlist_id = \(sqlID(4)) ORDER BY rank, id")
+            }
+        }
+        let kid = synced.playlists(2, adult: false)
+        let shownRead = await kid.entries(of: 4)
+        let shown = try XCTUnwrap(shownRead)
+        XCTAssertEqual(shown.map(\.id), [40, 42, 43], "the PG-13 entry is hidden")
+
+        await kid.move(shown[0], after: shown[1].id)
+        let moved = try await stored()
+        XCTAssertEqual(moved, [41, 42, 40, 43], "hidden entries keep their order and the move follows the shown one")
+        let movedShown = await kid.entries(of: 4)?.map(\.id)
+        XCTAssertEqual(movedShown, [42, 40, 43])
+
+        await kid.move(shown[2], after: nil)
+        let top = try await stored()
+        XCTAssertEqual(top, [43, 41, 42, 40], "to the top is above every hidden entry")
+
+        await kid.move(shown[2], after: UID.n(99))
+        let last = try await stored()
+        XCTAssertEqual(last, [41, 42, 40, 43], "an entry no longer there ranks last")
     }
 
     func testThePlayOrderExpandsEntriesAsTheServerDoes() async throws {

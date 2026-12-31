@@ -326,8 +326,9 @@ struct PlaylistEntryList: View {
         reordered.move(fromOffsets: offsets, toOffset: destination)
         entries = reordered
         let entry = current[from]
+        let above = reordered.firstIndex { $0.id == entry.id }.flatMap { $0 > 0 ? reordered[$0 - 1].id : nil }
         Task {
-            await playlists.move(entry, to: reordered.firstIndex { $0.id == entry.id } ?? from)
+            await playlists.move(entry, after: above)
             if let fresh = await playlists.entries(of: playlistId) { entries = fresh }
         }
     }

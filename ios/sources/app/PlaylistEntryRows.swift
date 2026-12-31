@@ -145,12 +145,14 @@ struct PlaylistEntryRows: View {
         }
     }
 
-    /// A drop below the old place counts the entry itself, which has left its old place by then.
     private func move(_ source: IndexSet, _ destination: Int) {
         guard let from = source.first else { return }
         let entry = entries[from]
+        var reordered = entries
+        reordered.move(fromOffsets: source, toOffset: destination)
+        let above = reordered.firstIndex { $0.id == entry.id }.flatMap { $0 > 0 ? reordered[$0 - 1].id : nil }
         Task {
-            await services.playlists.move(entry, to: destination > from ? destination - 1 : destination)
+            await services.playlists.move(entry, after: above)
             changed(await services.playlists.entries(of: playlistId))
         }
     }

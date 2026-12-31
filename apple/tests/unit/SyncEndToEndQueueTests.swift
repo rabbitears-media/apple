@@ -26,7 +26,7 @@ extension SyncEndToEndTests {
         try await queue.setProfilePreferences(adult.id, color: nil, hideKidsContent: nil, autoplay: false, as: adult.id)
         let read = await playlists.entries(of: playlist)
         let entries = try XCTUnwrap(read)
-        await playlists.move(entries[3], to: 1)
+        await playlists.move(entries[3], after: entries[0].id)
         await playlists.remove(entries[0])
         try await queue.recordPlay(item: played, edition: nil, as: adult.id, at: Date())
         XCTAssertNil(playlists.error)
