@@ -129,8 +129,8 @@ struct PlaylistPlayer {
     let music: MusicPlayer?
     let app: AppModel
 
-    /// From row `index` of the play order, or a Shuffle of it.
-    func play(_ playlist: Playlist, at index: Int = 0, shuffled: Bool = false) {
+    /// From row `index` of the play order, resuming it unless `positionMs` says where, or a Shuffle of it.
+    func play(_ playlist: Playlist, at index: Int = 0, from positionMs: Int64? = nil, shuffled: Bool = false) {
         Task {
             guard let rows = await playlists.playOrder(of: playlist.id) else { return }
             if playlist.kind == .music {
@@ -144,7 +144,7 @@ struct PlaylistPlayer {
             } else if let queue = await playlists.queue(
                 playlist, at: index, item: rows.indices.contains(index) ? rows[index].itemId : nil)
             {
-                browser.play(queue)
+                browser.play(queue, from: positionMs)
             }
         }
     }
@@ -235,7 +235,7 @@ struct PlaylistMore: View {
             add: order.flatMap {
                 $0.entryItemIds.isEmpty ? nil : AddTarget(itemIds: $0.entryItemIds, kind: playlist.kind)
             },
-            run: catalog.progressRows(.playlist(playlist.id), order: order) { player.play(playlist, at: 0) },
+            run: catalog.progressRows(.playlist(playlist.id), order: order) { player.play(playlist, at: 0, from: 0) },
             setImage: { browser.imaging = ImageRequest(playlist: playlist, profileId: playlists.profileId) })
         if let together { actions.run[.watchTogether] = { Task { await together.open() } } }
         actions.run[.share] = { browser.sharing = playlist }
@@ -299,13 +299,14 @@ struct CollectionMore: View {
             markWatched: { Task { await catalog.setWatched(status.toggled, for: movies) } },
             favoriteId: collection.id, download: .collection(collection),
             add: AddTarget(collectionId: collection.id, kind: .movies),
-            run: catalog.progressRows(.collection(collection.id), order: order) { play(at: 0) })
+            run: catalog.progressRows(.collection(collection.id), order: order) { play(at: 0, from: 0) })
         if let together { actions.run[.watchTogether] = { Task { await together.open() } } }
         return actions
     }
 
-    private func play(at index: Int) {
-        CollectionPlayer(collections: collections, browser: browser).play(collection, at: index, movies: movies)
+    private func play(at index: Int, from positionMs: Int64? = nil) {
+        CollectionPlayer(collections: collections, browser: browser).play(
+            collection, at: index, from: positionMs, movies: movies)
     }
 }
 
@@ -315,10 +316,12 @@ struct CollectionPlayer {
     let collections: CollectionsModel
     let browser: Browser
 
-    func play(_ collection: MovieCollection, at index: Int, movies: [Item]) {
+    func play(_ collection: MovieCollection, at index: Int, from positionMs: Int64? = nil, movies: [Item]) {
         Task {
             let item = movies.indices.contains(index) ? movies[index].id : nil
-            if let queue = await collections.queue(collection, at: index, item: item) { browser.play(queue) }
+            if let queue = await collections.queue(collection, at: index, item: item) {
+                browser.play(queue, from: positionMs)
+            }
         }
     }
 }
