@@ -64,18 +64,8 @@ extension CatalogModel {
     private nonisolated static func collections(
         holding movie: Item.ID, _ profile: UID, _ db: Database
     ) throws -> [(Components.Schemas.Collection, [UID])] {
-        // As collection.seen.
-        let rows = try Row.fetchAll(
-            db,
-            sql: ReplicaRows.collectionSQL + """
-                 WHERE \(ReplicaRows.usesRemote)
-                    AND (SELECT COUNT(*) FROM collection_movie n WHERE n.collection_id = c.id) >= 2
-                    AND (a.browse_mode = 0 OR movie_count > 0)
-                    AND EXISTS (SELECT 1 FROM collection_movie x WHERE x.collection_id = c.id AND x.item_id = ?)
-                ORDER BY c.name COLLATE NOCASE, c.id
-                """, arguments: [profile, movie])
-        return try rows.compactMap { row -> (Components.Schemas.Collection, [UID])? in
-            let collection = ReplicaRows.collection(row)
+        let rows = try CollectionRows.list(db, profile: profile, holding: movie)
+        return try rows.compactMap { collection -> (Components.Schemas.Collection, [UID])? in
             let movies = try Self.around(movie, in: collection.id, profile, db)
             return movies.isEmpty ? nil : (collection, movies)
         }
