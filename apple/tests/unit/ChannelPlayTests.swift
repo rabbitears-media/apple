@@ -39,6 +39,14 @@ final class ChannelPlayTests: XCTestCase {
             queue: ActionQueue(replica: replica, client: client, debounce: { await gate.wait() }), profileId: profile)
     }
 
+    /// What a channel tile's menu reads of `youTube`'s profile, without reading the channel: whether its Play
+    /// resumes, and what it plays.
+    private func tile(_ youTube: YouTubeModel, _ channel: UID) async throws -> (resumes: Bool, play: UID?) {
+        let catalog = CatalogModel(client: youTube.client, replica: youTube.replica, profileId: youTube.profileId)
+        await catalog.load()
+        return (catalog.catalog.resumes(channel: channel), try await youTube.play(channel: channel)?.id)
+    }
+
     func testPlayResumesTheVideoInProgress() async throws {
         let youTube = try model(1)
         for sort in [YouTubeVideoSort.newest, .oldest, .title] {
@@ -46,8 +54,9 @@ final class ChannelPlayTests: XCTestCase {
             XCTAssertEqual(detail.play?.id, 71, "\(sort)")
             XCTAssertTrue(detail.resumes, "\(sort)")
         }
-        let resumes = await youTube.playResumes(channel: 60)
-        XCTAssertTrue(resumes)
+        let menu = try await tile(youTube, 60)
+        XCTAssertTrue(menu.resumes)
+        XCTAssertEqual(menu.play, 71)
     }
 
     func testPlayIsTheNewestVideoWithNoneInProgress() async throws {
@@ -57,12 +66,17 @@ final class ChannelPlayTests: XCTestCase {
             XCTAssertEqual(detail.play?.id, 72, "\(sort)")
             XCTAssertFalse(detail.resumes, "\(sort)")
         }
-        let resumes = await youTube.playResumes(channel: 60)
-        XCTAssertFalse(resumes)
+        let menu = try await tile(youTube, 60)
+        XCTAssertFalse(menu.resumes)
+        XCTAssertEqual(menu.play, 72)
         let empty = try await youTube.channel(62)
         XCTAssertNil(empty.play)
         XCTAssertFalse(empty.resumes)
-        let missing = await youTube.playResumes(channel: 99)
-        XCTAssertFalse(missing)
+        let none = try await tile(youTube, 62)
+        XCTAssertFalse(none.resumes)
+        XCTAssertNil(none.play)
+        let missing = try await tile(youTube, 99)
+        XCTAssertFalse(missing.resumes)
+        XCTAssertNil(missing.play)
     }
 }

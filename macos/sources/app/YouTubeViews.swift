@@ -254,8 +254,6 @@ struct ChannelTile: View {
     let channel: YouTubeChannel
     /// A Search result, whose Play plays its video with nothing after.
     var alone = false
-    /// Whether its Play resumes, which its menu reads as Resume.
-    @State private var resume = false
 
     var body: some View {
         Button {
@@ -275,16 +273,13 @@ struct ChannelTile: View {
         .dimmedOffline(channel.id)
         .contextMenu {
             SelectMenuItem()
-            ChannelMenu(channel: channel, tile: true, resume: resume) {
+            ChannelMenu(channel: channel, tile: true, resume: catalog.catalog.resumes(channel: channel.id)) {
                 Task {
-                    if let video = try? await app.youtubeModel?.channel(channel.id).play {
+                    if let video = try? await app.youtubeModel?.play(channel: channel.id) {
                         browser.play(video, alone: alone)
                     }
                 }
             }
-        }
-        .loading(on: "\(channel.id)/\(browser.revision)") {
-            resume = await app.youtubeModel?.playResumes(channel: channel.id) ?? false
         }
     }
 }

@@ -146,18 +146,21 @@ public final class YouTubeModel {
     public func channel(_ id: UID, sort: YouTubeVideoSort = .newest) async throws -> ChannelDetail {
         try await read { db, me in
             let channel = try found(YouTubeRows.channels(db, me, id: id, audience: .open))
-            func videos(_ sort: YouTubeVideoSort) throws -> [YouTubeVideo] {
-                try YouTubeRows.videos(db, me, .init(channelId: id, sort: sort, limit: .max - 1)).0
-            }
-            let shown = try videos(sort)
-            let newest = sort == .newest ? shown : try videos(.newest)
-            return ChannelDetail(
-                channel: channel, videos: shown, play: newest.first { $0.positionMs > 0 } ?? newest.first)
+            let videos = try YouTubeRows.videos(db, me, .init(channelId: id, sort: sort, limit: .max - 1)).0
+            return ChannelDetail(channel: channel, videos: videos, play: try Self.play(db, me, channel: id))
         }
     }
 
-    /// Whether the channel's Play resumes; false where the channel cannot be read.
-    public func playResumes(channel id: UID) async -> Bool { (try? await channel(id))?.resumes ?? false }
+    /// What the channel's Play plays, as `ChannelDetail.play`, without reading the channel's other videos.
+    public func play(channel id: UID) async throws -> YouTubeVideo? {
+        try await read { db, me in try Self.play(db, me, channel: id) }
+    }
+
+    private nonisolated static func play(_ db: Database, _ profile: UID, channel id: UID) throws -> YouTubeVideo? {
+        try YouTubeRows.play(db, profile, channel: id).flatMap {
+            try YouTubeRows.videos(db, profile, .init(id: $0)).0.first
+        }
+    }
 
     public func video(_ id: UID) async throws -> VideoDetail {
         try await read { db, me in

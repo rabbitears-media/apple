@@ -209,7 +209,7 @@ struct ChannelTile: View {
 
     private func play() {
         Task {
-            if let video = try? await app.youTubeModel?.channel(channel.id).play { browser.play(video, alone: alone) }
+            if let video = try? await app.youTubeModel?.play(channel: channel.id) { browser.play(video, alone: alone) }
         }
     }
 }

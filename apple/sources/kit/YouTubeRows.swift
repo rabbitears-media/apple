@@ -82,10 +82,10 @@ enum YouTubeRows {
     }
 
     private static let oldest = "m.published_at IS NULL, m.published_at, v.added_at, v.id"
+    private static let newest = "m.published_at IS NULL, m.published_at DESC, v.added_at DESC, v.id DESC"
 
     /// One page of videos with the profile's watch state, and where the next starts.
     static func videos(_ db: Database, _ profile: UID, _ filter: VideoFilter) throws -> ([YouTubeVideo], Int?) {
-        let newest = "m.published_at IS NULL, m.published_at DESC, v.added_at DESC, v.id DESC"
         let by =
             switch filter.sort {
             case .oldest?: oldest
@@ -137,6 +137,16 @@ enum YouTubeRows {
         }
         guard rows.count > filter.limit else { return (rows, nil) }
         return (Array(rows.prefix(filter.limit)), filter.offset + filter.limit)
+    }
+
+    /// What the channel's Play plays of the videos the profile browses: the newest with a resume position, else
+    /// the newest. Its id alone, so the order reads no video's row.
+    static func play(_ db: Database, _ profile: UID, channel: UID) throws -> UID? {
+        let filter = VideoFilter(channelId: channel)
+        return try UID.fetchOne(
+            db,
+            sql: "SELECT v.id \(videosFrom(filter)) ORDER BY COALESCE(w.position_ms, 0) > 0 DESC, \(newest) LIMIT 1",
+            arguments: arguments(profile, filter, page: false))
     }
 
     /// The channel's videos the profile browses just before and after

@@ -99,6 +99,9 @@ extension Catalog {
     /// A channel by its videos the profile may see.
     public func watchStep(channel id: UID) -> WatchStep { watchStep(ofTitles: members(of: id)) }
 
+    /// Whether the channel's Play resumes, as `ChannelDetail.resumes` reads it: one of its videos has a position.
+    public func resumes(channel id: UID) -> Bool { members(of: id).contains(where: isInProgress) }
+
     /// A movies, tv or YouTube playlist by its play order's rows the profile may see; nil for music.
     public func watchStep(_ playlist: Playlist) -> WatchStep? {
         playlist.kind == .music ? nil : watchStep(ofTitles: members(of: playlist.id))

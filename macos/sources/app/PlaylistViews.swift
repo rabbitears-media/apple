@@ -227,8 +227,6 @@ struct PlaylistScreen: View {
 struct PlaylistEntryList: View {
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(CatalogModel.self) private var catalog
-    @Environment(AppModel.self) private var app
-    @Environment(Browser.self) private var browser
     let playlistId: UID
     @Binding var entries: [PlaylistEntry]
     var editable = true
@@ -236,8 +234,6 @@ struct PlaylistEntryList: View {
     var current: UID?
     /// What a row's tap plays.
     let play: (PlaylistEntry) -> Void
-    /// The channels whose own Play resumes, which their rows' menus read as Resume.
-    @State private var resuming: Set<UID> = []
 
     var body: some View {
         List {
@@ -257,14 +253,6 @@ struct PlaylistEntryList: View {
             .onMove(perform: editable ? { offsets, destination in move(offsets, destination) } : nil)
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
-        .loading(on: "\(entries.map(\.id))/\(browser.revision)") {
-            var read: Set<UID> = []
-            for channel in entries.compactMap(\.channel)
-            where await app.youtubeModel?.playResumes(channel: channel.id) == true {
-                read.insert(channel.id)
-            }
-            resuming = read
-        }
     }
 
     /// The row's right-click menu, as its tile's elsewhere, playing in the playlist where its rows play.
@@ -281,7 +269,8 @@ struct PlaylistEntryList: View {
         } else if let video = entry.video {
             VideoMenu(video: video, tile: true, play: playHere)
         } else if let channel = entry.channel {
-            ChannelMenu(channel: channel, tile: true, resume: resuming.contains(channel.id), play: playHere)
+            ChannelMenu(
+                channel: channel, tile: true, resume: catalog.catalog.resumes(channel: channel.id), play: playHere)
         } else {
             Button(action: playHere) { MenuEntryLabel(.play(resume: false)) }
         }

@@ -277,7 +277,7 @@ struct ChannelMenu: View {
         case .play:
             if let play { return play() }
             Task {
-                guard let video = try? await services.youtube.channel(channel.id).play else { return }
+                guard let video = try? await services.youtube.play(channel: channel.id) else { return }
                 browser.play(Item(video: video), in: catalog.catalog, alone: alone)
             }
         case .markWatched(let watched):
