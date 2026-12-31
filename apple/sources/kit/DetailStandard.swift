@@ -67,17 +67,13 @@ extension Catalog {
     public struct PlayAction: Equatable, Sendable {
         public let target: Item
         public let resumes: Bool
-        /// `Resume S1E2` or `Play S1E2`.
-        public let label: String
     }
 
     /// The episode in scope that Play starts, by `resumeTarget`'s rule: one in progress, else the one
     /// after the last watched, else the first unwatched, else the first.
     public func playAction(for id: Item.ID) -> PlayAction? {
         guard let target = resumeTarget(for: id) else { return nil }
-        let resumes = isInProgress(target.id)
-        let code = "S\(target.seasonNumber ?? 0)E\(target.episodeNumber ?? 0)"
-        return PlayAction(target: target, resumes: resumes, label: (resumes ? "Resume " : "Play ") + code)
+        return PlayAction(target: target, resumes: isInProgress(target.id))
     }
 }
 

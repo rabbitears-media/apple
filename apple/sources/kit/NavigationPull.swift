@@ -1,13 +1,5 @@
 import Foundation
 
-extension LibrarySection {
-    /// The section to be in once `visible` is known: the selected one while
-    /// it shows, else Home, which is nil.
-    public static func selection(_ selected: LibrarySection?, in visible: Set<LibrarySection>) -> LibrarySection? {
-        selected.flatMap { visible.contains($0) ? $0 : nil }
-    }
-}
-
 extension AppModel {
     /// What a pull to refresh calls: the replica catches up with the
     /// server, then `reload` and the libraries behind the primary navigation

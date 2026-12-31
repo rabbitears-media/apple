@@ -5,13 +5,6 @@ import XCTest
 
 @MainActor
 final class NavigationPullTests: XCTestCase {
-    func testASelectedSectionThatLeavesFallsBackToHome() {
-        let visible = LibrarySection.visible(for: [.movies, .tv])
-        XCTAssertEqual(LibrarySection.selection(.tv, in: visible), .tv)
-        XCTAssertNil(LibrarySection.selection(.music, in: visible), "Home")
-        XCTAssertNil(LibrarySection.selection(nil, in: []), "Home stays with nothing else")
-    }
-
     func testAPullCatchesUpThenReadsTheLibrariesAgain() async throws {
         let app = try SyncedApp { try $0.library(1, "tv") }
         defer { app.remove() }

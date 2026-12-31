@@ -77,24 +77,22 @@ final class DetailStandardTests: XCTestCase {
     func testPlayTargetStartsAtTheFirstEpisodeWhenNothingIsWatched() {
         let action = show().playAction(for: 10)
         XCTAssertEqual(action?.target.id, 101)
-        XCTAssertEqual(action?.label, "Play S1E1")
         XCTAssertEqual(action?.resumes, false)
     }
 
     func testPlayTargetResumesTheEpisodeInProgress() {
         let action = show([Fixtures.watch(102, position: 60_000)]).playAction(for: 10)
         XCTAssertEqual(action?.target.id, 102)
-        XCTAssertEqual(action?.label, "Resume S1E2")
         XCTAssertEqual(action?.resumes, true)
     }
 
     func testPlayTargetIsTheNextUnwatchedAfterTheLastWatched() {
         let watch = [Fixtures.watch(101, watched: true, played: "2026-02-01T00:00:00Z")]
         let catalog = show(watch)
-        XCTAssertEqual(catalog.playAction(for: 10)?.label, "Play S1E2")
-        XCTAssertEqual(catalog.playAction(for: 12)?.label, "Play S2E1", "a season’s own scope")
+        XCTAssertEqual(catalog.playAction(for: 10)?.target.id, 102)
+        XCTAssertEqual(catalog.playAction(for: 12)?.target.id, 201, "a season’s own scope")
         let both = show(watch + [Fixtures.watch(102, watched: true, played: "2026-02-02T00:00:00Z")])
-        XCTAssertEqual(both.playAction(for: 10)?.label, "Play S2E1", "the next season’s first")
+        XCTAssertEqual(both.playAction(for: 10)?.target.id, 201, "the next season’s first")
     }
 
     func testPlayTargetStartsOverWhenEveryEpisodeInScopeIsWatched() {
@@ -102,8 +100,8 @@ final class DetailStandardTests: XCTestCase {
             Fixtures.watch(UID.n($1), watched: true, played: "2026-02-0\($0 + 1)T00:00:00Z")
         }
         let catalog = show(watch)
-        XCTAssertEqual(catalog.playAction(for: 10)?.label, "Play S1E1")
-        XCTAssertEqual(catalog.playAction(for: 12)?.label, "Play S2E1")
+        XCTAssertEqual(catalog.playAction(for: 10)?.target.id, 101)
+        XCTAssertEqual(catalog.playAction(for: 12)?.target.id, 201)
         XCTAssertEqual(catalog.playAction(for: 12)?.resumes, false)
     }
 
