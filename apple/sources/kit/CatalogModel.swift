@@ -361,25 +361,31 @@ public final class CatalogModel {
     private nonisolated static func search(
         _ query: String, _ limit: Int, _ profile: UID, _ db: Database
     ) throws -> SearchResult {
-        let itemOrder = try ReplicaSearch.items(matching: query, in: db)
+        // Only the first `limit` of each kind are built.
+        let ids = try UID.fetchAll(
+            db,
+            sql: """
+                SELECT id FROM (
+                    SELECT i.id, ROW_NUMBER() OVER (PARTITION BY i.kind ORDER BY \(ReplicaSearch.itemOrder)) AS n
+                    FROM item i LEFT JOIN shown_metadata s ON s.item_id = i.id
+                    WHERE \(ReplicaSearch.item(matching: query))
+                        AND i.id IN (SELECT item_id FROM profile_item WHERE account_id = ?))
+                WHERE n <= ? ORDER BY n
+                """, arguments: [profile, limit] + ReplicaSearch.arguments(query))
         let items = Dictionary(
             uniqueKeysWithValues: try ReplicaRows.items(
-                db,
-                "i.id IN (SELECT unhex(value, '-') FROM json_each(?))"
-                    + " AND i.id IN (SELECT item_id FROM profile_item WHERE account_id = ?)",
-                [ReplicaRows.json(itemOrder), profile], for: profile
+                db, "i.id IN (SELECT unhex(value, '-') FROM json_each(?))", [ReplicaRows.json(ids)], for: profile
             ).map { ($0.id, $0) })
-        let personOrder = try ReplicaSearch.people(matching: query, in: db)
-        let people = Dictionary(
-            uniqueKeysWithValues: try Row.fetchAll(
-                db, sql: Self.peopleSQL + " AND p.id IN (SELECT unhex(value, '-') FROM json_each(?))",
-                arguments: [profile, ReplicaRows.json(personOrder)]
-            ).map(ReplicaRows.person).map { ($0.id, $0) })
-        let found = itemOrder.compactMap { items[$0] }
-        let kind = { (kind: ItemKind) in Array(found.filter { $0.kind == kind }.prefix(limit)) }
+        let found = ids.compactMap { items[$0] }
+        let kind = { (kind: ItemKind) in found.filter { $0.kind == kind } }
         var result = SearchResult.empty
         (result.movies, result.shows, result.episodes) = (kind(.movie), kind(.show), kind(.episode))
-        result.people = Array(personOrder.compactMap { people[$0] }.prefix(limit))
+        result.people = try Row.fetchAll(
+            db,
+            sql: Self.peopleSQL + " AND \(ReplicaSearch.person(matching: query))"
+                + " ORDER BY \(ReplicaSearch.personOrder) LIMIT ?",
+            arguments: [profile, limit] + ReplicaSearch.arguments(query)
+        ).map(ReplicaRows.person)
         let music = MusicRows.Filter(query: query, limit: limit)
         result.artists = try MusicRows.artists(db, profile, music).0
         result.albums = try MusicRows.albums(db, profile, music).0

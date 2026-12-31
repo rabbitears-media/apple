@@ -67,24 +67,37 @@ public enum ReplicaSearch {
             db,
             sql: """
                 SELECT i.id FROM item i LEFT JOIN shown_metadata s ON s.item_id = i.id
-                WHERE \(candidates("fts_item", "item_id", "i.id", query)) (:q = ''
-                    OR i.kind IN ('movie', 'show') AND instr(lower(i.parsed_title), lower(:q)) > 0
-                    OR i.kind IN ('movie', 'show', 'episode') AND instr(lower(s.title), lower(:q)) > 0)
-                ORDER BY NOT (instr(lower(i.parsed_title), lower(:q)) = 1
-                        OR instr(lower(COALESCE(s.title, '')), lower(:q)) = 1),
-                    \(ReplicaRows.titleOrder)
+                WHERE \(item(matching: query)) ORDER BY \(itemOrder)
                 """, arguments: arguments(query))
     }
 
     public static func people(matching query: String, in db: Database) throws -> [UID] {
         try UID.fetchAll(
-            db,
-            sql: """
-                SELECT p.id FROM person p
-                WHERE \(candidates("fts_person", "person_id", "p.id", query)) instr(lower(p.name), lower(:q)) > 0
-                ORDER BY instr(lower(p.name), lower(:q)) != 1, p.name COLLATE NOCASE, p.id
-                """, arguments: arguments(query))
+            db, sql: "SELECT p.id FROM person p WHERE \(person(matching: query)) ORDER BY \(personOrder)",
+            arguments: arguments(query))
     }
+
+    /// The movies, shows and episodes the query finds, over `item i` and its
+    /// `shown_metadata s`; it and the orders bind `arguments(query)`.
+    static func item(matching query: String) -> String {
+        """
+        \(candidates("fts_item", "item_id", "i.id", query)) (:q = ''
+            OR i.kind IN ('movie', 'show') AND instr(lower(i.parsed_title), lower(:q)) > 0
+            OR i.kind IN ('movie', 'show', 'episode') AND instr(lower(s.title), lower(:q)) > 0)
+        """
+    }
+
+    static let itemOrder = """
+        NOT (instr(lower(i.parsed_title), lower(:q)) = 1 OR instr(lower(COALESCE(s.title, '')), lower(:q)) = 1),
+            \(ReplicaRows.titleOrder)
+        """
+
+    /// The people the query finds, over `person p`.
+    static func person(matching query: String) -> String {
+        "\(candidates("fts_person", "person_id", "p.id", query)) instr(lower(p.name), lower(:q)) > 0"
+    }
+
+    static let personOrder = "instr(lower(p.name), lower(:q)) != 1, p.name COLLATE NOCASE, p.id"
 
     /// The rows `table` finds for the query, as a condition on `id`; none
     /// for a query too short to hold a trigram, which every row then meets.
@@ -93,7 +106,7 @@ public enum ReplicaSearch {
     }
 
     /// The query, and as `match` one FTS5 string, which a trigram table reads as a substring.
-    private static func arguments(_ query: String) -> StatementArguments {
+    static func arguments(_ query: String) -> StatementArguments {
         guard query.count >= shortest else { return ["q": query] }
         return ["q": query, "match": "\"\(query.replacingOccurrences(of: "\"", with: "\"\""))\""]
     }

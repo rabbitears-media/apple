@@ -258,6 +258,7 @@ final class CatalogModelTests: XCTestCase {
         XCTAssertEqual(found.sections, [.movies, .tv, .songs, .albums, .artists, .videos, .channels, .people])
         let limited = await avery.search("dune", limit: 1)
         let one = try XCTUnwrap(limited)
+        XCTAssertEqual(one.movies.map(\.id) + one.people.map(\.id), [20, 6], "the first of each")
         XCTAssertEqual(one.channels.map(\.id), [51])
         XCTAssertEqual(one.videos.map(\.id), [52])
         XCTAssertTrue(transport.sent.isEmpty, "the server’s search is not asked")
