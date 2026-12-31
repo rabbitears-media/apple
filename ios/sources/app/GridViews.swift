@@ -38,9 +38,11 @@ struct GridView: View {
                     if items.isEmpty {
                         Text(emptyText).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity).padding(40)
                     }
+                    let ids = items.map(\.id)
                     ColumnGrid(.posters) {
                         ForEach(items) { Tile(item: $0).selectable($0.id) }
                     }
+                    .selectingAll(.init { ids }, token: ids)
                 }
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
@@ -49,10 +51,6 @@ struct GridView: View {
         .pulling { await reload() }
         .barTitle(title)
         .selecting(selection, view == .titles ? (kind == .movie ? .movie : .show) : nil)
-        .onAppear {
-            // Every title matching the filters, not only those scrolled in.
-            selection.source = .init { titles(app.filters(list)).map(\.id) }
-        }
         .holdingWatch(
             $held, of: model, paced: app.followsWatch(list),
             key: "\(app.sort(list).rawValue)/\(app.reversed(list))/\(filters.hashValue)"
