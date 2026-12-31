@@ -12,7 +12,14 @@ extension PlayerModel {
             if let askedWith, askedWith.facts == facts, askedWith.quality == quality { return }
             return await retune(station)
         }
-        if let sent = askedWith {
+        // The facts name no network, so a move between two with the same ones is found by asking again.
+        var moved = false
+        if group == .network {
+            let home = endpoint.atHome
+            await endpoint.confirmHome(using: client, on: facts.path)
+            moved = endpoint.atHome != home
+        }
+        if let sent = askedWith, !moved {
             let unchanged =
                 switch group {
                 case .display: facts.screen == sent.facts.screen
