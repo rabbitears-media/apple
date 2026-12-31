@@ -31,8 +31,8 @@ public final class CarPlayLibrary {
     }
 
     public func playlists(_ limits: CarPlayLimits) async throws -> CarPlayList {
-        let playlists = try await music.read { db, me in try PlaylistRows.playlists(db, profile: me) }
-        let rows = playlists.filter { $0.kind == .music }.map {
+        let playlists = try await music.read { db, me in try PlaylistRows.playlists(db, profile: me, kind: .music) }
+        let rows = playlists.map {
             Self.playlistRow($0, detail: Format.count($0.itemCount, "song"))
         }
         let onAir = StationsModel.onNow(await stations.list(.music) ?? []).map(Self.stationRow)
@@ -57,23 +57,27 @@ public final class CarPlayLibrary {
         return CarPlayList(title: letter, sections: [CarPlaySection(header: nil, index: nil, rows: Array(rows))])
     }
 
-    /// Albums only, newest first; Play replaces Popular.
+    /// Albums only, newest first, as Artist reads them; Play replaces Popular, which the car never waits on.
     public func artist(_ id: UID, _ limits: CarPlayLimits) async throws -> CarPlayList {
-        let detail = try await music.artist(id)
-        let rows = detail.albums.map {
+        let (artist, albums) = try await music.read { db, me in
+            (
+                try found(MusicRows.artists(db, me, .init(id: id)).0),
+                try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all)).0
+            )
+        }
+        let rows = albums.map {
             Self.albumRow($0, detail: $0.year.map(String.init), action: .open(.album($0.id)))
         }
         return CarPlayList(
-            title: detail.artist.name, play: .artist(id, name: detail.artist.name),
+            title: artist.name, play: .artist(id, name: artist.name),
             sections: [CarPlaySection(header: nil, index: nil, rows: rows)]
         ).capped(limits)
     }
 
     /// Tracks by title only, in disc then track order.
     public func album(_ id: UID, _ limits: CarPlayLimits) async throws -> CarPlayList {
-        let detail = try await music.album(id)
-        let album = detail.album
-        let rows = detail.songs.enumerated().map { index, song in
+        let (album, songs) = try await albumSongs(id)
+        let rows = songs.enumerated().map { index, song in
             CarPlayRow(
                 text: song.title, detail: nil, art: nil, action: .playTrack(index),
                 marker: .song(song.id))
@@ -81,7 +85,7 @@ public final class CarPlayLibrary {
         return CarPlayList(
             title: album.title, play: .album(id),
             sections: [CarPlaySection(header: nil, index: nil, rows: rows)],
-            queue: CarPlayQueue(songs: detail.songs, source: album.title, playlistId: nil)
+            queue: CarPlayQueue(songs: songs, source: album.title, playlistId: nil)
         ).capped(limits)
     }
 
@@ -102,8 +106,8 @@ public final class CarPlayLibrary {
     public func queue(for playable: CarPlayPlayable) async throws -> CarPlayQueue {
         switch playable {
         case .album(let id):
-            let detail = try await music.album(id)
-            return CarPlayQueue(songs: detail.songs, source: detail.album.title, playlistId: nil)
+            let (album, songs) = try await albumSongs(id)
+            return CarPlayQueue(songs: songs, source: album.title, playlistId: nil)
         case .artist(let id, let name):
             return CarPlayQueue(songs: try await music.songs(byArtist: id), source: name, playlistId: nil)
         case .playlist(let id):
@@ -168,24 +172,30 @@ public final class CarPlayLibrary {
             })
     }
 
+    /// The rows show only a name, so the read builds no album's or artist's counts.
     private func everything(_ group: MusicLetterGroup, letter: String?) async throws -> [CarPlayRow] {
+        let filter = MusicRows.Filter(letter: letter, albumSort: .title, limit: MusicRows.Filter.all)
         switch group {
         case .albums:
-            let albums = try await call {
-                try await allPages { offset in
-                    let page = try await self.music.albums(sort: .title, letter: letter, offset: offset, limit: 200)
-                    return (page.items, page.nextOffset)
-                }
+            let albums = try await music.read { db, me in try MusicRows.albumNames(db, me, filter) }
+            return albums.map {
+                CarPlayRow(
+                    text: $0.name, detail: $0.artistName, art: .square($0.id), action: .open(.album($0.id)),
+                    marker: .album($0.id))
             }
-            return albums.map { Self.albumRow($0, detail: $0.artistName, action: .open(.album($0.id))) }
         case .artists:
-            let artists = try await call {
-                try await allPages { offset in
-                    let page = try await self.music.artists(letter: letter, offset: offset, limit: 200)
-                    return (page.items, page.nextOffset)
-                }
-            }
-            return artists.map(Self.artistRow)
+            let artists = try await music.read { db, me in try MusicRows.artistNames(db, me, filter) }
+            return artists.map { Self.artistRow(id: $0.id, name: $0.name) }
+        }
+    }
+
+    /// An album and its songs as Album reads them, without its More by the artist.
+    private func albumSongs(_ id: UID) async throws -> (MusicAlbum, [MusicSong]) {
+        try await music.read { db, me in
+            (
+                try found(MusicRows.albums(db, me, .init(id: id)).0),
+                try MusicRows.songs(db, me, .init(albumId: id, limit: MusicRows.Filter.all)).0
+            )
         }
     }
 
@@ -200,19 +210,13 @@ public final class CarPlayLibrary {
         return (playlist, CarPlayQueue(songs: rows.songs, source: playlist.name, playlistId: id))
     }
 
-    private func call<T>(_ body: () async throws -> T) async throws -> T {
-        do { return try await body() } catch { throw AppError.from(error, unauthorized: .signedOut) }
-    }
-
     private static func albumRow(_ album: MusicAlbum, detail: String?, action: CarPlayAction) -> CarPlayRow {
         CarPlayRow(
             text: album.title, detail: detail, art: .square(album.id), action: action, marker: .album(album.id))
     }
 
-    private static func artistRow(_ artist: MusicArtist) -> CarPlayRow {
-        CarPlayRow(
-            text: artist.name, detail: nil, art: .round(artist.id), action: .open(.artist(artist.id)),
-            marker: nil)
+    private static func artistRow(id: UID, name: String) -> CarPlayRow {
+        CarPlayRow(text: name, detail: nil, art: .round(id), action: .open(.artist(id)), marker: nil)
     }
 
     private static func playlistRow(_ playlist: Playlist, detail: String) -> CarPlayRow {
@@ -259,6 +263,6 @@ public final class CarPlayLibrary {
         if let album = recent.album {
             return albumRow(album, detail: album.artistName, action: .open(.album(album.id)))
         }
-        return recent.artist.map(artistRow)
+        return recent.artist.map { artistRow(id: $0.id, name: $0.name) }
     }
 }

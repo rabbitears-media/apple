@@ -124,15 +124,17 @@ final class WatchStepReplicaTests: XCTestCase {
     }
 
     func testOnePlaylistReadsAsTheListReadsIt() async throws {
-        let (listed, each, reached) = try await library().read { db in
+        let (listed, each, music, reached) = try await library().read { db in
             let listed = try PlaylistRows.playlists(db, profile: 1)
             return (
                 listed, try listed.map { try PlaylistRows.playlist(db, profile: 1, id: $0.id) },
+                try PlaylistRows.playlists(db, profile: 1, kind: .music),
                 try PlaylistRows.reaches(db, profile: 1, id: 97)
             )
         }
         XCTAssertEqual(listed.map(\.id), [90, 80, 95, 91, 85, 93])
         XCTAssertEqual(each, listed)
+        XCTAssertEqual(music, listed.filter { $0.kind == .music })
         XCTAssertFalse(reached, "no such playlist")
     }
 

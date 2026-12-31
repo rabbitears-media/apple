@@ -40,7 +40,6 @@ enum MusicRows {
     }
 
     static func artists(_ db: Database, _ profile: UID, _ filter: Filter) throws -> ([MusicArtist], Int?) {
-        let by = "\(sortKey("a")), a.id"
         let rows = try page(
             db, profile, filter,
             """
@@ -48,10 +47,12 @@ enum MusicRows {
                 \(ReplicaRows.art("poster_url", "a.id", ":me")) AS poster_url,
                 CASE WHEN k.mode THEN m.clean_album_count ELSE m.album_count END AS album_count,
                 CASE WHEN k.mode THEN m.clean_song_count ELSE m.song_count END AS song_count
-            """ + " \(artistsFrom()) ORDER BY \(order(filter, "a", by))")
+            """ + " \(artistsFrom()) ORDER BY \(order(filter, "a", artistOrder))")
         let extras = try extras(db, rows.0)
         return (rows.0.map { artist($0, extras[$0["id"]]) }, rows.1)
     }
+
+    private static let artistOrder = "\(sortKey("a")), a.id"
 
     /// An artist row: id, library_id, parsed_title, sort_title, added_at, album_count, song_count, poster_url.
     static func artist(_ row: Row, _ extras: Extras?) -> MusicArtist {
@@ -71,13 +72,6 @@ enum MusicRows {
 
     /// Without `lastPlayedAt`: the profile's plays are not in the replica.
     static func albums(_ db: Database, _ profile: UID, _ filter: Filter) throws -> ([MusicAlbum], Int?) {
-        let by =
-            switch filter.albumSort ?? .title {
-            case .artist: "\(sortKey("ar")), al.parsed_year, \(sortKey("al")), al.id"
-            case .year: "al.parsed_year IS NULL, al.parsed_year DESC, \(sortKey("al")), al.id"
-            case .added: "al.added_at DESC, al.id DESC"
-            case .title, .unknown: "\(sortKey("al")), al.id"
-            }
         let rows = try page(
             db, profile, filter,
             """
@@ -85,9 +79,18 @@ enum MusicRows {
                 \(ReplicaRows.art("poster_url", "al.id", ":me")) AS poster_url,
                 CASE WHEN k.mode THEN m.clean_song_count ELSE m.song_count END AS song_count,
                 CASE WHEN k.mode THEN m.clean_duration_ms ELSE m.duration_ms END AS duration_ms, m.lossless
-            """ + " \(albumsFrom()) ORDER BY \(order(filter, "al", by))")
+            """ + " \(albumsFrom()) ORDER BY \(order(filter, "al", albumOrder(filter)))")
         let extras = try extras(db, rows.0)
         return (rows.0.map { album($0, extras[$0["id"]]) }, rows.1)
+    }
+
+    private static func albumOrder(_ filter: Filter) -> String {
+        switch filter.albumSort ?? .title {
+        case .artist: "\(sortKey("ar")), al.parsed_year, \(sortKey("al")), al.id"
+        case .year: "al.parsed_year IS NULL, al.parsed_year DESC, \(sortKey("al")), al.id"
+        case .added: "al.added_at DESC, al.id DESC"
+        case .title, .unknown: "\(sortKey("al")), al.id"
+        }
     }
 
     /// An album row: id, library_id, parent_id, parsed_title, parsed_year, added_at, artist_name, song_count,
@@ -358,5 +361,34 @@ enum MusicRows {
                 Genre(id: row["id"], name: row["name"], tmdbId: row["tmdb_id"]))
         }
         return out
+    }
+}
+
+/// Albums and artists for a list that shows only their names.
+extension MusicRows {
+    /// An album or artist as a list that shows only its name reads it.
+    struct Name: Sendable {
+        let id: UID
+        let name: String
+        /// An album's artist.
+        var artistName: String?
+    }
+
+    /// Every artist `artists` lists for `filter`, without their counts and extras.
+    static func artistNames(_ db: Database, _ profile: UID, _ filter: Filter) throws -> [Name] {
+        let sql = "SELECT a.id, a.parsed_title \(artistsFrom()) ORDER BY \(order(filter, "a", artistOrder))"
+        return try Row.fetchAll(db, sql: sql, arguments: filter.arguments(profile, for: sql)).map {
+            Name(id: $0["id"], name: $0["parsed_title"])
+        }
+    }
+
+    /// Every album `albums` lists for `filter`, without their counts and extras.
+    static func albumNames(_ db: Database, _ profile: UID, _ filter: Filter) throws -> [Name] {
+        let sql =
+            "SELECT al.id, al.parsed_title, m.artist_name \(albumsFrom())"
+            + " ORDER BY \(order(filter, "al", albumOrder(filter)))"
+        return try Row.fetchAll(db, sql: sql, arguments: filter.arguments(profile, for: sql)).map {
+            Name(id: $0["id"], name: $0["parsed_title"], artistName: $0["artist_name"])
+        }
     }
 }

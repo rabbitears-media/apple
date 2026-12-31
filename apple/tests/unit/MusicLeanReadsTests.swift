@@ -7,6 +7,27 @@ import XCTest
 
 /// Reads that skip what their screen does not show.
 extension MusicModelTests {
+    func testTheNameListsListWhatTheFullListsListWithoutTheirCounts() async throws {
+        let replica = try library()
+        for profile: UID in [1, 3] {
+            for letter: String? in [nil, "I", "B", "Z"] {
+                let filter = MusicRows.Filter(letter: letter, albumSort: .title, limit: MusicRows.Filter.all)
+                let (albums, albumNames, artists, artistNames) = try await replica.read { db in
+                    (
+                        try MusicRows.albums(db, profile, filter).0, try MusicRows.albumNames(db, profile, filter),
+                        try MusicRows.artists(db, profile, filter).0, try MusicRows.artistNames(db, profile, filter)
+                    )
+                }
+                let shown = "\(profile) \(letter ?? "all")"
+                XCTAssertEqual(
+                    albumNames.map { "\($0.id) \($0.name) \($0.artistName ?? "")" },
+                    albums.map { "\($0.id) \($0.title) \($0.artistName)" }, shown)
+                XCTAssertEqual(artistNames.map { "\($0.id) \($0.name)" }, artists.map { "\($0.id) \($0.name)" }, shown)
+                if letter == nil { XCTAssertEqual(albums.count, profile == 1 ? 5 : 4, shown) }
+            }
+        }
+    }
+
     func testPopularIsReadAgainOnlyOnceTheProfilesPlaysOfTheArtistMove() async throws {
         let replica = try played()
         transport.routes["GET /music/songs"] = (.ok, Fixtures.page([Fixtures.song(7, "Undated Song")]))

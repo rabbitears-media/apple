@@ -84,9 +84,16 @@ enum PlaylistRows {
         """
     }
 
-    /// The playlists profile_playlist lists for the profile, by name, as listPlaylists answers.
-    static func playlists(_ db: Database, profile: UID) throws -> [Playlist] {
-        try playlists(db, profile: profile, order: orderTable, where: "p.id IN \(listed)")
+    /// The playlists profile_playlist lists for the profile, by name, as listPlaylists answers; with `kind`,
+    /// those of that kind.
+    static func playlists(_ db: Database, profile: UID, kind: PlaylistKind? = nil) throws -> [Playlist] {
+        guard kind != nil else {
+            return try playlists(db, profile: profile, order: orderTable, where: "p.id IN \(listed)")
+        }
+        return try playlists(
+            db, profile: profile, kind: kind,
+            order: order(of: "e.playlist_id IN (SELECT k.id FROM playlist k WHERE k.kind = :kind)"),
+            where: "p.id IN \(listed) AND p.kind = :kind")
     }
 
     /// One playlist the profile owns or that profile_playlist lists, as getPlaylist answers; nil when neither.
@@ -108,7 +115,8 @@ enum PlaylistRows {
     /// playlist but those `condition` keeps: each further copy of that order in the read, or of profile_playlist,
     /// which reads it too, adds the cursors that SQLite counts toward its subquery nesting limit.
     private static func playlists(
-        _ db: Database, profile: UID, id: UID? = nil, order: String, where condition: String
+        _ db: Database, profile: UID, id: UID? = nil, kind: PlaylistKind? = nil, order: String,
+        where condition: String
     ) throws -> [Playlist] {
         let rows = try Row.fetchAll(
             db,
@@ -148,7 +156,7 @@ enum PlaylistRows {
                         WHERE \(seen("r.item_id")) GROUP BY r.playlist_id) t ON t.playlist_id = p.id
                 WHERE \(condition)) q
                 ORDER BY q.name COLLATE NOCASE, q.id
-                """, arguments: ["profile": profile, "playlist": id])
+                """, arguments: ["profile": profile, "playlist": id, "kind": kind?.rawValue])
         return rows.compactMap { row in
             guard let kind = PlaylistKind(rawValue: row["kind"]),
                 let access = Components.Schemas.PlaylistAccess(rawValue: row["access"])
