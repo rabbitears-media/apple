@@ -123,6 +123,33 @@ final class WatchStepReplicaTests: XCTestCase {
             "80 has two of its six rows watched, 85 one of four, and 90 none to watch")
     }
 
+    func testOnePlaylistReadsAsTheListReadsIt() async throws {
+        let (listed, each, reached) = try await library().read { db in
+            let listed = try PlaylistRows.playlists(db, profile: 1)
+            return (
+                listed, try listed.map { try PlaylistRows.playlist(db, profile: 1, id: $0.id) },
+                try PlaylistRows.reaches(db, profile: 1, id: 97)
+            )
+        }
+        XCTAssertEqual(listed.map(\.id), [90, 80, 95, 91, 85, 93])
+        XCTAssertEqual(each, listed)
+        XCTAssertFalse(reached, "no such playlist")
+    }
+
+    func testOnePlaylistsPlayOrderSearchesItsEntriesRatherThanEveryPlaylists() async throws {
+        let plan = try await library().read { db in
+            try Row.fetchAll(
+                db, sql: "EXPLAIN QUERY PLAN SELECT * FROM \(PlaylistRows.playlistOrderTable) r",
+                arguments: ["playlist": UID.n(80)]
+            ).map { $0["detail"] as String }
+        }
+        let shown = plan.joined(separator: "\n")
+        let entries = plan.filter { $0.contains("playlist_entry") }
+        XCTAssertFalse(entries.contains { $0.hasPrefix("SCAN") }, shown)
+        XCTAssertEqual(
+            entries.filter { $0.contains("(playlist_id=?)") }.count, 8, "each branch looks its entries up: \(shown)")
+    }
+
     func testEntriesStepAsTitlesOrContainersAndASongHasNone() async throws {
         let (movies, videos, songs) = try await library().read { db in
             (

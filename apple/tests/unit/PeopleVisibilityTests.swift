@@ -102,6 +102,8 @@ final class PeopleVisibilityTests: XCTestCase {
         "MusicRows.albumTable": reads(MusicRows.albumTable),
         "MusicRows.songTable": reads(MusicRows.songTable),
         "PlaylistRows.orderTable": reads(PlaylistRows.orderTable),
+        "PlaylistRows.playlistOrderTable": reads(PlaylistRows.playlistOrderTable),
+        "order": reads(PlaylistRows.orderTable),
         "OccasionsModel.memberTable": reads(OccasionsModel.memberTable),
         "ReplicaRows.shownCredits": reads(ReplicaRows.shownCredits),
         "ReplicaRows.watchStateTable": reads(ReplicaRows.watchStateTable),

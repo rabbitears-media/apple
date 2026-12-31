@@ -74,8 +74,8 @@ public final class UpNextModel {
             return try titled(next, profile, db)
         }
         // A collection plays its movies in the order it was opened with, as a Shuffle plays its own.
-        guard queue.playlistId != nil else { return try nextShuffled(in: queue, profile, db) }
-        return try nextRow(after: id, in: queue, profile, db)
+        guard let playlist = queue.playlistId else { return try nextShuffled(in: queue, profile, db) }
+        return try nextRow(after: id, in: queue, playlist: playlist, profile, db)
     }
 
     /// A Shuffle's next row the profile may see with a file on disk; nothing follows its last.
@@ -98,23 +98,16 @@ public final class UpNextModel {
     /// NextRow: the row after `queue`'s index of its play order the profile
     /// may see, else after the item's first row, skipping rows with no file on disk.
     private nonisolated static func nextRow(
-        after id: Item.ID, in queue: VideoQueue, _ profile: UID, _ db: Database
+        after id: Item.ID, in queue: VideoQueue, playlist: UID, _ profile: UID, _ db: Database
     ) throws -> Next? {
-        guard
-            try Bool.fetchOne(
-                db,
-                sql: """
-                    SELECT 1 FROM playlist p WHERE p.id = ?1 AND (p.owner_id = ?2
-                        OR p.id IN (SELECT playlist_id FROM profile_playlist WHERE account_id = ?2))
-                    """, arguments: [queue.playlistId, profile]) == true
-        else { return nil }
+        guard try PlaylistRows.reaches(db, profile: profile, id: playlist) else { return nil }
         let rows = try Row.fetchAll(
             db,
             sql: """
                 SELECT r.item_id, r.edition_id, \(ReplicaRows.unavailable("r.item_id")) AS gone
-                FROM \(PlaylistRows.orderTable) r
-                WHERE r.playlist_id = ? AND \(ReplicaRows.seen("r.item_id")) ORDER BY r.seq
-                """, arguments: [queue.playlistId, profile])
+                FROM \(PlaylistRows.playlistOrderTable) r
+                WHERE \(ReplicaRows.seen("r.item_id", profile: ":profile")) ORDER BY r.seq
+                """, arguments: ["playlist": playlist, "profile": profile])
         let ids = rows.map { $0["item_id"] as UID }
         guard
             let at = ids.indices.contains(queue.index) && ids[queue.index] == id ? queue.index : ids.firstIndex(of: id),

@@ -17,49 +17,63 @@ enum PlaylistRows {
     /// oldest first; a show or season its episodes; an album its songs; an artist its albums' songs, newest
     /// album first, then the songs it performs on others'; a collection its movies by release. A row whose
     /// edition has no file is left out. A table to read FROM under an alias.
-    static let orderTable = """
+    static let orderTable = order(of: "TRUE")
+
+    /// `orderTable` for the one playlist bound at :playlist, whose entries alone it reads.
+    static let playlistOrderTable = order(of: "e.playlist_id = :playlist")
+
+    /// `entries` filters each branch's `playlist_entry e` before it expands, so the index on playlist_id serves it.
+    private static func order(of entries: String) -> String {
+        """
         (WITH x AS (
             SELECT e.id AS entry_id, e.rank AS pos, i.id AS item_id,
                 COALESCE(e.edition_id, \(ActionQueue.defaultEdition("i.id"))) AS edition_id,
                 0 AS k1, 0 AS k2, '' AS k3, 0 AS k4, 0 AS k5, 0 AS k6, 0 AS k7, '' AS k8
             FROM playlist_entry e CROSS JOIN item i ON i.id = e.item_id
-            WHERE i.kind IN ('movie', 'episode', 'song', 'video')
+            WHERE \(entries) AND i.kind IN ('movie', 'episode', 'song', 'video')
             UNION ALL
             SELECT e.id, e.rank, v.id, \(ActionQueue.defaultEdition("v.id")), yv.published_at IS NULL,
                 COALESCE(yv.published_at, 0), '', v.added_at, 0, 0, 0, ''
             FROM playlist_entry e CROSS JOIN item v ON v.parent_id = e.item_id AND v.kind = 'video'
                 LEFT JOIN item_metadata yv ON yv.item_id = v.id
+            WHERE \(entries)
             UNION ALL
             SELECT e.id, e.rank, ep.id, \(ActionQueue.defaultEdition("ep.id")), COALESCE(se.season_number, 0) = 0,
                 se.season_number, '', se.id, 0, 0, ep.episode_number, ''
             FROM playlist_entry e CROSS JOIN item se ON se.parent_id = e.item_id AND se.kind = 'season'
                 CROSS JOIN item ep ON ep.parent_id = se.id AND ep.kind = 'episode'
+            WHERE \(entries)
             UNION ALL
             SELECT e.id, e.rank, ep.id, \(ActionQueue.defaultEdition("ep.id")), 0, 0, '', 0, 0, 0,
                 ep.episode_number, ''
             FROM playlist_entry e CROSS JOIN item ep ON ep.parent_id = e.item_id AND ep.kind = 'episode'
+            WHERE \(entries)
             UNION ALL
             SELECT e.id, e.rank, s.id, \(ActionQueue.defaultEdition("s.id")), 0, 0, '', 0, COALESCE(s.disc_number, 1),
                 s.track_number IS NULL, s.track_number, COALESCE(s.sort_title, s.parsed_title)
             FROM playlist_entry e CROSS JOIN item s ON s.parent_id = e.item_id AND s.kind = 'song'
+            WHERE \(entries)
             UNION ALL
             SELECT e.id, e.rank, s.id, \(ActionQueue.defaultEdition("s.id")), al.parsed_year IS NULL, -al.parsed_year,
                 COALESCE(al.sort_title, al.parsed_title), al.id, COALESCE(s.disc_number, 1), s.track_number IS NULL,
                 s.track_number, COALESCE(s.sort_title, s.parsed_title)
             FROM playlist_entry e CROSS JOIN item al ON al.parent_id = e.item_id AND al.kind = 'album'
                 CROSS JOIN item s ON s.parent_id = al.id AND s.kind = 'song'
+            WHERE \(entries)
             UNION ALL
             SELECT e.id, e.rank, s.id, \(ActionQueue.defaultEdition("s.id")), al.parsed_year IS NULL, -al.parsed_year,
                 COALESCE(al.sort_title, al.parsed_title), al.id, COALESCE(s.disc_number, 1), s.track_number IS NULL,
                 s.track_number, COALESCE(s.sort_title, s.parsed_title)
             FROM playlist_entry e CROSS JOIN item s ON s.artist_id = e.item_id AND +s.kind = 'song'
                 CROSS JOIN item al ON al.id = s.parent_id AND al.parent_id != e.item_id
+            WHERE \(entries)
             UNION ALL
             SELECT e.id, e.rank, item.id, \(ActionQueue.defaultEdition("item.id")), 0, 0,
                 COALESCE((SELECT md.release_date FROM shown_metadata md WHERE md.item_id = item.id),
                     CAST(item.parsed_year AS TEXT), '~'), 0, 0, 0, 0, item.sort_title
             FROM playlist_entry e CROSS JOIN collection_movie cm ON cm.collection_id = e.collection_id
-                CROSS JOIN item ON item.id = cm.item_id)
+                CROSS JOIN item ON item.id = cm.item_id
+            WHERE \(entries))
         SELECT pe.playlist_id,
             ROW_NUMBER() OVER (PARTITION BY pe.playlist_id ORDER BY x.pos, x.entry_id, x.k1, x.k2,
                 x.k3 COLLATE NOCASE, x.k4, x.k5, x.k6, x.k7, x.k8 COLLATE NOCASE, x.item_id) - 1 AS seq,
@@ -68,26 +82,33 @@ enum PlaylistRows {
         FROM x CROSS JOIN playlist_entry pe ON pe.id = x.entry_id
         WHERE x.edition_id IS NULL OR EXISTS (SELECT 1 FROM edition_file vf WHERE vf.edition_id = x.edition_id))
         """
+    }
 
     /// The playlists profile_playlist lists for the profile, by name, as listPlaylists answers.
     static func playlists(_ db: Database, profile: UID) throws -> [Playlist] {
-        try playlists(db, profile: profile, where: "p.id IN \(listed)")
+        try playlists(db, profile: profile, order: orderTable, where: "p.id IN \(listed)")
     }
 
     /// One playlist the profile owns or that profile_playlist lists, as getPlaylist answers; nil when neither.
     static func playlist(_ db: Database, profile: UID, id: UID) throws -> Playlist? {
-        try playlists(
-            db, profile: profile, id: id, where: "p.id = :id AND (p.owner_id = :profile OR p.id IN \(listed))"
-        )
-        .first
+        try playlists(db, profile: profile, id: id, order: playlistOrderTable, where: reached).first
+    }
+
+    /// Whether `playlist(id:)` finds the playlist, without reading it.
+    static func reaches(_ db: Database, profile: UID, id: UID) throws -> Bool {
+        try Bool.fetchOne(
+            db, sql: "SELECT EXISTS (SELECT 1 FROM playlist p WHERE \(reached))",
+            arguments: ["playlist": id, "profile": profile]) ?? false
     }
 
     private static let listed = "(SELECT playlist_id FROM profile_playlist WHERE account_id = :profile)"
+    private static let reached = "p.id = :playlist AND (p.owner_id = :profile OR p.id IN \(listed))"
 
-    /// `t` holds each playlist's rows the profile may see, read in one pass over the play order: each further
-    /// copy of that order in the read adds the cursors that SQLite counts toward its subquery nesting limit.
+    /// `t` holds each playlist's rows the profile may see, read in one pass over `order`, which need hold no
+    /// playlist but those `condition` keeps: each further copy of that order in the read, or of profile_playlist,
+    /// which reads it too, adds the cursors that SQLite counts toward its subquery nesting limit.
     private static func playlists(
-        _ db: Database, profile: UID, id: UID? = nil, where condition: String
+        _ db: Database, profile: UID, id: UID? = nil, order: String, where condition: String
     ) throws -> [Playlist] {
         let rows = try Row.fetchAll(
             db,
@@ -122,12 +143,12 @@ enum PlaylistRows {
                 FROM playlist p
                     LEFT JOIN (SELECT r.playlist_id, COUNT(*) AS n, COALESCE(SUM(r.runtime_ms), 0) AS ms,
                             SUM(NOT COALESCE(w.watched, 0)) AS unwatched, MAX(COALESCE(w.position_ms, 0) > 0) AS started
-                        FROM \(PlaylistRows.orderTable) r
+                        FROM \(order) r
                             LEFT JOIN watch_state w ON w.account_id = :profile AND w.item_id = r.item_id
                         WHERE \(seen("r.item_id")) GROUP BY r.playlist_id) t ON t.playlist_id = p.id
                 WHERE \(condition)) q
                 ORDER BY q.name COLLATE NOCASE, q.id
-                """, arguments: ["profile": profile, "id": id])
+                """, arguments: ["profile": profile, "playlist": id])
         return rows.compactMap { row in
             guard let kind = PlaylistKind(rawValue: row["kind"]),
                 let access = Components.Schemas.PlaylistAccess(rawValue: row["access"])
@@ -220,9 +241,10 @@ enum PlaylistRows {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT r.entry_id, r.item_id, i.kind, r.edition_id, r.runtime_ms FROM \(PlaylistRows.orderTable) r
+                SELECT r.entry_id, r.item_id, i.kind, r.edition_id, r.runtime_ms
+                FROM \(PlaylistRows.playlistOrderTable) r
                 JOIN item i ON i.id = r.item_id
-                WHERE r.playlist_id = :playlist AND \(seen("r.item_id"))
+                WHERE \(seen("r.item_id"))
                 ORDER BY r.seq
                 """, arguments: ["playlist": playlist, "profile": profile])
         let ids = rows.map { $0["item_id"] as UID }
@@ -342,9 +364,9 @@ extension PlaylistRows {
                     SELECT r.entry_id, COUNT(*) AS n, COALESCE(SUM(r.runtime_ms), 0) AS ms,
                         COALESCE(SUM(w.watched), 0) AS watched, COALESCE(MAX(w.position_ms > 0), 0) AS started,
                         COALESCE(MAX(w.position_ms), 0) AS position_ms, MAX(w.runtime_ms) AS runtime_ms
-                    FROM \(PlaylistRows.orderTable) r
+                    FROM \(PlaylistRows.playlistOrderTable) r
                         LEFT JOIN \(ReplicaRows.watchStateTable) w ON w.account_id = :profile AND w.item_id = r.item_id
-                    WHERE r.playlist_id = :playlist AND \(seen("r.item_id"))
+                    WHERE \(seen("r.item_id"))
                     GROUP BY r.entry_id
                     """, arguments: ["playlist": playlist, "profile": profile]
             ).map { row -> (UID, EntryRows) in

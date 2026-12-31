@@ -16,7 +16,7 @@ enum DownloadRows {
 
     /// In play order, once each; nil when the profile may not see the target.
     static func titles(of target: DownloadTarget, profile: UID, _ db: Database) throws -> [Title]? {
-        let arguments: StatementArguments = ["id": target.id, "profile": profile]
+        let arguments: StatementArguments = ["id": target.id, "playlist": target.id, "profile": profile]
         let ids: [(UID, UID?)]
         switch target.scope {
         case .item:
@@ -27,12 +27,12 @@ enum DownloadRows {
             ids = try Row.fetchAll(db, sql: collection, arguments: arguments).map { ($0["item_id"], nil) }
             if ids.isEmpty { return nil }
         case .playlist:
-            guard try PlaylistRows.playlist(db, profile: profile, id: target.id) != nil else { return nil }
+            guard try PlaylistRows.reaches(db, profile: profile, id: target.id) else { return nil }
             ids = try Row.fetchAll(
                 db,
                 sql: """
-                    SELECT r.item_id, r.edition_id FROM \(PlaylistRows.orderTable) r
-                    WHERE r.playlist_id = :id AND \(open("r.item_id"))
+                    SELECT r.item_id, r.edition_id FROM \(PlaylistRows.playlistOrderTable) r
+                    WHERE \(open("r.item_id"))
                     ORDER BY r.seq
                     """, arguments: arguments
             ).map { ($0["item_id"], $0["edition_id"]) }

@@ -264,7 +264,7 @@ public final class PlaylistsModel {
         _ id: UID, _ body: @escaping @Sendable (Database, UID) throws -> T
     ) async throws -> T {
         try await replica.read { [profileId] db in
-            guard try PlaylistRows.playlist(db, profile: profileId, id: id) != nil else {
+            guard try PlaylistRows.reaches(db, profile: profileId, id: id) else {
                 throw AppError.server("not found")
             }
             return try body(db, profileId)
