@@ -209,6 +209,16 @@ struct ReplicaFixture {
     /// The header stands; the second page, a table's root, is garbage.
     static func breakPage(_ file: URL) throws { try overwrite(file, at: 4096, count: 4096) }
 
+    /// The header stands; `table`'s root page is garbage.
+    static func breakRoot(of table: String, in file: URL) throws {
+        let (root, size) = try DatabaseQueue(path: file.path(percentEncoded: false)).read { db in
+            let root = try Int.fetchOne(
+                db, sql: "SELECT rootpage FROM sqlite_schema WHERE name = ?", arguments: [table])
+            return (try XCTUnwrap(root), try XCTUnwrap(Int.fetchOne(db, sql: "PRAGMA page_size")))
+        }
+        try overwrite(file, at: UInt64((root - 1) * size), count: size)
+    }
+
     private static func overwrite(_ file: URL, at offset: UInt64, count: Int) throws {
         let handle = try FileHandle(forWritingTo: file)
         try handle.seek(toOffset: offset)

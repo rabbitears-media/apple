@@ -33,7 +33,7 @@ public final class SyncSession {
         let unopened: String?
         let outdated: Bool
 
-        /// Off the main actor, which draws the splash while the checks read both files whole.
+        /// Off the main actor, which draws the splash while the checks read the queue whole.
         static func opening(_ directory: URL) async -> Opened {
             // At the launch's own priority: it waits on this.
             await Task.detached(priority: .userInitiated) {
@@ -94,6 +94,9 @@ public final class SyncSession {
         }
         if replica.lostActions { live.say("Some changes made offline were lost.") }
         Task { [engine] in
+            if await replica.dropDamaged() {
+                reporter.report("The replica failed its check.", context: "launch.replica")
+            }
             try? await engine.catchUp()
             self.check()
         }

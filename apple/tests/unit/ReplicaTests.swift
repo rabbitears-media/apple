@@ -190,12 +190,22 @@ final class ReplicaTests: XCTestCase {
         try await assertDamagedReplicaOpensEmpty { try FileManager.default.removeItem(at: $0) }
     }
 
-    private func assertDamagedReplicaOpensEmpty(_ damage: (URL) throws -> Void) async throws {
+    func testAReplicaDamagedPastWhatOpenReadsOpensAndIsDroppedOnceChecked() async throws {
+        try await assertDamagedReplicaOpensEmpty({ try ReplicaFixture.breakRoot(of: "item", in: $0) }, checked: true)
+    }
+
+    /// `checked`: open reads none of the damage, which the session's check finds.
+    private func assertDamagedReplicaOpensEmpty(_ damage: (URL) throws -> Void, checked: Bool = false) async throws {
         try await fixture.closedWithAnAction()
         let file = fixture.directory.appending(path: try fixture.current())
         try damage(file)
 
         let reopened = try fixture.open()
+        if checked {
+            XCTAssertFalse(reopened.isEmpty)
+            let dropped = await reopened.dropDamaged()
+            XCTAssertTrue(dropped)
+        }
 
         await assertEmpty(reopened)
         XCTAssertFalse(reopened.lostActions)

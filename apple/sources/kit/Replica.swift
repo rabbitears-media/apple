@@ -190,7 +190,10 @@ public final class Replica: Sendable {
         let path = file.path(percentEncoded: false)
         var readOnly = Configuration()
         readOnly.readonly = true
-        let version = try DatabaseQueue(path: path, configuration: readOnly).read(Self.check)
+        let version = try DatabaseQueue(path: path, configuration: readOnly).read { db in
+            guard try Self.sound(db) else { throw Failure.damaged }
+            return try Self.check(db)
+        }
         var configuration = Configuration()
         configuration.prepareDatabase { [shownTo] db in ReplicaPeople.register(db) { shownTo.id.withLock { $0 } } }
         try DatabaseQueue(path: path, configuration: configuration).write { db in
@@ -362,14 +365,13 @@ public final class Replica: Sendable {
         }
     }
 
-    /// The replica's version, when it is sound and in a schema this build reads.
+    /// The replica's version, when it is in a schema this build reads.
     private static func check(_ db: Database) throws -> Int64 {
-        guard try String.fetchOne(db, sql: "PRAGMA main.quick_check") == "ok",
-            let meta = try Row.fetchOne(
-                db,
-                sql: "SELECT schema, version FROM replica_meta WHERE typeof(schema) = 'integer' "
-                    + "AND typeof(version) = 'integer' AND typeof(household_id) = 'blob'")
-        else { throw Failure.damaged }
+        let meta = try Row.fetchOne(
+            db,
+            sql: "SELECT schema, version FROM replica_meta WHERE typeof(schema) = 'integer' "
+                + "AND typeof(version) = 'integer' AND typeof(household_id) = 'blob'")
+        guard let meta else { throw Failure.damaged }
         let schema: Int64 = meta["schema"]
         guard schemas.contains(schema) else { throw Failure.unsupported(schema: schema) }
         return meta["version"]
@@ -402,5 +404,33 @@ public final class Replica: Sendable {
         for name in names where doomed(name) {
             try? FileManager.default.removeItem(at: directory.appending(path: name))
         }
+    }
+}
+
+extension Replica {
+    /// Closes and deletes the replica when SQLite's check finds it damaged,
+    /// keeping the queue, so the store is empty until a snapshot; true when
+    /// it did. The check reads the whole file, so a session runs it once
+    /// under way rather than `open` before the first read.
+    public func dropDamaged() async -> Bool {
+        guard let pool = state.withLock({ $0.pool }) else { return false }
+        let damaged: Bool
+        do { damaged = try await !pool.read(Self.sound) } catch { damaged = Self.isCorrupt(error) }
+        guard damaged else { return false }
+        // A snapshot adopted meanwhile was checked whole.
+        let name = state.withLock { state -> String? in
+            guard state.pool === pool else { return nil }
+            defer { (state.pool, state.name) = (nil, nil) }
+            return state.name
+        }
+        guard let name else { return false }
+        try? pool.close()
+        remove { $0.hasPrefix(name) }
+        try? FileManager.default.removeItem(at: pointer)
+        return true
+    }
+
+    private static func sound(_ db: Database) throws -> Bool {
+        try String.fetchOne(db, sql: "PRAGMA main.quick_check") == "ok"
     }
 }

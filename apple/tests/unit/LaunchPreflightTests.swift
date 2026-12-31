@@ -99,6 +99,20 @@ final class LaunchPreflightTests: XCTestCase {
         XCTAssertTrue(text.contains(#""launch.replica""#), text)
     }
 
+    func testAReplicaDamagedPastWhatOpenReadsIsReplacedBySnapshotAndReported() async throws {
+        try await kept()
+        try ReplicaFixture.breakRoot(of: "item", in: app.fixture.directory.appending(path: app.fixture.current()))
+        unsendable()
+
+        await app.model.restore()
+
+        try await until { app.routes.queries(.get, "/sync/snapshot") == ["schema=1"] }
+        try await until { try app.fixture.queuedOperations().contains("reportClientErrors") }
+        let text = try reported()
+        XCTAssertTrue(text.contains(#""launch.replica""#), text)
+        XCTAssertEqual(try app.fixture.queuedActions().prefix(1), ["a"], "what is queued outlives the replica")
+    }
+
     /// Every flush fails, so what is queued stays to be read.
     private func unsendable() {
         app.routes.routes["POST /sync/actions"] = (.internalServerError, Fixtures.error("internal"))
