@@ -77,5 +77,3 @@ struct EpisodeRow: View {
         .titleMenu(TitleMenu(model: model, app: app, browser: browser, item: item), here: here)
     }
 }
-
-/// `Feb 7, 2025` from an episode's air date.

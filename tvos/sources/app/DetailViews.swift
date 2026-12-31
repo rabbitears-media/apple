@@ -28,15 +28,13 @@ struct DetailView: View {
     }
 }
 
-/// A dim line of parts, with an amber marker after them.
+/// A dim line of parts.
 struct MetaLine: View {
     let parts: [String]
-    var left: String?
 
     var body: some View {
         HStack(spacing: 22) {
             if !Format.joined(parts).isEmpty { Text(Format.joined(parts)) }
-            if let left { Text(left).foregroundStyle(Theme.amber) }
         }
         .font(.system(size: 30))
         .foregroundStyle(Theme.secondary)
