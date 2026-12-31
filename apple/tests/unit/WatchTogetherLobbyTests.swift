@@ -250,6 +250,22 @@ final class WatchTogetherLobbyTests: XCTestCase {
         await details.value
     }
 
+    /// A failed list, which no event follows on a quiet server, is tried again.
+    func testAFailedListOutsideOneIsTriedAgain() async throws {
+        let idle = WatchTogetherModel(
+            client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
+            profileId: 1, itemId: 20, live: LiveFeed(), now: { [unowned self] in clock })
+        transport.routes["GET /watch-together"] = (.internalServerError, Fixtures.error("internal"))
+        let details = Task { await idle.run() }
+        try await until { self.transport.queries(.get, "/watch-together").count == 1 }
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([Fixtures.together()]))
+
+        try await until { idle.invite != nil }
+
+        details.cancel()
+        await details.value
+    }
+
     func testOpeningOneFromIdleDetailsStartsItsPoll() async throws {
         let idle = WatchTogetherModel(
             client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),

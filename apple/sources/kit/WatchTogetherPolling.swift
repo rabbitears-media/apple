@@ -34,7 +34,7 @@ extension WatchTogetherModel {
     }
 
     /// Lists the title at once, then again on each Watch Together event or
-    /// resync, until this device is in one.
+    /// resync, and after a failed list as a failed poll is, until this device is in one.
     private func listUntilIn() async {
         let (wakes, wake) = AsyncStream.makeStream(of: Void.self)
         var heard: Task<Void, Never>?
@@ -48,17 +48,29 @@ extension WatchTogetherModel {
             }
         }
         joined = wake
+        var backoff = Backoff()
+        var retry: Task<Void, Never>?
+        func list() async {
+            retry?.cancel()
+            if await refresh() { return backoff.succeeded() }
+            let wait = min(backoff.failed(), Self.retryAtMost)
+            retry = Task {
+                try? await Task.sleep(for: wait)
+                if !Task.isCancelled { wake.yield() }
+            }
+        }
         defer {
+            retry?.cancel()
             joined = nil
             if let heard {
                 heard.cancel()
                 live?.stop()
             }
         }
-        await refresh()
+        await list()
         for await _ in wakes {
             if current != nil { return }
-            await refresh()
+            await list()
         }
     }
 

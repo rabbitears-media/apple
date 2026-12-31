@@ -148,11 +148,16 @@ public final class WatchTogetherModel {
         }
     }
 
-    public func refresh() async {
-        guard let page = try? await client.listWatchTogethers(query: .init(itemId: itemId)).ok.body.json else { return }
+    /// True once the server has answered.
+    @discardableResult
+    public func refresh() async -> Bool {
+        guard let page = try? await client.listWatchTogethers(query: .init(itemId: itemId)).ok.body.json else {
+            return false
+        }
         let open = page.items.filter { $0.status != .ended && !left.contains($0.id) }
         if let mine = open.first(where: isMember) { receive(mine) }
         invite = current == nil ? open.first { !isMember($0) } : nil
+        return true
     }
 
     public func open() async {
