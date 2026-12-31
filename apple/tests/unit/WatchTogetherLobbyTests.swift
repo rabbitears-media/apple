@@ -1,4 +1,5 @@
 import Foundation
+import HTTPTypes
 import RabbitEarsAPI
 import XCTest
 
@@ -264,6 +265,27 @@ final class WatchTogetherLobbyTests: XCTestCase {
 
         details.cancel()
         await details.value
+    }
+
+    /// Signed out or locked, the server answers no list, so it is not tried again.
+    func testTheServerRefusingThisDeviceStopsTheList() async throws {
+        let refusals: [(HTTPResponse.Status, String)] = [
+            (.unauthorized, "unauthorized"), (.forbidden, "device_locked"),
+        ]
+        for (status, code) in refusals {
+            let transport = RoutingTransport()
+            let idle = WatchTogetherModel(
+                client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
+                profileId: 1, itemId: 20, live: LiveFeed(), now: { [unowned self] in clock })
+            transport.routes["GET /watch-together"] = (status, Fixtures.error(code))
+            let details = Task { await idle.run() }
+
+            try await until(code) { !transport.queries(.get, "/watch-together").isEmpty && idle.polling == nil }
+
+            details.cancel()
+            await details.value
+            XCTAssertEqual(transport.queries(.get, "/watch-together").count, 1, code)
+        }
     }
 
     func testOpeningOneFromIdleDetailsStartsItsPoll() async throws {
