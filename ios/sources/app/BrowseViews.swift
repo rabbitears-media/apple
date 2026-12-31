@@ -176,8 +176,12 @@ struct MainView: View {
                 playlists: Set(services?.playlists.playlists.map(\.id) ?? []))
         }
         .modifier(LiveUpdates(catalog: catalog, services: services)).launchReports(catalog)
-        // Outside LiveUpdates, whose playlists follower is behind the player too.
-        .environment(\.playerCovers, (browser.playing != nil || browser.tuning != nil) && !browser.pictureInPicture)
+        // Outside LiveUpdates, whose playlists follower is behind the player too. Now Playing covers the tabs as a
+        // player does; nothing inside it reads this.
+        .environment(
+            \.playerCovers,
+            (browser.playing != nil || browser.tuning != nil) && !browser.pictureInPicture || browser.showingNowPlaying
+        )
         // A link's details replace a player that covers them.
         .followingLinks(catalog, browser: browser) { item in
             (browser.playing, browser.tuning) = (nil, nil)
