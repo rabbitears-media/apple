@@ -124,7 +124,7 @@ struct CollectionView: View {
         .background(Theme.ground)
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: id) {
+        .loading(on: "\(id)/\(app.live.library)") {
             movies = await collections.movies(of: id)
             await loadPlace()
         }

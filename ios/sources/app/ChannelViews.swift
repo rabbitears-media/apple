@@ -27,7 +27,7 @@ struct ChannelView: View {
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BrowseToolbar() }
-        .loading(on: id) { await load() }
+        .loading(on: "\(id)/\(browser.revision)/\(app.live.library)") { await load() }
         .refreshingOnWatch(of: Set(videos.pager?.items.map(\.id) ?? [])) { await load() }
         .together(on: detail?.play?.id, $together) { watch, ms in
             if let video = detail?.play {
@@ -160,7 +160,7 @@ struct VideoView: View {
         .toolbar {
             BrowseToolbar()
         }
-        .loading(on: id) { await load() }
+        .loading(on: "\(id)/\(browser.revision)/\(app.live.library)") { await load() }
         .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
         .task(id: id) { await watch() }
         .loading(on: id) { await probe() }

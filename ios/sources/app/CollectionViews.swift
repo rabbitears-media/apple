@@ -119,7 +119,9 @@ struct CollectionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BrowseToolbar() }
         .addToPlaylist($addTarget)
-        .task(id: id) { self.movies = await services.collections.movies(of: id) }
+        .loading(on: "\(id)/\(browser.revision)/\(app.live.library)") {
+            self.movies = await services.collections.movies(of: id)
+        }
         .task(id: "\(id)/\(self.movies?.count ?? -1)") { await loadPlace() }
         .refreshingOnWatch(of: Set(self.movies?.map(\.id) ?? []).union([id])) { await loadPlace() }
         // Watch together plays the movie Play would, outside the collection's place.
