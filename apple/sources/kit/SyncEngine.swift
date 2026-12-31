@@ -92,9 +92,10 @@ public final class SyncEngine {
 
     /// Catches up, then again on each ring of the server's doorbell, until
     /// cancelled or unsupported. A failure, any refusal among them, is tried
-    /// again after a wait that doubles up to 30 seconds, cut short by `wake`
-    /// or the network coming back. A 401 stops; one saying the server no
-    /// longer knows the device signs it out first. `device_locked` comes to
+    /// again after a wait that doubles up to 30 seconds, or the answer's
+    /// Retry-After when longer, cut short by `wake` or the network coming
+    /// back. A 401 stops; one saying the server no longer knows the device
+    /// signs it out first. `device_locked` comes to
     /// a pass begun at Who's watching until a profile is picked, and a
     /// device locked again leaves the views that follow. `caughtUp` runs
     /// after each pass that ends.
@@ -117,16 +118,18 @@ public final class SyncEngine {
                 try await catchUp()
                 caughtUp()
                 if unsupported { return }
+                // An answered poll, not the catch-up before it, resets the wait, so a failing poll backs off.
+                while try await !rang() { backoff.succeeded() }
                 backoff.succeeded()
-                while try await !rang() {}
             } catch {
                 if Task.isCancelled { return }
                 ErrorReporter.reportUndecoded(error, at: "SyncEngine.follow")
-                if let api = APIError.from(error), api.status == 401 {
+                let api = APIError.from(error)
+                if let api, api.status == 401 {
                     if api.code == .unauthorized { await signOut() }
                     return
                 }
-                await pause(backoff.failed(), sleep)
+                await pause(max(backoff.failed(), .seconds(api?.retryAfter ?? 0)), sleep)
             }
         }
     }

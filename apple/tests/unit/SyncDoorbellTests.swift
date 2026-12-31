@@ -65,6 +65,64 @@ extension SyncEngineTests {
         XCTAssertEqual(signOuts, 0, "a 401 the server did not send stops the loop and signs nobody out")
     }
 
+    /// A proxy that cuts the long poll short: each catch-up before it succeeds, yet the wait still grows.
+    func testAFailingDoorbellBacksOffThoughEachCatchUpSucceeds() async throws {
+        try adopt(version: 5, titles: ["Antenna"])
+        changes { _ in (.ok, SyncFixture.diff(version: 5)) }
+        var rings = 0
+        transport.routes.respond = { [respond = transport.routes.respond] sent in
+            guard sent.path == "/sync/version" else { return respond?(sent) }
+            rings += 1
+            return rings <= 4
+                ? (.badGateway, "<html>502 Bad Gateway</html>") : (.unauthorized, Fixtures.error("unauthorized"))
+        }
+        let slept = Waits()
+
+        await engine().follow(sleep: { await slept.add($0) })
+
+        let waits = await slept.all
+        XCTAssertEqual(waits, [1, 2, 4, 8].map(Duration.seconds))
+    }
+
+    func testAnAnsweredDoorbellResetsTheWait() async throws {
+        try adopt(version: 5, titles: ["Antenna"])
+        changes { _ in (.ok, SyncFixture.diff(version: 5)) }
+        var rings = 0
+        transport.routes.respond = { [respond = transport.routes.respond] sent in
+            guard sent.path == "/sync/version" else { return respond?(sent) }
+            rings += 1
+            switch rings {
+            case 1, 2, 4: return (.badGateway, "<html>502 Bad Gateway</html>")
+            case 3: return (.ok, #"{"changed":true,"ranges":\#(SyncFixture.ranges())}"#)
+            default: return (.unauthorized, Fixtures.error("unauthorized"))
+            }
+        }
+        let slept = Waits()
+
+        await engine().follow(sleep: { await slept.add($0) })
+
+        let waits = await slept.all
+        XCTAssertEqual(waits, [1, 2, 1].map(Duration.seconds))
+    }
+
+    func testATooManyRequestsWaitsAtLeastItsRetryAfter() async throws {
+        try adopt(version: 5, titles: ["Antenna"])
+        var asked = 0
+        changes { _ in
+            asked += 1
+            return asked == 1
+                ? (.tooManyRequests, Fixtures.error("too_many_requests"))
+                : (.unauthorized, Fixtures.error("unauthorized"))
+        }
+        transport.routes.headers[.retryAfter] = "20"
+        let slept = Waits()
+
+        await engine().follow(sleep: { await slept.add($0) })
+
+        let waits = await slept.all
+        XCTAssertEqual(waits, [.seconds(20)])
+    }
+
     /// A refusal may pass, as a cursor the server no longer takes, which it answers with a snapshot once updated.
     func testEveryRefusalButA401IsTriedAgainAfterAWait() async throws {
         try adopt(version: 5, titles: ["Antenna"])
