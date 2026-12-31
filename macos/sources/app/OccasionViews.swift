@@ -37,7 +37,7 @@ struct OccasionScreen: View {
             await next.loadMore()
         }
         // A catalog reload re-reads the titles loaded in place, so the page keeps its rows and scroll position.
-        .task(id: model.revision) { await members?.refresh() }
+        .loading(on: model.revision, initial: false) { await members?.refresh() }
     }
 }
 
