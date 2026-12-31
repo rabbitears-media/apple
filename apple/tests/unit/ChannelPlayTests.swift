@@ -27,10 +27,13 @@ final class ChannelPlayTests: XCTestCase {
             try db.library(4, "youtube")
             try db.channel(60, "Workbench Weekly")
             try db.channel(62, "Empty")
+            try db.channel(61, "Rewatched")
             try db.video(70, "Oldest", channel: 60, published: "2026-11-10T00:00:00Z")
             try db.video(71, "Middle", channel: 60, published: "2026-11-12T00:00:00Z")
             try db.video(72, "Newest", channel: 60, published: "2026-11-16T00:00:00Z")
             try db.watch(71, for: 1, position: 60_000, played: "2026-11-20T00:00:00Z")
+            try db.video(73, "Seen", channel: 61, published: "2026-11-01T00:00:00Z")
+            try db.watch(73, for: 1, position: 30_000, watched: true, played: "2026-11-21T00:00:00Z")
         }
         let client = ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: RoutingTransport())
         let gate = gate
@@ -60,6 +63,17 @@ final class ChannelPlayTests: XCTestCase {
         let menu = try await tile(youTube, 60)
         XCTAssertTrue(menu.resumes)
         XCTAssertEqual(menu.play, 71)
+    }
+
+    /// A watched video that keeps a position resumes on the page and on the tile alike.
+    func testAWatchedVideoWithAPositionResumesOnThePageAndTheTile() async throws {
+        let youTube = try model(1)
+        let detail = try await youTube.channel(61)
+        let menu = try await tile(youTube, 61)
+        XCTAssertEqual(detail.play?.id, 73)
+        XCTAssertTrue(detail.resumes)
+        XCTAssertTrue(menu.resumes)
+        XCTAssertEqual(menu.play, 73)
     }
 
     func testPlayIsTheNewestVideoWithNoneInProgress() async throws {
