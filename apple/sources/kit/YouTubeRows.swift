@@ -39,7 +39,7 @@ enum YouTubeRows {
                     (SELECT MAX(vm.published_at) FROM item v JOIN item_metadata vm ON vm.item_id = v.id
                         AND vm.source = 'local' WHERE v.parent_id = c.id) AS last
                 FROM item c
-                WHERE c.kind = 'channel' AND c.id IN (SELECT item_id FROM \(audience.rawValue) WHERE account_id = :me)
+                WHERE c.kind = 'channel' AND \(ReplicaRows.visible("c.id", in: audience.rawValue, profile: ":me"))
                     AND (:id IS NULL AND EXISTS (SELECT 1 FROM item v WHERE v.parent_id = c.id) OR c.id = :id)
                     AND (:q IS NULL OR instr(lower(c.parsed_title), lower(:q)) > 0)
                 ORDER BY \(reversed ? ReplicaRows.reversed(by) : by)
@@ -151,7 +151,7 @@ enum YouTubeRows {
                 WITH o AS (SELECT v.id, LAG(v.id) OVER w AS prev, LEAD(v.id) OVER w AS next
                     FROM item v LEFT JOIN item_metadata m ON m.item_id = v.id AND m.source = 'local'
                     WHERE v.kind = 'video' AND v.parent_id = :channel
-                        AND (v.id = :id OR v.id IN (SELECT item_id FROM profile_item WHERE account_id = :me))
+                        AND (v.id = :id OR \(ReplicaRows.browsed("v.id", profile: ":me")))
                     WINDOW w AS (ORDER BY \(oldest)))
                 SELECT prev, next FROM o WHERE id = :id
                 """, arguments: ["me": profile, "channel": video.channelId, "id": video.id])
@@ -170,7 +170,7 @@ enum YouTubeRows {
             LEFT JOIN item_metadata m ON m.item_id = v.id AND m.source = 'local'
             LEFT JOIN watch_state w ON w.item_id = v.id AND w.account_id = :me
         WHERE v.kind = 'video'
-            AND v.id IN (SELECT item_id FROM \(filter.audience.rawValue) WHERE account_id = :me)
+            AND \(ReplicaRows.visible("v.id", in: filter.audience.rawValue, profile: ":me"))
             AND (:channel IS NULL OR v.parent_id = :channel) AND (:id IS NULL OR v.id = :id)
             AND (NOT :unwatched OR COALESCE(w.watched, 0) = 0)
             AND (:q IS NULL OR instr(lower(v.parsed_title), lower(:q)) > 0)

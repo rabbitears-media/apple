@@ -157,7 +157,7 @@ enum StationRows {
                         THEN up.parent_id ELSE up.id END FROM item up WHERE up.id = i.parent_id) END AS show_id
                 FROM station_program sp JOIN item i ON i.id = sp.item_id
                 WHERE sp.station_id = :station
-                    AND sp.item_id IN (SELECT item_id FROM profile_item WHERE account_id = :profile) AND \(condition)
+                    AND \(ReplicaRows.browsed("sp.item_id", profile: ":profile")) AND \(condition)
                 """, arguments: arguments)
         let isSong = { (row: Row) in FavoriteKind(rawValue: row["kind"]) == .song }
         let films = rows.filter { !isSong($0) }

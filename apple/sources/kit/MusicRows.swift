@@ -207,17 +207,17 @@ enum MusicRows {
         if kid && kind == .playlist { return [] }
         let songs = "FROM watch_state w JOIN item s ON s.id = w.item_id"
         let played = "w.account_id = :me AND s.kind = 'song' AND w.last_played_at IS NOT NULL"
-        let heard = "IN (SELECT item_id FROM profile_item WHERE account_id = :me)"
+        func heard(_ id: String) -> String { ReplicaRows.browsed(id, profile: ":me") }
         let album = """
             SELECT 'album' AS kind, s.parent_id AS id, MAX(w.last_played_at) AS at \(songs)
-            WHERE \(played) AND s.parent_id \(heard) GROUP BY s.parent_id
+            WHERE \(played) AND \(heard("s.parent_id")) GROUP BY s.parent_id
             """
         let artist = """
             SELECT 'artist' AS kind, a AS id, MAX(at) AS at FROM (
                 SELECT al.parent_id AS a, w.last_played_at AS at \(songs) JOIN item al ON al.id = s.parent_id
                 WHERE \(played)
-                UNION ALL SELECT s.artist_id, w.last_played_at \(songs) WHERE \(played) AND s.artist_id IS NOT NULL)
-            WHERE a \(heard) GROUP BY a
+                UNION ALL SELECT s.artist_id, w.last_played_at \(songs) WHERE \(played) AND s.artist_id IS NOT NULL) t
+            WHERE \(heard("t.a")) GROUP BY a
             """
         let playlist = """
             SELECT 'playlist' AS kind, id, last_played_at AS at FROM playlist
@@ -274,7 +274,7 @@ enum MusicRows {
     /// The server's common over `alias`: genre on it or on `album`; letter; query; id; and what the profile hears.
     private static func common(_ alias: String, _ album: String) -> String {
         """
-        \(alias).id IN (SELECT item_id FROM profile_item WHERE account_id = :me)
+        \(ReplicaRows.browsed("\(alias).id", profile: ":me"))
             AND (:genre IS NULL OR EXISTS (SELECT 1 FROM shown_genre ig
                 WHERE ig.item_id IN (\(alias).id, \(album).id) AND ig.genre_id = :genre))
             AND (:letter IS NULL OR \(letterOf(alias)) = :letter)

@@ -20,7 +20,7 @@ enum DownloadRows {
         let ids: [(UID, UID?)]
         switch target.scope {
         case .item:
-            guard try Bool.fetchOne(db, sql: "SELECT EXISTS (\(open("(:id)")))", arguments: arguments) == true
+            guard try Bool.fetchOne(db, sql: "SELECT \(open(":id"))", arguments: arguments) == true
             else { return nil }
             ids = try Row.fetchAll(db, sql: item, arguments: arguments).map { ($0["item_id"], nil) }
         case .collection:
@@ -32,7 +32,7 @@ enum DownloadRows {
                 db,
                 sql: """
                     SELECT r.item_id, r.edition_id FROM \(PlaylistRows.orderTable) r
-                    WHERE r.playlist_id = :id AND r.item_id IN (\(open("")))
+                    WHERE r.playlist_id = :id AND \(open("r.item_id"))
                     ORDER BY r.seq
                     """, arguments: arguments
             ).map { ($0["item_id"], $0["edition_id"]) }
@@ -52,11 +52,8 @@ enum DownloadRows {
         }
     }
 
-    /// The items `ids` names that the profile bound at :profile may open.
-    private static func open(_ ids: String) -> String {
-        let only = ids.isEmpty ? "" : " AND item_id IN \(ids)"
-        return "SELECT item_id FROM profile_item_open WHERE account_id = :profile\(only)"
-    }
+    /// Whether the profile bound at :profile may open the item `id` names.
+    private static func open(_ id: String) -> String { ReplicaRows.seen(id, profile: ":profile") }
 
     /// A movie, episode, song or video stands for itself; a channel for its
     /// videos by publish date, oldest first; a show or season for its
@@ -96,14 +93,14 @@ enum DownloadRows {
             FROM item s JOIN item al ON al.id = s.parent_id AND al.parent_id != :id
             WHERE s.artist_id = :id AND s.kind = 'song'
         )
-        SELECT item_id FROM x WHERE item_id IN (\(open("")))
+        SELECT item_id FROM x WHERE \(open("x.item_id"))
         ORDER BY k1, k2, k3 COLLATE NOCASE, k4, k5, k6, k7, k8 COLLATE NOCASE, item_id
         """
 
     /// A collection's movies by release date, undated last, then title.
     private static let collection = """
         SELECT item.id AS item_id FROM collection_movie cm JOIN item ON item.id = cm.item_id
-        WHERE cm.collection_id = :id AND item.id IN (\(open("")))
+        WHERE cm.collection_id = :id AND \(open("item.id"))
         ORDER BY COALESCE((SELECT md.release_date FROM shown_metadata md WHERE md.item_id = item.id),
             CAST(item.parsed_year AS TEXT), '~'), item.sort_title COLLATE NOCASE, item.id
         """
