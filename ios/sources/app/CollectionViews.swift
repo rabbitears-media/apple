@@ -242,7 +242,10 @@ struct CollectionMenu: View {
 
     private func progress(_ entry: MenuEntry) {
         let actions = catalog.progressRows(.collection(collection.id), place: place, items: movies.map(\.id)) {
-            if let queue = await services.collections.queue(collection, at: 0) { browser.play(queue, from: 0) }
+            let first = movies.first?.id
+            if let queue = await services.collections.queue(collection, at: 0, item: first) {
+                browser.play(queue, from: 0)
+            }
         }
         if let action = actions[entry] { Task { await action() } }
     }

@@ -178,7 +178,8 @@ struct CollectionView: View {
         case .startOverProgress, .skipToNext, .clearProgress:
             // The write's collection_progress change re-reads the place through refreshingOnWatch.
             let actions = model.progressRows(.collection(collection.id), place: place, items: movies.map(\.id)) {
-                if let queue = await collections.queue(collection, at: 0) { browser.play(queue, from: 0) }
+                let first = movies.first?.id
+                if let queue = await collections.queue(collection, at: 0, item: first) { browser.play(queue, from: 0) }
             }
             if let action = actions[entry] { Task { await action() } }
         case .watchTogether: Task { await together?.open() }
