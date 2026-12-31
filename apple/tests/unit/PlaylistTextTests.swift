@@ -117,4 +117,25 @@ extension PlaylistsModelTests {
         XCTAssertEqual(model.playlists.map(\.name), ["Movie night", "Ours", "Sunday drive", "Theirs"])
         XCTAssertEqual(model.playlists.map(\.profileId), [1, 0, 1, 9], "not the deprecated account_id")
     }
+
+    func testAddToPlaylistSendsASelectionInOneRequestElseOneTitleWithItsEditionThenTheCollection() async throws {
+        try await fillAddable()
+        transport.failure = URLError(.notConnectedToInternet)
+        let selection = await model.add([21, 20], edition: 121, collection: nil, to: 4)
+        XCTAssertTrue(selection)
+        let one = await model.add([20], edition: 121, collection: 30, to: 4)
+        XCTAssertTrue(one)
+        let path = "/profiles/\(UID.n(1))/playlists/\(UID.n(4))/entries"
+        XCTAssertEqual(
+            try synced.queued(),
+            ["addPlaylistEntries POST \(path)/batch", "addPlaylistEntry POST \(path)", "addPlaylistEntry POST \(path)"])
+        let read = await model.entries(of: 4)
+        let entries = try XCTUnwrap(read)
+        XCTAssertEqual(entries.map(\.itemId), [21, 20, 20, nil])
+        XCTAssertEqual(entries.map(\.collectionId), [nil, nil, nil, 30])
+        XCTAssertEqual(entries.map(\.editionId), [122, 120, 121, nil], "a selection takes each title’s default")
+        let refused = await model.add([82], edition: nil, collection: 30, to: 4)
+        XCTAssertFalse(refused, "a refused title stops before the collection")
+        XCTAssertEqual(try synced.queued().count, 3)
+    }
 }

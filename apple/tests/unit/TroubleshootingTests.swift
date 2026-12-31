@@ -97,7 +97,8 @@ final class TroubleshootingTests: XCTestCase {
         _ = try await browsing()
         var details = await app.model.troubleshooting(facts: .decoder)
         details.errors = Array(repeating: String(repeating: "x", count: 900), count: 10)
-        try await app.model.sendTroubleshooting(details)
+        let status = await app.model.sendTroubleshooting(details)
+        XCTAssertEqual(status, "Sent to your server")
 
         let body = try XCTUnwrap(app.routes.json(.post, "/client-errors"))
         let entries = try XCTUnwrap(body["entries"] as? [[String: Any]])
@@ -116,12 +117,8 @@ final class TroubleshootingTests: XCTestCase {
         _ = try await browsing()
         app.routes.routes["POST /client-errors"] = (.tooManyRequests, Fixtures.error("too_many_requests", "Slow down"))
         let details = await app.model.troubleshooting(facts: .decoder)
-        do {
-            try await app.model.sendTroubleshooting(details)
-            XCTFail("refused")
-        } catch {
-            XCTAssertEqual(error.localizedDescription, "Slow down")
-        }
+        let status = await app.model.sendTroubleshooting(details)
+        XCTAssertEqual(status, "Slow down")
     }
 
     func testOfflineOnlyResetIsOffered() {

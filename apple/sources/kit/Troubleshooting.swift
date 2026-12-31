@@ -191,20 +191,23 @@ extension AppModel {
         return (try? await replica.read { try Int.fetchOne($0, sql: ActionQueue.changesQueued) ?? 0 }) ?? 0
     }
 
-    /// Sends the details to the server's Logs at once, as one entry; throws the server's refusal in its words.
-    public func sendTroubleshooting(_ details: TroubleshootingDetails) async throws {
-        let client = try signedInClient()
+    /// Sends the details to the server's Logs at once, as one entry; says it was sent, else the server's refusal
+    /// in its words.
+    public func sendTroubleshooting(_ details: TroubleshootingDetails) async -> String {
         var entry = ErrorReports.entry(
             at: Date(), message: "Troubleshooting details", context: "troubleshooting", detail: details.report)
         entry.level = .troubleshooting
         do {
-            _ = try await client.reportClientErrors(
+            _ = try await signedInClient().reportClientErrors(
                 body: .json(
                     .init(appVersion: ErrorReports.appVersion, osVersion: ErrorReports.osVersion, entries: [entry]))
             ).noContent
+            return "Sent to your server"
         } catch {
-            if let api = APIError.from(error), api.code != .unauthorized { throw AppError.server(api.message) }
-            throw AppError.from(error, unauthorized: .signedOut)
+            if let api = APIError.from(error), api.code != .unauthorized {
+                return AppError.server(api.message).localizedDescription
+            }
+            return AppError.text(error)
         }
     }
 

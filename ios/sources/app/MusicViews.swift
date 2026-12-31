@@ -184,10 +184,7 @@ struct AlbumTile: View {
     }
 
     private func play(shuffled: Bool) {
-        Task {
-            guard let detail = try? await services.music.album(album.id) else { return }
-            await services.player.play(detail.songs, source: album.title, shuffled: shuffled)
-        }
+        Task { await services.player.play(album, in: services.music, shuffled: shuffled) }
     }
 }
 
@@ -243,10 +240,7 @@ struct ArtistsList: View {
     }
 
     private func play(_ artist: MusicArtist) {
-        Task {
-            guard let songs = try? await services.music.songs(byArtist: artist.id) else { return }
-            await services.player.play(songs, source: artist.name)
-        }
+        Task { await services.player.play(artist, in: services.music) }
     }
 }
 

@@ -61,11 +61,4 @@ final class Browser: VideoBrowser {
         guard !playerShown, path.last != .preferences else { return }
         path.append(.preferences)
     }
-
-    func play(
-        _ video: YouTubeVideo, from positionMs: Int64? = nil, together: WatchTogetherModel? = nil, alone: Bool = false
-    ) {
-        guard together == nil || !watchesTogether(video.id) else { return }
-        playing = PlayRequest(item: Item(video: video), positionMs: positionMs, together: together, alone: alone)
-    }
 }

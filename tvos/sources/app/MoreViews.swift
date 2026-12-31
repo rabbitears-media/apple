@@ -280,16 +280,8 @@ struct AddToList: View {
         }
     }
 
-    /// Whether everything went in; a title of several editions without one chosen stops here for the question.
     private func add(to playlistId: UID) async -> Bool {
-        if target.itemIds.count > 1 { return await playlists.add(target.itemIds, to: playlistId) }
-        for id in target.itemIds {
-            guard await playlists.add(id, to: playlistId, edition: target.editionId) else { return false }
-        }
-        if let collection = target.collectionId {
-            guard await playlists.add(collection: collection, to: playlistId) else { return false }
-        }
-        return true
+        await playlists.add(target.itemIds, edition: target.editionId, collection: target.collectionId, to: playlistId)
     }
 }
 

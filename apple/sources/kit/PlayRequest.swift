@@ -65,6 +65,14 @@ extension VideoBrowser {
             positionMs: positionMs, together: together, alone: alone)
     }
 
+    /// Plays a YouTube video, which the player knows as a movie.
+    public func play(
+        _ video: YouTubeVideo, from positionMs: Int64? = nil, together: WatchTogetherModel? = nil, alone: Bool = false
+    ) {
+        guard together == nil || !watchesTogether(video.id) else { return }
+        playing = PlayRequest(item: Item(video: video), positionMs: positionMs, together: together, alone: alone)
+    }
+
     /// Plays a playlist's or collection's row in its queue, resuming it unless `positionMs` says where.
     public func play(_ queue: VideoQueue, from positionMs: Int64? = nil) {
         playing = PlayRequest(item: queue.current, editionId: queue.editionId, positionMs: positionMs, queue: queue)

@@ -207,7 +207,7 @@ final class PlaylistsModelTests: XCTestCase {
 
     /// Nude (82), a song of one edition, already in Sunday drive at a0; Dune
     /// (20) of a standard and an extended edition; Arrival (21) of one; Severance (70).
-    private func fillAddable() async throws {
+    func fillAddable() async throws {
         try await synced.replica.seed { db in
             try db.library(2, "music")
             try db.music(80, "artist", "Radiohead")

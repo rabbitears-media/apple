@@ -62,6 +62,15 @@ public final class WatchTogetherBanner {
         }
     }
 
+    /// Joins the one shown, as Join on the banner does: a failure is told on `live`.
+    public func join(_ client: Client, telling live: LiveFeed) async -> WatchTogether? {
+        guard let joined = await join(client) else {
+            live.say(error ?? "Couldn’t join Watch Together")
+            return nil
+        }
+        return joined
+    }
+
     /// Refreshes at once, then on every Watch Together event and resync
     /// while the app is in view.
     func follow(_ live: LiveFeed, client: Client) async {

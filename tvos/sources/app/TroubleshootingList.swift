@@ -91,12 +91,7 @@ struct TroubleshootingList: View {
     private func send(_ details: TroubleshootingDetails) {
         sending = true
         Task {
-            do {
-                try await model.sendTroubleshooting(details)
-                status = "Sent to your server"
-            } catch {
-                status = AppError.from(error).localizedDescription
-            }
+            status = await model.sendTroubleshooting(details)
             sending = false
         }
     }

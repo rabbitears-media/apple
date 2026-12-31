@@ -176,10 +176,7 @@ struct AlbumTile: View {
     }
 
     private func play(shuffled: Bool) {
-        Task {
-            guard let detail = try? await app.musicModel?.album(album.id) else { return }
-            await player.play(detail.songs, source: album.title, shuffled: shuffled)
-        }
+        Task { await player.play(album, in: app.musicModel, shuffled: shuffled) }
     }
 }
 
@@ -205,12 +202,7 @@ struct ArtistTile: View {
         .dimmedOffline(artist.id)
         .contextMenu {
             SelectMenuItem()
-            MusicMenu(artist: artist, tile: true) {
-                Task {
-                    guard let songs = try? await app.musicModel?.songs(byArtist: artist.id) else { return }
-                    await player.play(songs, source: artist.name)
-                }
-            }
+            MusicMenu(artist: artist, tile: true) { Task { await player.play(artist, in: app.musicModel) } }
         }
     }
 }

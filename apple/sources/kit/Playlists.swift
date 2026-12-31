@@ -204,6 +204,20 @@ public final class PlaylistsModel {
         }
     }
 
+    /// Add to playlist's adds: a selection in one request, as `add(_:to:)` takes it, else one title with
+    /// `edition`; then `collection` as one entry. Whether everything went in; a title of several editions
+    /// without one chosen stops here for the question.
+    public func add(_ itemIds: [UID], edition: UID?, collection: UID?, to playlistId: UID) async -> Bool {
+        if itemIds.count > 1 { return await add(itemIds, to: playlistId) }
+        for id in itemIds {
+            guard await add(id, to: playlistId, edition: edition) else { return false }
+        }
+        if let collection {
+            guard await add(collection: collection, to: playlistId) else { return false }
+        }
+        return true
+    }
+
     private func insert(_ entry: PlaylistEntryInput, into playlistId: UID) async throws {
         try await queue.addEntry(as: profileId, to: playlistId, entry)
         try await reload()

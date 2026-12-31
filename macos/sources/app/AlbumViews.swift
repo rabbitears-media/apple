@@ -185,9 +185,6 @@ struct ArtistScreen: View {
     }
 
     private func play(_ artist: MusicArtist, shuffled: Bool) {
-        Task {
-            guard let songs = try? await app.musicModel?.songs(byArtist: artist.id) else { return }
-            await player.play(songs, source: artist.name, shuffled: shuffled)
-        }
+        Task { await player.play(artist, in: app.musicModel, shuffled: shuffled) }
     }
 }

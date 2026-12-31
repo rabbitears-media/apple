@@ -152,10 +152,7 @@ struct AlbumTile: View {
     }
 
     private func play() {
-        Task {
-            guard let detail = try? await app.musicModel?.album(album.id) else { return }
-            await player.play(detail.songs, source: album.title)
-        }
+        Task { await player.play(album, in: app.musicModel) }
     }
 }
 
@@ -183,10 +180,7 @@ struct ArtistTile: View {
     }
 
     private func play() {
-        Task {
-            guard let songs = try? await app.musicModel?.songs(byArtist: artist.id) else { return }
-            await player.play(songs, source: artist.name)
-        }
+        Task { await player.play(artist, in: app.musicModel) }
     }
 }
 

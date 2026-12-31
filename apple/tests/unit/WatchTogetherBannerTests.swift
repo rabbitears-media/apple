@@ -119,6 +119,22 @@ final class WatchTogetherBannerTests: XCTestCase {
         XCTAssertEqual(banner.error, "It ended.")
     }
 
+    func testJoinFromTheBannerTellsItsFailureAndOneWithNothingShownSaysSo() async {
+        let live = LiveFeed()
+        let none = await banner.join(client, telling: live)
+        XCTAssertNil(none)
+        XCTAssertEqual(live.notice, "Couldn’t join Watch Together")
+        transport.routes["GET /watch-together"] = (.ok, Fixtures.page([together(5)]))
+        transport.routes["POST /watch-together/\(UID.n(5))/join"] = (.conflict, Fixtures.error("conflict", "It ended."))
+        await banner.refresh(client)
+        let refused = await banner.join(client, telling: live)
+        XCTAssertNil(refused)
+        XCTAssertEqual(live.notice, "It ended.")
+        transport.routes["POST /watch-together/\(UID.n(5))/join"] = (.ok, together(5, here: true))
+        let joined = await banner.join(client, telling: live)
+        XCTAssertEqual(joined?.itemId, 20)
+    }
+
     func testItAsksAgainOnEveryWatchTogetherEventAndResync() async throws {
         let live = LiveFeed()
         transport.routes["GET /watch-together"] = (.ok, Fixtures.page([]))

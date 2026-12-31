@@ -215,9 +215,6 @@ struct ArtistView: View {
     }
 
     private func play(_ artist: MusicArtist, shuffled: Bool) {
-        Task {
-            guard let songs = try? await services.music.songs(byArtist: artist.id) else { return }
-            await services.player.play(songs, source: artist.name, shuffled: shuffled)
-        }
+        Task { await services.player.play(artist, in: services.music, shuffled: shuffled) }
     }
 }

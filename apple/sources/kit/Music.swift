@@ -240,6 +240,20 @@ public final class MusicModel {
     }
 }
 
+extension MusicPlayer {
+    /// An artist's Play: their songs, as `music` reads them, under their name. A read that fails plays nothing.
+    public func play(_ artist: MusicArtist, in music: MusicModel?, shuffled: Bool = false) async {
+        guard let songs = try? await music?.songs(byArtist: artist.id) else { return }
+        await play(songs, source: artist.name, shuffled: shuffled)
+    }
+
+    /// An album's Play: its songs, as `music` reads them, under its title. A read that fails plays nothing.
+    public func play(_ album: MusicAlbum, in music: MusicModel?, shuffled: Bool = false) async {
+        guard let detail = try? await music?.album(album.id) else { return }
+        await play(detail.songs, source: album.title, shuffled: shuffled)
+    }
+}
+
 /// What a by-id read of the replica found, or the server's not found.
 func found<T>(_ rows: [T]) throws -> T {
     guard let first = rows.first else { throw AppError.server("not found") }

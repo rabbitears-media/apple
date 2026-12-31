@@ -123,9 +123,7 @@ struct TogetherBanner: View {
     private func join(_ banner: WatchTogetherBanner) {
         guard let client = app.client else { return }
         Task {
-            guard let joined = await banner.join(client) else {
-                return app.live.say(banner.error ?? "Couldn’t join Watch Together")
-            }
+            guard let joined = await banner.join(client, telling: app.live) else { return }
             browser.open(joined.kind == .video ? .video(joined.itemId) : .item(joined.itemId))
         }
     }
