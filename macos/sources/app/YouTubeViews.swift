@@ -206,7 +206,7 @@ struct VideoStrip: View {
             VStack(alignment: .leading, spacing: 10) {
                 Heading(text: title)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
+                    LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(videos, id: \.id) { VideoTile(video: $0).frame(width: 224) }
                     }
                 }

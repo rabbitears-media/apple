@@ -35,7 +35,7 @@ struct VideoScreen: View {
                         if !detail.moreFromChannel.isEmpty {
                             Heading(text: "More from \(detail.video.channelTitle)")
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 14) {
+                                LazyHStack(alignment: .top, spacing: 14) {
                                     ForEach(detail.moreFromChannel, id: \.id) {
                                         VideoTile(video: $0, showsChannel: false).frame(width: 180)
                                     }

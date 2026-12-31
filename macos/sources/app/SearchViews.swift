@@ -77,7 +77,7 @@ struct SearchView: View {
 
     private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 14) { content() }
+            LazyHStack(alignment: .top, spacing: 14) { content() }
         }
     }
 }

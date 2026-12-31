@@ -216,7 +216,7 @@ struct NextUpStrip: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(HomeRowSetting.KindPayload.nextUp.label).font(.system(size: 15, weight: .bold))
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
+                    LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(entries, id: \.self) { entry in
                             if let item = entry.item {
                                 Tile(item: item, wide: true, plays: true, home: entry).frame(width: 224)
@@ -253,7 +253,7 @@ struct Strip: View {
                     }
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
+                    LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(items) { Tile(item: $0, wide: wide, plays: plays).frame(width: wide ? 224 : 120) }
                     }
                 }

@@ -41,7 +41,7 @@ struct AlbumScreen: View {
                         if !detail.moreByArtist.isEmpty {
                             Heading(text: "More by \(detail.album.artistName)")
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 14) {
+                                LazyHStack(alignment: .top, spacing: 14) {
                                     ForEach(detail.moreByArtist, id: \.id) {
                                         AlbumTile(album: $0, caption: $0.year.map(String.init)).frame(width: 120)
                                     }
@@ -133,7 +133,7 @@ struct ArtistScreen: View {
                         }
                         Heading(text: "Albums")
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(alignment: .top, spacing: 14) {
+                            LazyHStack(alignment: .top, spacing: 14) {
                                 ForEach(detail.albums, id: \.id) {
                                     AlbumTile(album: $0, caption: $0.year.map(String.init), here: [.artist])
                                         .frame(width: 120)

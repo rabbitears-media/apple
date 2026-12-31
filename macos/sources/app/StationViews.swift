@@ -169,7 +169,7 @@ struct OnNowStrip: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("On now").font(.system(size: 15, weight: .bold))
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
+                    LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(list) {
                             StationTile(station: $0, onNow: true).frame(width: $0.kind == .music ? 126 : 224)
                         }

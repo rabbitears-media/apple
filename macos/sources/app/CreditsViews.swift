@@ -98,7 +98,7 @@ private struct PeopleRow<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.system(size: 15, weight: .bold))
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 12) { content }
+                LazyHStack(alignment: .top, spacing: 12) { content }
             }
         }
     }
