@@ -33,6 +33,9 @@ struct TitleMenu {
         ).sections
     }
 
+    /// An item of a kind this client does not know has no menu, so no Play.
+    var plays: Bool { MenuSubject(item.kind) != nil }
+
     /// An item of a kind this client does not know has no menu to add it from.
     var adding: AddTarget {
         AddTarget(itemIds: [item.id], kind: MenuSubject(item.kind)?.playlistKind ?? .unknown(item.kind.rawValue))
@@ -66,7 +69,7 @@ extension View {
     /// A title tile's long-press menu; `play` replaces its Play, as a tile that plays in a playlist does.
     func titleMenu(_ menu: TitleMenu, here: Set<MenuGoTo> = [], play: (() -> Void)? = nil) -> some View {
         tileMenu(
-            menu.menu(tile: true, here: here), adding: menu.adding, choose: menu.choose,
+            { menu.menu(tile: true, here: here) }, plays: menu.plays, adding: menu.adding, choose: menu.choose,
             perform: { entry in
                 if case .play = entry, let play { play() } else { menu.perform(entry) }
             })
@@ -142,7 +145,7 @@ extension View {
     /// A video tile's long-press menu; `play` replaces its Play, as a tile that plays in a playlist does.
     func videoMenu(_ menu: VideoMenu, here: Set<MenuGoTo> = [], play: (() -> Void)? = nil) -> some View {
         tileMenu(
-            menu.menu(tile: true, here: here), adding: menu.adding, choose: menu.choose,
+            { menu.menu(tile: true, here: here) }, adding: menu.adding, choose: menu.choose,
             perform: { entry in
                 if case .play = entry, let play { play() } else { menu.perform(entry) }
             })

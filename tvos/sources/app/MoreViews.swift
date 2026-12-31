@@ -135,13 +135,14 @@ private struct MoreList: View {
 }
 
 /// A More menu's sections as a long-press menu's buttons; For draws as its heading and checked choices.
+/// The sections are built in its body, so only once the menu shows.
 struct MenuButtons: View {
-    let menu: [[MenuEntry]]
+    let menu: () -> [[MenuEntry]]
     let choose: (ForChoice) -> Void
     let perform: (MenuEntry) -> Void
 
     var body: some View {
-        ForEach(Array(menu.enumerated()), id: \.offset) { _, section in
+        ForEach(Array(menu().enumerated()), id: \.offset) { _, section in
             if case .audience(let audience) = section.first {
                 ForSection(audience, choose: choose)
             } else {
@@ -161,17 +162,19 @@ struct MenuButtons: View {
 
 extension View {
     /// A tile's long-press menu: its own section, then its More's, each entry wired as on its page.
-    /// The remote's Play key runs the menu's Play or Resume; a tile without one leaves the key to the music.
+    /// The remote's Play key runs the menu's Play or Resume; a tile whose menu has neither (`plays` false)
+    /// leaves the key to the music.
     func tileMenu(
-        _ menu: [[MenuEntry]], adding: AddTarget, choose: @escaping (ForChoice) -> Void = { _ in },
-        perform: @escaping (MenuEntry) -> Void
+        _ menu: @escaping () -> [[MenuEntry]], plays: Bool = true, adding: AddTarget,
+        choose: @escaping (ForChoice) -> Void = { _ in }, perform: @escaping (MenuEntry) -> Void
     ) -> some View {
-        modifier(TileMenu(menu: menu, adding: adding, choose: choose, perform: perform))
+        modifier(TileMenu(menu: menu, plays: plays, adding: adding, choose: choose, perform: perform))
     }
 }
 
 private struct TileMenu: ViewModifier {
-    let menu: [[MenuEntry]]
+    let menu: () -> [[MenuEntry]]
+    let plays: Bool
     let adding: AddTarget
     let choose: (ForChoice) -> Void
     let perform: (MenuEntry) -> Void
@@ -179,7 +182,7 @@ private struct TileMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .playsOnPlayKey(MenuEntry.play(in: menu).map { play in { perform(play) } })
+            .playsOnPlayKey(plays ? { if let play = MenuEntry.play(in: menu()) { perform(play) } } : nil)
             .contextMenu {
                 MenuButtons(menu: menu, choose: choose) { entry in
                     if entry == .addToPlaylist || entry == .addToStation {

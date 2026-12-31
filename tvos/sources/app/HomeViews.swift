@@ -275,13 +275,15 @@ struct Tile: View {
             .background(current ? Theme.amber.opacity(0.08) : .clear, in: .rect(cornerRadius: 12))
         }
         .buttonStyle(CardButtonStyle())
-        .tileMenu(menu.menu(tile: true), adding: menu.adding, choose: menu.choose) { entry in
-            if case .play = entry {
-                if let play { play() } else { playNow() }
-            } else {
-                menu.perform(entry)
-            }
-        }
+        .tileMenu(
+            { menu.menu(tile: true) }, plays: menu.plays, adding: menu.adding, choose: menu.choose,
+            perform: { entry in
+                if case .play = entry {
+                    if let play { play() } else { playNow() }
+                } else {
+                    menu.perform(entry)
+                }
+            })
     }
 
     /// In Next up's playlist or collection while it has one.

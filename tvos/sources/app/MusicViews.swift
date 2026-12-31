@@ -132,21 +132,23 @@ struct AlbumTile: View {
         }
         .buttonStyle(CardButtonStyle())
         .tileMenu(
-            MoreMenu(
-                subject: .album, adult: app.activeProfile?.kind == .adult, downloads: false,
-                // An artist's own page captions its albums by year.
-                here: caption == nil ? [] : [.artist],
-                tile: MenuTile(watched: nil, favorite: app.favorites.contains(album.id))
-            ).sections,
-            adding: AddTarget(itemIds: [album.id], kind: .music)
-        ) { entry in
-            switch entry {
-            case .play: play()
-            case .favorite(let on): Task { await app.setFavorite(!on, album.id) }
-            case .goToArtist: browser.open(.artist(album.artistId))
-            default: break
-            }
-        }
+            {
+                MoreMenu(
+                    subject: .album, adult: app.activeProfile?.kind == .adult, downloads: false,
+                    // An artist's own page captions its albums by year.
+                    here: caption == nil ? [] : [.artist],
+                    tile: MenuTile(watched: nil, favorite: app.favorites.contains(album.id))
+                ).sections
+            },
+            adding: AddTarget(itemIds: [album.id], kind: .music),
+            perform: { entry in
+                switch entry {
+                case .play: play()
+                case .favorite(let on): Task { await app.setFavorite(!on, album.id) }
+                case .goToArtist: browser.open(.artist(album.artistId))
+                default: break
+                }
+            })
     }
 
     private func play() {
