@@ -53,12 +53,9 @@ struct PlaylistNameSheet: View {
                 await playlists.rename(renaming, to: name)
             } else {
                 guard let made = await playlists.create(name: name, kind: request.kind) else { return }
-                if request.itemIds.isEmpty {
-                    await playlists.add(
-                        item: request.itemId, edition: request.editionId, collection: request.collectionId, to: made.id)
-                } else {
-                    await playlists.add(request.itemIds, to: made.id)
-                }
+                await playlists.add(
+                    item: request.itemId, edition: request.editionId, collection: request.collectionId,
+                    items: request.itemIds, to: made.id)
             }
             if playlists.error == nil { dismiss() }
         }

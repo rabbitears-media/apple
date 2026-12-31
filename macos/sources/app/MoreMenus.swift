@@ -13,14 +13,12 @@ struct AddTarget {
 }
 
 extension PlaylistsModel {
-    /// Adds the items, or else the item, or else the collection as one entry, to a playlist or a station's own.
-    /// Whether it went in; a title of several editions without one chosen stops for the question.
+    /// Add to playlist's adds, as `add(_:edition:collection:to:)` takes them, of `items` or else `item`, to a
+    /// playlist or a station's own.
     @discardableResult
     func add(item: UID?, edition: UID?, collection: UID?, items: [UID] = [], to playlistId: UID) async -> Bool {
-        if !items.isEmpty { return await add(items, to: playlistId) }
-        if let collection { return await add(collection: collection, to: playlistId) }
-        if let item { return await add(item, to: playlistId, edition: edition) }
-        return false
+        await add(
+            items.isEmpty ? item.map { [$0] } ?? [] : items, edition: edition, collection: collection, to: playlistId)
     }
 }
 
