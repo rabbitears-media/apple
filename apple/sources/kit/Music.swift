@@ -43,6 +43,8 @@ public struct ArtistDetail: Equatable, Sendable {
     public let albums: [MusicAlbum]
     /// Every song of the artist, whose plays move Popular.
     public let songIds: Set<UID>
+    /// The profile's plays of `songIds`, which only a recorded play moves.
+    public var plays: Int
 }
 
 /// Album: the header, its songs in disc then track order, and More by the artist.
@@ -147,14 +149,24 @@ public final class MusicModel {
     }
 
     public func artist(_ id: UID) async throws -> ArtistDetail {
-        let (artist, albums, songIds) = try await read { db, me in
-            (
+        let (artist, albums, songIds, plays) = try await read { db, me in
+            let songIds = try MusicRows.songIds(db, me, .init(artistId: id))
+            return (
                 try found(MusicRows.artists(db, me, .init(id: id)).0),
                 try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all)).0,
-                try MusicRows.songIds(db, me, .init(artistId: id))
+                songIds, try Self.plays(db, me, of: songIds)
             )
         }
-        return ArtistDetail(artist: artist, popular: try await popular(of: id), albums: albums, songIds: songIds)
+        return ArtistDetail(
+            artist: artist, popular: try await popular(of: id), albums: albums, songIds: songIds, plays: plays)
+    }
+
+    /// Popular read again, with the plays it follows, once the profile's plays of `detail`'s songs moved; nil
+    /// while they hold, as through a position report, which moves no ranking.
+    public func popular(after detail: ArtistDetail) async throws -> (popular: [MusicSong], plays: Int)? {
+        let plays = try await read { db, me in try Self.plays(db, me, of: detail.songIds) }
+        guard plays != detail.plays else { return nil }
+        return (try await popular(of: detail.artist.id), plays)
     }
 
     /// Popular is the server's most played across every profile. A server
@@ -169,6 +181,16 @@ public final class MusicModel {
     }
 
     nonisolated static let popular = 5
+
+    /// The profile's plays of `songs`, summed.
+    private nonisolated static func plays(_ db: Database, _ profile: UID, of songs: Set<UID>) throws -> Int {
+        try Int.fetchOne(
+            db,
+            sql: """
+                SELECT COALESCE(SUM(play_count), 0) FROM watch_state
+                WHERE account_id = ? AND item_id IN (SELECT unhex(value, '-') FROM json_each(?))
+                """, arguments: [profile, ReplicaRows.json(songs)]) ?? 0
+    }
 
     /// The server's Popular, or nil once `popularWait` passes or the call fails.
     private func served(popularOf id: UID) async -> [MusicSong]? {

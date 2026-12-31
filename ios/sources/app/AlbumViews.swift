@@ -141,7 +141,9 @@ struct ArtistView: View {
         .toolbar { BrowseToolbar() }
         .task(id: id) { await load() }
         .refreshingOnWatch(of: detail?.songIds ?? []) {
-            if let popular = try? await services.music.popular(of: id) { detail?.popular = popular }
+            guard let held = detail, let read = try? await services.music.popular(after: held) else { return }
+            detail?.popular = read.popular
+            detail?.plays = read.plays
         }
     }
 

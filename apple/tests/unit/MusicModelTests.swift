@@ -36,7 +36,7 @@ final class MusicModelTests: XCTestCase {
     /// (50, 2007), OK Computer (51, 1997) and Undated (54); The Beatles (41,
     /// filed as Beatles) have Abbey Road (52, 1969) and Rude (53), which
     /// holds only an explicit song; Guest (42) performs a song on In Rainbows.
-    private func library(_ rows: @escaping (Database) throws -> Void = { _ in }) throws -> Replica {
+    func library(_ rows: @escaping (Database) throws -> Void = { _ in }) throws -> Replica {
         try fixture.v1 { db in
             try db.account(1, "Avery")
             try db.account(3, "Kit", kind: "kid", movies: "PG", tv: "TV-Y")
@@ -65,7 +65,7 @@ final class MusicModelTests: XCTestCase {
         }
     }
 
-    private func model(_ replica: Replica, _ profile: UID = 1) -> MusicModel {
+    func model(_ replica: Replica, _ profile: UID = 1) -> MusicModel {
         MusicModel(
             client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
             replica: replica, profileId: profile)
@@ -141,7 +141,7 @@ final class MusicModelTests: XCTestCase {
     }
 
     /// Nude played twice by Avery and three times by Kit, Weird Fishes four times by Avery.
-    private func played() throws -> Replica {
+    func played() throws -> Replica {
         try library { db in
             for (item, profile, plays) in [(3, 1, 2), (3, 3, 3), (2, 1, 4)] {
                 try db.execute(

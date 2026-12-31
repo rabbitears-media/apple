@@ -156,7 +156,9 @@ struct ArtistScreen: View {
             failed = detail == nil
         }
         .refreshingOnWatch(of: detail?.songIds ?? []) {
-            if let popular = try? await app.musicModel?.popular(of: id) { detail?.popular = popular }
+            guard let held = detail, let read = try? await app.musicModel?.popular(after: held) else { return }
+            detail?.popular = read.popular
+            detail?.plays = read.plays
         }
     }
 
