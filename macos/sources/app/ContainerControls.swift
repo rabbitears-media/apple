@@ -29,19 +29,6 @@ struct ContainerOrder: Equatable {
     func start(of entryId: UID, in catalog: Catalog) -> Int? {
         rows.isEmpty ? entryIds.firstIndex(of: entryId) : catalog.start(ofEntry: entryId, in: rows)
     }
-
-    /// Skip to next from the current row: that row's item and the next row's.
-    var skip: Skip? {
-        guard let row = place?.current, itemIds.indices.contains(row) else { return nil }
-        return Skip(index: row, itemId: itemIds[row], next: itemIds.indices.contains(row + 1) ? itemIds[row + 1] : nil)
-    }
-
-    struct Skip {
-        let index: Int
-        let itemId: UID
-        /// Nil past the last row, which completes the run.
-        let next: UID?
-    }
 }
 
 extension CatalogModel {
@@ -49,21 +36,8 @@ extension CatalogModel {
     func progressRows(
         _ container: ProgressContainer, order: ContainerOrder?, playFirst: @escaping () -> Void
     ) -> [MenuEntry: () -> Void] {
-        var rows: [MenuEntry: () -> Void] = [.clearProgress: { Task { await self.clearProgress(container) } }]
-        if let first = order?.itemIds.first {
-            rows[.startOverProgress] = {
-                Task {
-                    await self.startOver(container, first: first)
-                    playFirst()
-                }
-            }
-        }
-        if let skip = order?.skip {
-            rows[.skipToNext] = {
-                Task { await self.skip(container, from: skip.index, itemId: skip.itemId, next: skip.next) }
-            }
-        }
-        return rows
+        progressRows(container, place: order?.place, items: order?.itemIds ?? [], playFirst: playFirst)
+            .mapValues { row in { Task { await row() } } }
     }
 }
 

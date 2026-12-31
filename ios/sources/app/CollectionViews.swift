@@ -239,21 +239,10 @@ struct CollectionMenu: View {
     }
 
     private func progress(_ entry: MenuEntry) {
-        let container = ProgressContainer.collection(collection.id)
-        switch entry {
-        case .startOverProgress:
-            guard let first = movies.first else { return }
-            Task {
-                await catalog.startOver(container, first: first.id)
-                if let queue = await services.collections.queue(collection, at: 0) { browser.play(queue, from: 0) }
-            }
-        case .skipToNext:
-            guard let place, movies.indices.contains(place.index) else { return }
-            let next = movies.indices.contains(place.index + 1) ? movies[place.index + 1].id : nil
-            Task { await catalog.skip(container, from: place.index, itemId: movies[place.index].id, next: next) }
-        case .clearProgress: Task { await catalog.clearProgress(container) }
-        default: break
+        let actions = catalog.progressRows(.collection(collection.id), place: place, items: movies.map(\.id)) {
+            if let queue = await services.collections.queue(collection, at: 0) { browser.play(queue, from: 0) }
         }
+        if let action = actions[entry] { Task { await action() } }
     }
 }
 

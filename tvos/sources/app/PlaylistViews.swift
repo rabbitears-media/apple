@@ -217,25 +217,15 @@ struct PlaylistView: View {
     }
 
     private func perform(_ entry: MenuEntry, _ playlist: Playlist, _ order: PlayOrderRows) {
-        let container = ProgressContainer.playlist(playlist.id)
         switch entry {
-        case .startOverProgress:
-            guard let first = order.ids.first else { return }
-            Task {
-                await catalog.startOver(container, first: first)
+        case .startOverProgress, .skipToNext, .clearProgress:
+            let actions = catalog.progressRows(.playlist(playlist.id), place: place, items: order.ids) {
                 if let queue = await playlists.queue(playlist, at: 0) { browser.play(queue, from: 0) }
-                await loadPlace()
             }
-        case .skipToNext:
-            guard let index = place?.current, order.ids.indices.contains(index) else { return }
-            let next = order.ids.indices.contains(index + 1) ? order.ids[index + 1] : nil
+            guard let action = actions[entry] else { return }
             Task {
-                await catalog.skip(container, from: index, itemId: order.ids[index], next: next)
-                await loadPlace()
-            }
-        case .clearProgress:
-            Task {
-                await catalog.clearProgress(container)
+                await action()
+                // A smart playlist's follower names nothing, so its place is re-read here.
                 await loadPlace()
             }
         case .watchTogether: Task { await together?.open() }

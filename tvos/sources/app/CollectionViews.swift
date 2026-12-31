@@ -174,27 +174,13 @@ struct CollectionView: View {
     }
 
     private func perform(_ entry: MenuEntry, _ collection: MovieCollection, _ movies: [Item]) {
-        let container = ProgressContainer.collection(collection.id)
         switch entry {
-        case .startOverProgress:
-            guard let first = movies.first else { return }
-            Task {
-                await model.startOver(container, first: first.id)
+        case .startOverProgress, .skipToNext, .clearProgress:
+            // The write's collection_progress change re-reads the place through refreshingOnWatch.
+            let actions = model.progressRows(.collection(collection.id), place: place, items: movies.map(\.id)) {
                 if let queue = await collections.queue(collection, at: 0) { browser.play(queue, from: 0) }
-                await loadPlace()
             }
-        case .skipToNext:
-            guard let index = place?.current, movies.indices.contains(index) else { return }
-            let next = movies.indices.contains(index + 1) ? movies[index + 1].id : nil
-            Task {
-                await model.skip(container, from: index, itemId: movies[index].id, next: next)
-                await loadPlace()
-            }
-        case .clearProgress:
-            Task {
-                await model.clearProgress(container)
-                await loadPlace()
-            }
+            if let action = actions[entry] { Task { await action() } }
         case .watchTogether: Task { await together?.open() }
         default: break
         }

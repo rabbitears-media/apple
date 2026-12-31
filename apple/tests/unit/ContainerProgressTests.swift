@@ -138,6 +138,54 @@ final class ContainerProgressTests: XCTestCase {
         XCTAssertEqual(left, [0])
     }
 
+    func testMoresStartOverTakesTheFirstRowThenPlaysAndSkipLeavesTheCurrentRowForTheNext() async throws {
+        let synced = try SyncedReplica { db in try db.account(1, "Avery") }
+        defer { synced.remove() }
+        let catalog = CatalogModel(client: synced.client, replica: synced.replica, queue: synced.queue, profileId: 1)
+        var played: [UID] = []
+        let rows = catalog.progressRows(
+            .playlist(3), place: place(.resuming, 1, of: 3), items: [20, 22, 24]
+        ) {
+            let anchored: [UID] = (try? await synced.read("SELECT item_id FROM playlist_progress")) ?? []
+            played += anchored
+        }
+        XCTAssertEqual(Set(rows.keys), [.startOverProgress, .skipToNext, .clearProgress])
+
+        await rows[.startOverProgress]?()
+        XCTAssertEqual(played, [20], "plays once the run is moved to the first row")
+        XCTAssertEqual(try synced.lastBody()?["restart"] as? Bool, true)
+
+        await rows[.skipToNext]?()
+        XCTAssertEqual(try synced.lastBody()?["index"] as? Int, 1)
+        let skipped: [Int64] = try await synced.read("SELECT seq FROM playlist_progress")
+        let item: [UID] = try await synced.read("SELECT item_id FROM playlist_progress")
+        XCTAssertEqual(skipped, [2])
+        XCTAssertEqual(item, [24])
+
+        await rows[.clearProgress]?()
+        let left: [Int64] = try await synced.read("SELECT COUNT(*) FROM playlist_progress")
+        XCTAssertEqual(left, [0])
+        XCTAssertNil(catalog.error)
+    }
+
+    func testSkipToNextNeedsACurrentRowAndPastTheLastOneCompletes() async throws {
+        let synced = try SyncedReplica { db in try db.account(1, "Avery") }
+        defer { synced.remove() }
+        let catalog = CatalogModel(client: synced.client, replica: synced.replica, queue: synced.queue, profileId: 1)
+        for none in [nil, place(.complete, 3, of: 3)] {
+            let rows = catalog.progressRows(.collection(5), place: none, items: [20, 22, 24]) {}
+            XCTAssertEqual(Set(rows.keys), [.startOverProgress, .clearProgress])
+        }
+        XCTAssertEqual(Set(catalog.progressRows(.collection(5), place: nil, items: []) {}.keys), [.clearProgress])
+
+        let last = catalog.progressRows(.collection(5), place: place(.next, 2, of: 3), items: [20, 22, 24]) {}
+        await last[.skipToNext]?()
+        XCTAssertEqual(try synced.lastBody()?["index"] as? Int, 2)
+        let complete: [Int64] = try await synced.read(
+            "SELECT COUNT(*) FROM collection_progress WHERE seq = 3 AND item_id IS NULL")
+        XCTAssertEqual(complete, [1])
+    }
+
     func testAMoveOverAnAnchorThatChangedLaterIsDropped() async throws {
         let synced = try SyncedReplica { db in
             try db.account(1, "Avery")

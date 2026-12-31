@@ -5,7 +5,7 @@ import XCTest
 @testable import RabbitEarsKit
 
 /// What the Mac app makes of a playlist's or collection's place: the row its marker is on, where a
-/// row plays from, what Skip to next sends, and a playlist's own controls.
+/// row plays from, and a playlist's own controls.
 final class ContainerControlsTests: XCTestCase {
     /// Entries 10, 11 (a show of two rows) and 12, playing items 20 to 23.
     private func order(at index: Int, _ status: ContainerPlace.Status) -> ContainerOrder {
@@ -24,7 +24,6 @@ final class ContainerControlsTests: XCTestCase {
         var none = order(at: 0, .next)
         none.place = nil
         XCTAssertNil(none.currentEntry)
-        XCTAssertNil(none.skip)
     }
 
     func testARowPlaysFromItsEntrysFirstRow() {
@@ -33,16 +32,6 @@ final class ContainerControlsTests: XCTestCase {
         XCTAssertEqual(order.start(of: 11, in: catalog), 1)
         XCTAssertEqual(order.start(of: 12, in: catalog), 3)
         XCTAssertNil(order.start(of: 99, in: catalog))
-    }
-
-    func testSkipSendsTheCurrentRowAndTheNextOnesItem() throws {
-        let middle = try XCTUnwrap(order(at: 1, .resuming).skip)
-        XCTAssertEqual(middle.index, 1)
-        XCTAssertEqual(middle.itemId, 21)
-        XCTAssertEqual(middle.next, 22)
-        let last = try XCTUnwrap(order(at: 3, .next).skip)
-        XCTAssertEqual(last.itemId, 23)
-        XCTAssertNil(last.next, "past the last row it completes")
     }
 
     func testPlayResumesAtThePlaceWithItsSpan() {

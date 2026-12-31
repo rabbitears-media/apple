@@ -207,4 +207,24 @@ extension CatalogModel {
     public func clearProgress(_ container: ProgressContainer) async {
         error = await AppError.text { try await queue.clearProgress(container, as: profileId) }
     }
+
+    /// More's progress rows over `container`, whose play order is `items`, from the profile's `place`:
+    /// Start over while there is a first row, which `playFirst` then plays, and Skip to next from the
+    /// current row.
+    public func progressRows(
+        _ container: ProgressContainer, place: ContainerPlace?, items: [UID], playFirst: @escaping () async -> Void
+    ) -> [MenuEntry: () async -> Void] {
+        var rows: [MenuEntry: () async -> Void] = [.clearProgress: { await self.clearProgress(container) }]
+        if let first = items.first {
+            rows[.startOverProgress] = {
+                await self.startOver(container, first: first)
+                await playFirst()
+            }
+        }
+        if let row = place?.current, items.indices.contains(row) {
+            let next = items.indices.contains(row + 1) ? items[row + 1] : nil
+            rows[.skipToNext] = { await self.skip(container, from: row, itemId: items[row], next: next) }
+        }
+        return rows
+    }
 }

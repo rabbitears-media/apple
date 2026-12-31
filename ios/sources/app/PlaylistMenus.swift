@@ -83,23 +83,13 @@ struct PlaylistMenu: View {
     }
 
     private func progress(_ entry: MenuEntry) {
-        let container = ProgressContainer.playlist(playlist.id)
-        switch entry {
-        case .startOverProgress:
-            guard let first = rows.first else { return }
-            Task {
-                await catalog.startOver(container, first: first.itemId)
-                if let queue = await services.playlists.queue(playlist, at: 0, item: first.itemId) {
-                    browser.play(queue, from: 0)
-                }
+        let items = rows.map(\.itemId)
+        let actions = catalog.progressRows(.playlist(playlist.id), place: place, items: items) {
+            if let queue = await services.playlists.queue(playlist, at: 0, item: items.first) {
+                browser.play(queue, from: 0)
             }
-        case .skipToNext:
-            guard let place, rows.indices.contains(place.index) else { return }
-            let next = rows.indices.contains(place.index + 1) ? rows[place.index + 1].itemId : nil
-            Task { await catalog.skip(container, from: place.index, itemId: rows[place.index].itemId, next: next) }
-        case .clearProgress: Task { await catalog.clearProgress(container) }
-        default: break
         }
+        if let action = actions[entry] { Task { await action() } }
     }
 }
 
