@@ -101,7 +101,7 @@ struct StationSurface: View {
                         StationGlyph(size: 76)
                     }
                     Text(station.name).font(.system(size: 44, weight: .bold))
-                    Text(StationText.waiting(station.onAir, kind: station.kind)).font(.system(size: 18))
+                    Text(StationText.waiting(station.onAir)).font(.system(size: 18))
                         .foregroundStyle(Theme.synopsis)
                 }
             }

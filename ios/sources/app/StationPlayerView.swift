@@ -144,7 +144,7 @@ struct StationSurface: View {
                     StationGlyph(size: 48)
                 }
                 Text(station.name).font(.system(size: 30, weight: .bold)).multilineTextAlignment(.center)
-                Text(StationText.waiting(station.onAir, kind: station.kind)).font(.system(size: 14))
+                Text(StationText.waiting(station.onAir)).font(.system(size: 14))
                     .foregroundStyle(Theme.synopsis)
             }
             .padding(24)

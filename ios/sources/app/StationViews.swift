@@ -320,7 +320,7 @@ struct StationsGuide: View {
                             .font(.system(size: 13)).foregroundStyle(Theme.secondary)
                         if let fraction = StationText.onNowFraction(onAir) { ProgressBar(value: fraction) }
                     } else {
-                        Text(StationText.waiting(onAir, kind: station.kind)).font(.system(size: 13))
+                        Text(StationText.waiting(onAir)).font(.system(size: 13))
                             .foregroundStyle(Theme.secondary).lineLimit(2)
                     }
                 }

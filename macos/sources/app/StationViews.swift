@@ -197,7 +197,7 @@ struct StationScreen: View {
                     VStack(alignment: .leading, spacing: 18) {
                         header(station)
                         Heading(text: "Today")
-                        schedule(station)
+                        schedule()
                     }
                     .padding(EdgeInsets(top: 18, leading: 22, bottom: 24, trailing: 22))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -278,7 +278,7 @@ struct StationScreen: View {
     }
 
     @ViewBuilder
-    private func schedule(_ station: Station) -> some View {
+    private func schedule() -> some View {
         if let programs {
             if programs.isEmpty { Text("Nothing scheduled today.").foregroundStyle(Theme.secondary) }
             TimelineView(.periodic(from: .now, by: 30)) { context in

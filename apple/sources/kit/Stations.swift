@@ -203,7 +203,7 @@ public enum StationText {
             return [onAir.now.map { "On now: \(title($0))" }, next(onAir, kind: kind, calendar: calendar)]
                 .compactMap { $0 }
         case .betweenPrograms, .offSchedule, .unknown:
-            return [waiting(onAir, kind: kind, calendar: calendar, now: now)]
+            return [waiting(onAir, calendar: calendar, now: now)]
         }
     }
 
@@ -216,9 +216,7 @@ public enum StationText {
 
     /// The identity screen's line when nothing plays: what is next and when
     /// between programs, when the station is back off schedule.
-    public static func waiting(
-        _ onAir: StationOnAir, kind: PlaylistKind, calendar: Calendar = .current, now: Date = .now
-    ) -> String {
+    public static func waiting(_ onAir: StationOnAir, calendar: Calendar = .current, now: Date = .now) -> String {
         guard let next = onAir.next else { return "Off the air" }
         guard onAir.status == .offSchedule else { return "Up next at \(time(next.startsAt, calendar)): \(title(next))" }
         let day =
@@ -235,7 +233,7 @@ public enum StationText {
         _ onAir: StationOnAir, kind: PlaylistKind, calendar: Calendar = .current, now: Date = .now
     ) -> String {
         guard onAir.status == .onAir, let playing = onAir.now else {
-            return waiting(onAir, kind: kind, calendar: calendar, now: now) + "."
+            return waiting(onAir, calendar: calendar, now: now) + "."
         }
         let left = Int64(playing.endsAt.timeIntervalSince(now) * 1000)
         let line = "On now: \(title(playing)), \(Format.remaining(ms: max(0, left)))."

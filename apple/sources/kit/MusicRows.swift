@@ -48,7 +48,7 @@ enum MusicRows {
                 \(ReplicaRows.art("poster_url", "a.id", ":me")) AS poster_url,
                 CASE WHEN k.mode THEN m.clean_album_count ELSE m.album_count END AS album_count,
                 CASE WHEN k.mode THEN m.clean_song_count ELSE m.song_count END AS song_count
-            """ + " \(artistsFrom(filter)) ORDER BY \(order(filter, "a", by))")
+            """ + " \(artistsFrom()) ORDER BY \(order(filter, "a", by))")
         let extras = try extras(db, rows.0)
         return (rows.0.map { artist($0, extras[$0["id"]]) }, rows.1)
     }
@@ -66,7 +66,7 @@ enum MusicRows {
     }
 
     static func countArtists(_ db: Database, _ profile: UID, _ filter: Filter) throws -> Int {
-        try count(db, profile, filter, artistsFrom(filter))
+        try count(db, profile, filter, artistsFrom())
     }
 
     /// Without `lastPlayedAt`: the profile's plays are not in the replica.
@@ -85,7 +85,7 @@ enum MusicRows {
                 \(ReplicaRows.art("poster_url", "al.id", ":me")) AS poster_url,
                 CASE WHEN k.mode THEN m.clean_song_count ELSE m.song_count END AS song_count,
                 CASE WHEN k.mode THEN m.clean_duration_ms ELSE m.duration_ms END AS duration_ms, m.lossless
-            """ + " \(albumsFrom(filter)) ORDER BY \(order(filter, "al", by))")
+            """ + " \(albumsFrom()) ORDER BY \(order(filter, "al", by))")
         let extras = try extras(db, rows.0)
         return (rows.0.map { album($0, extras[$0["id"]]) }, rows.1)
     }
@@ -103,7 +103,7 @@ enum MusicRows {
     }
 
     static func countAlbums(_ db: Database, _ profile: UID, _ filter: Filter) throws -> Int {
-        try count(db, profile, filter, albumsFrom(filter))
+        try count(db, profile, filter, albumsFrom())
     }
 
     /// With an album and no sort, in disc then track order. "popular" counts
@@ -131,7 +131,7 @@ enum MusicRows {
             }
         let rows = try page(
             db, profile, filter,
-            "SELECT \(songColumns(":me")) \(songsFrom(filter)) ORDER BY \(order(filter, "s", by))")
+            "SELECT \(songColumns(":me")) \(songsFrom()) ORDER BY \(order(filter, "s", by))")
         return (rows.0.map(song), rows.1)
     }
 
@@ -159,7 +159,7 @@ enum MusicRows {
     }
 
     static func countSongs(_ db: Database, _ profile: UID, _ filter: Filter) throws -> Int {
-        try count(db, profile, filter, songsFrom(filter))
+        try count(db, profile, filter, songsFrom())
     }
 
     /// The ids `songs` lists for `filter`, in no order and without building their rows.
@@ -253,14 +253,14 @@ enum MusicRows {
         }
     }
 
-    private static func artistsFrom(_ filter: Filter) -> String {
+    private static func artistsFrom() -> String {
         """
         FROM item a JOIN \(MusicRows.artistTable) m ON m.item_id = a.id JOIN profile_audience k ON k.account_id = :me
         WHERE a.kind = 'artist' AND \(common("a", "a"))
         """
     }
 
-    private static func albumsFrom(_ filter: Filter) -> String {
+    private static func albumsFrom() -> String {
         """
         FROM item al JOIN \(MusicRows.albumTable) m ON m.item_id = al.id JOIN item ar ON ar.id = al.parent_id
             JOIN profile_audience k ON k.account_id = :me
@@ -268,7 +268,7 @@ enum MusicRows {
         """
     }
 
-    private static func songsFrom(_ filter: Filter) -> String {
+    private static func songsFrom() -> String {
         """
         FROM item s JOIN \(MusicRows.songTable) m ON m.item_id = s.id JOIN item al ON al.id = s.parent_id
             JOIN item ar ON ar.id = al.parent_id LEFT JOIN item pa ON pa.id = s.artist_id

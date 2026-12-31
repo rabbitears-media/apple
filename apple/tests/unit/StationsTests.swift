@@ -82,7 +82,7 @@ final class StationTextTests: XCTestCase {
             StationText.lines(gap, kind: .movies, calendar: utc), [clock("Up next at 4:00 PM: Salt and Ember")])
         let song = onAir(Fixtures.onAir("between_programs", next: Fixtures.program(31, "Slow Tide", kind: "song")))
         XCTAssertEqual(
-            StationText.waiting(song, kind: .music, calendar: utc), clock("Up next at 2:00 PM: Slow Tide · Radiohead"),
+            StationText.waiting(song, calendar: utc), clock("Up next at 2:00 PM: Slow Tide · Radiohead"),
             "a gap on a music station has a time too")
     }
 

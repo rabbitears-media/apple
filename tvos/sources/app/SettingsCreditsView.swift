@@ -15,7 +15,7 @@ struct SettingsCreditsView: View {
         Group {
             if let credits {
                 if let package = credits.opened {
-                    license(package, credits)
+                    license(package)
                 } else {
                     list(credits)
                 }
@@ -76,7 +76,7 @@ struct SettingsCreditsView: View {
         .defaultFocus($focus, last)
     }
 
-    private func license(_ package: OpenSourcePackage, _ credits: CreditsModel) -> some View {
+    private func license(_ package: OpenSourcePackage) -> some View {
         SettingsScreen(title: package.name, detail: "Version \(package.version) \u{00B7} \(package.license)") {
             LicenseText(text: package.text)
         }

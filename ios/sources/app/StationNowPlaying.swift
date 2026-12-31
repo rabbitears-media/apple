@@ -29,7 +29,7 @@ struct StationMiniPlayer: View {
                         Text(song?.title ?? station.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                         Text(
                             song.map { "\($0.artistName) · \(station.name)" }
-                                ?? StationText.waiting(station.onAir, kind: .music)
+                                ?? StationText.waiting(station.onAir)
                         )
                         .font(.system(size: 12)).foregroundStyle(Theme.secondary).lineLimit(1)
                     }
@@ -78,7 +78,7 @@ struct StationNowPlaying: View {
                         id: station.id, name: station.name, aspect: 1, radius: 14, imageUrl: station.imageUrl)
                     VStack(spacing: 4) {
                         Text(station.name).font(.system(size: 22, weight: .bold))
-                        Text(StationText.waiting(station.onAir, kind: .music)).font(.system(size: 15))
+                        Text(StationText.waiting(station.onAir)).font(.system(size: 15))
                             .foregroundStyle(Theme.secondary)
                     }
                 }

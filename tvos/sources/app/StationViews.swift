@@ -204,7 +204,7 @@ struct StationNowPlaying: View {
                 TrackLines(title: song.title, artist: song.artistName, album: song.albumTitle).padding(.top, 32)
                 if let program = station.onAir.now { clock(program).padding(.top, 28) }
             } else {
-                TrackLines(title: station.name, artist: StationText.waiting(station.onAir, kind: .music), album: "")
+                TrackLines(title: station.name, artist: StationText.waiting(station.onAir), album: "")
                     .padding(.top, 32)
             }
             HStack(spacing: 28) {

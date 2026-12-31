@@ -100,7 +100,7 @@ struct VideoScreen: View {
                     browser.play(video, together: together)
                 }
             } label: {
-                Label(playTitle(video, inProgress), lucide: .playFilled, size: 13)
+                Label(playTitle(inProgress), lucide: .playFilled, size: 13)
             }
             .buttonStyle(PrimaryButtonStyle())
             .needsServer(.play, video.id)
@@ -116,7 +116,7 @@ struct VideoScreen: View {
         }
     }
 
-    private func playTitle(_ video: YouTubeVideo, _ inProgress: Bool) -> String {
+    private func playTitle(_ inProgress: Bool) -> String {
         together.playLabel(inProgress ? "Resume" : "Play")
     }
 
