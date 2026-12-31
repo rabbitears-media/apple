@@ -55,7 +55,7 @@ struct PinPage: View {
                 LabeledField(label: "PIN") {
                     SecureField("", text: $pin).keyboardType(.numberPad).accessibilityLabel("PIN")
                 }
-                LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don’t match." : nil) {
+                LabeledField(label: "Confirm PIN", error: checked.confirmationError) {
                     SecureField("", text: $confirmation).keyboardType(.numberPad).accessibilityLabel("Confirm PIN")
                 }
                 if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
@@ -69,15 +69,14 @@ struct PinPage: View {
         )
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Save") { save(pin) }.disabled(!valid) }
+            ToolbarItem(placement: .confirmationAction) { Button("Save") { save(pin) }.disabled(!checked.isValid) }
         }
     }
 
-    private var mismatch: Bool { !confirmation.isEmpty && confirmation != pin }
-    private var valid: Bool { pin.count == 4 && pin.allSatisfy { $0.isASCII && $0.isNumber } && pin == confirmation }
+    private var checked: NewPin { NewPin(pin, confirmation: confirmation) }
 
     private func save(_ pin: String?) {
-        guard pin == nil || valid else { return }
+        guard pin == nil || checked.isValid else { return }
         Task {
             do {
                 try await app.setOwnPin(pin)

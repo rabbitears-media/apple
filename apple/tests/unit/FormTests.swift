@@ -20,6 +20,21 @@ final class PinEntryTests: XCTestCase {
     }
 }
 
+final class NewPinTests: XCTestCase {
+    func testAPinIsFourDigitsConfirmedAndAMismatchSaysSoOnceTyped() {
+        XCTAssertTrue(NewPin("0429", confirmation: "0429").isValid)
+        XCTAssertNil(NewPin("0429", confirmation: "0429").confirmationError)
+        XCTAssertNil(NewPin("0429", confirmation: "").confirmationError)
+        XCTAssertFalse(NewPin("0429", confirmation: "").isValid)
+        let mismatched = NewPin("0429", confirmation: "0428")
+        XCTAssertEqual(mismatched.confirmationError, "PINs don’t match.")
+        XCTAssertFalse(mismatched.isValid)
+        for pin in ["042", "04291", "04a9", "０４２９"] {
+            XCTAssertFalse(NewPin(pin, confirmation: pin).isValid, pin)
+        }
+    }
+}
+
 final class NewPasswordTests: XCTestCase {
     func testShortAndMismatchedPasswordsSayWhyOnceTyped() {
         XCTAssertNil(NewPassword("", confirmation: "").passwordError)

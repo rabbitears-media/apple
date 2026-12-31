@@ -45,22 +45,21 @@ struct PinSheet: View {
             Text("Four digits, asked for when switching to \(member.name) on any device.")
                 .font(.system(size: 13)).foregroundStyle(Theme.secondary)
             LabeledField(label: "PIN") { SecureField("", text: $pin).accessibilityLabel("PIN") }
-            LabeledField(label: "Confirm PIN", error: mismatch ? "PINs don’t match." : nil) {
+            LabeledField(label: "Confirm PIN", error: checked.confirmationError) {
                 SecureField("", text: $confirmation).accessibilityLabel("Confirm PIN").onSubmit { save(pin) }
             }
             if let error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
             if member.hasPin {
                 Button("Remove PIN") { save(nil) }.buttonStyle(LinkButtonStyle())
             }
-            SheetButtons(title: "Save", disabled: !valid) { save(pin) }
+            SheetButtons(title: "Save", disabled: !checked.isValid) { save(pin) }
         }
     }
 
-    private var mismatch: Bool { !confirmation.isEmpty && confirmation != pin }
-    private var valid: Bool { pin.count == 4 && pin.allSatisfy { $0.isASCII && $0.isNumber } && pin == confirmation }
+    private var checked: NewPin { NewPin(pin, confirmation: confirmation) }
 
     private func save(_ pin: String?) {
-        guard pin == nil || valid else { return }
+        guard pin == nil || checked.isValid else { return }
         Task {
             do {
                 try await app.setOwnPin(pin)
