@@ -335,7 +335,7 @@ extension MusicPlayerTests {
 }
 
 extension MusicPlayerTests {
-    private func castOutput() async throws -> (CastOutput, FakeCastChannel) {
+    func castOutput() async throws -> (CastOutput, FakeCastChannel) {
         let channel = FakeCastChannel()
         let receiver = try await CastReceiver.connect(channel, server: "https://tv.example.com", name: "Den")
         return (CastOutput(receiver: receiver, metadata: { ("", nil) }, fileType: { _ in "audio/flac" }), channel)

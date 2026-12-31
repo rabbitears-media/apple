@@ -27,6 +27,12 @@ extension MusicPlayer {
         let (resume, paused) = (stream != nil, !playing)
         let position = positionMs ?? output.positionMs
         await finish()
+        // An output left lives on, as the speaker and its audio session observers do while casting.
+        output.onFailure = nil
+        output.onEnd = nil
+        output.onInterruption = nil
+        output.onPlayingChange = nil
+        cast?.onStream = nil
         output = next
         wire()
         guard resume else { return }

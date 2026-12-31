@@ -78,6 +78,21 @@ extension MusicPlayerTests {
         output.onPlayingChange?()
         XCTAssertEqual(center.shown.count, shown)
     }
+
+    func testTheSpeakerLeftForTheReceiverReachesThePlayerNoMore() async throws {
+        await player.play(Fixtures.songs(2), source: "")
+        let (cast, _) = try await castOutput()
+        await player.move(to: cast)
+        let reports = transport.paths(.put).count
+        output.onInterruption?(.began)
+        output.onEnd?()
+        output.onFailure?("cannot decode")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(player.playing, "a call on the phone pauses nothing the receiver plays")
+        XCTAssertEqual(player.current?.id, 1)
+        XCTAssertEqual(transport.paths(.put).count, reports, "no pause is reported for the receiver's session")
+        XCTAssertTrue(transport.paths(.post).allSatisfy { $0 == "/playback/sessions" })
+    }
 }
 
 extension MusicStationTests {
