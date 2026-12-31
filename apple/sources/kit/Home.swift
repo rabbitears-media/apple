@@ -72,6 +72,8 @@ public final class HomeModel {
     @ObservationIgnored private var loads = 0
     /// Until the latest full load's answer shows, a watch change loads Home whole, so it never drops that answer.
     @ObservationIgnored private var whole = true
+    /// When the latest full load that showed its answer began, however it was asked for.
+    @ObservationIgnored public private(set) var answeredFrom: ContinuousClock.Instant?
     @ObservationIgnored private let patience: Duration
 
     public init(patience: Duration = LaunchPace.fresh) { self.patience = patience }
@@ -98,6 +100,7 @@ public final class HomeModel {
     ) async -> Bool {
         loads += 1
         let mine = loads
+        let began = ContinuousClock.now
         whole = true
         let (replica, profile) = (catalog.replica, catalog.profileId)
         if profileId != profile { (profileId, rows, loaded, overdue) = (profile, [], false, false) }
@@ -126,6 +129,7 @@ public final class HomeModel {
         let next = await Self.merged(fresh.rows, profile, replica)
         guard mine == loads, !Task.isCancelled else { return false }
         (rows, loaded, whole) = (next, true, false)
+        answeredFrom = began
         return true
     }
 

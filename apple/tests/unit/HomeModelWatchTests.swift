@@ -52,6 +52,26 @@ extension HomeModelTests {
         XCTAssertEqual(titles(home), [["Arrival"]], "the older watch answer does not return Heat to the screen")
     }
 
+    /// A full load a watch change began while one was in flight answers for it, so nothing asks again.
+    func testAFullLoadReplacedByAWatchChangesLoadAnswersForIt() async throws {
+        let (replica, home) = (try library(), HomeModel())
+        try answer(1, [rows(.recentlyAdded, movie(21, "Arrival"))])
+        await home.load(catalog(replica), server: server)
+        transport.hold = { [latch] _ in await latch.wait() }
+        let full = Task { await home.load(catalog(replica), server: server) }
+        try await until { transport.sent.count == 2 }
+        let between = ContinuousClock.now
+        let watch = Task { await home.reloadWatchRows(catalog(replica), server: server) }
+        try await until { transport.sent.count == 3 }
+        for _ in 0..<2 { latch.open() }
+        let (fullAnswered, watchAnswered) = await (full.value, watch.value)
+
+        XCTAssertFalse(fullAnswered)
+        XCTAssertTrue(watchAnswered)
+        let answeredFrom = try XCTUnwrap(home.answeredFrom)
+        XCTAssertGreaterThanOrEqual(answeredFrom, between)
+    }
+
     /// A program starting or ending reloads the On now row alone, on the screen and in the kept answer.
     func testAnOnNowReloadAsksForThatRowAloneAndKeepsTheRest() async throws {
         let replica = try library()

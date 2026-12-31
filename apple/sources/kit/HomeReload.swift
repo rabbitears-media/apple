@@ -47,6 +47,8 @@ private struct HomeReload: ViewModifier {
     @State private var inView = false
     /// `asked` as of the last load the server answered, so coming back into view asks for nothing more.
     @State private var answered: Int?
+    /// When `asked` last changed: a full load begun after it, as a watch change's, answers it as well.
+    @State private var askedAt = ContinuousClock.now
     /// The On now reload a stations commit or a program change asked for, which the next one replaces.
     @State private var onNow: Task<Void, Never>?
 
@@ -62,10 +64,10 @@ private struct HomeReload: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
             .onChange(of: cause) { old, new in
                 paced = new.paced(after: old)
-                if away { owed = true } else { asked += 1 }
+                if away { owed = true } else { (asked, askedAt) = (asked + 1, .now) }
             }
             .onChange(of: away) {
-                if !away, owed { (owed, paced, asked) = (false, false, asked + 1) }
+                if !away, owed { (owed, paced, asked, askedAt) = (false, false, asked + 1, .now) }
             }
             .onChange(of: home.rows.flatMap(\.stations), initial: true) { live.wake(after: $1) }
             .onChange(of: [live.stations, live.onAir]) { old, new in
@@ -74,7 +76,9 @@ private struct HomeReload: ViewModifier {
                 reloadOnNow(paced: new[1] == old[1], live: live)
             }
             .task(id: asked) {
-                guard cause.inView, asked != answered, let server = app.endpoint else { return }
+                guard cause.inView, asked != answered, !(home.answeredFrom.map { $0 >= askedAt } ?? false),
+                    let server = app.endpoint
+                else { return }
                 // The burst's next commit starts this again.
                 if paced { try? await Task.sleep(for: .seconds(1)) }
                 guard !Task.isCancelled else { return }
