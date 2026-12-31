@@ -147,6 +147,8 @@ struct PlaylistView: View {
     @State private var imaging: ImageRequest?
     @State private var addTarget: PlaylistTarget?
     @State private var together: WatchTogetherModel?
+    /// The marks of the videos' channels, which their rows' menus' For checks.
+    @State private var marks: [UID: Audience] = [:]
     /// Rises for each watch change the playlist follows.
     @State private var reads = 0
 
@@ -299,7 +301,7 @@ struct PlaylistView: View {
         List {
             PlaylistEntryRows(
                 playlistId: id, entries: entries, editable: editable, current: rows.entry(at: place?.current),
-                changed: { self.entries = $0 },
+                changed: { self.entries = $0 }, marks: marks,
                 play: { entry in
                     if let playlist, let row = catalog.catalog.start(ofEntry: entry.id, in: rows) {
                         play(playlist, row: row, shuffled: false)
@@ -307,6 +309,15 @@ struct PlaylistView: View {
                 })
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
+        // On the List, not the rows' ForEach, which would run it once per row.
+        .loading(on: "\(entries.map(\.id))/\(browser.revision)") {
+            guard app.activeProfile?.kind == .adult else { return }
+            var read: [UID: Audience] = [:]
+            for channel in Set(entries.compactMap(\.video?.channelId)) {
+                read[channel] = await services.youtube.channelMark(channel)
+            }
+            marks = read
+        }
         .pulling {
             async let playlists: Void = services.playlists.load()
             self.entries = await services.playlists.entries(of: id) ?? self.entries

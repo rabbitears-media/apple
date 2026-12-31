@@ -16,10 +16,10 @@ struct PlaylistEntryRows: View {
     var current: UID?
     /// Takes the entries read again after an edit.
     let changed: ([PlaylistEntry]?) -> Void
+    /// The marks of the videos' channels, which their menus' For checks.
+    var marks: [UID: Audience] = [:]
     /// Plays from a tapped entry.
     let play: (PlaylistEntry) -> Void
-    /// The marks of the videos' channels, which their menus' For checks.
-    @State private var marks: [UID: Audience] = [:]
 
     var body: some View {
         var moving: ((IndexSet, Int) -> Void)?
@@ -57,14 +57,6 @@ struct PlaylistEntryRows: View {
         }
         .onMove(perform: moving)
         .onDelete(perform: removing)
-        .loading(on: "\(entries.map(\.id))/\(browser.revision)") {
-            guard app.activeProfile?.kind == .adult else { return }
-            var read: [UID: Audience] = [:]
-            for channel in Set(entries.compactMap(\.video?.channelId)) {
-                read[channel] = await services.youtube.channelMark(channel)
-            }
-            marks = read
-        }
     }
 
     /// A row's long-press menu, as its title's tile has.
