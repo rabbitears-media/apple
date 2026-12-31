@@ -272,6 +272,11 @@ extension AppModel {
 
     static func keptMe(_ endpoint: ServerEndpoint) -> String { "me \(endpoint.baseURL.absoluteString)" }
 
+    /// The Me the last launch kept, read and decoded off the main actor.
+    nonisolated static func kept(_ key: String, _ replica: Replica?) async -> Components.Schemas.Me? {
+        replica?.kept(key).flatMap { try? DownloadStore.decoder.decode(Components.Schemas.Me.self, from: $0) }
+    }
+
     static func keptHome(_ endpoint: ServerEndpoint, _ profile: UID) -> String {
         "home \(profile) \(endpoint.baseURL.absoluteString)"
     }

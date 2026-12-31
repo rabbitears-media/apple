@@ -164,6 +164,32 @@ final class KeptLaunchTests: XCTestCase {
         XCTAssertFalse(down, "but the server is not answering")
     }
 
+    /// As each household change reloads it, most often as it was.
+    func testAMeAsItWasIsNotKeptAgainNorTheKeychainRead() async throws {
+        let gate = Gate()
+        gate.open()
+        let next = try await relaunch(gate: gate)
+        await next.restore()
+        let reads = app.store.tokenReads
+
+        let same = next.me
+        next.me = same
+
+        XCTAssertEqual(app.store.tokenReads, reads)
+    }
+
+    func testClearingCachedDataKeepsMeForTheNextLaunch() async throws {
+        let gate = Gate()
+        gate.open()
+        let next = try await relaunch(gate: gate)
+        await next.restore()
+
+        await next.clear(.cachedData)
+
+        let endpoint = try XCTUnwrap(next.endpoint)
+        XCTAssertNotNil(next.sync?.replica.kept(AppModel.keptMe(endpoint)))
+    }
+
     func testLockingAndUnlockingLeaveTheKeptAnswersStanding() async throws {
         let gate = Gate()
         gate.open()

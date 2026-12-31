@@ -245,7 +245,8 @@ extension AppModel {
     /// that carries one keeps it, and a plain http session moves
     /// to TLS with it, its opt-in no longer needed.
     func keepKey(_ key: Components.Schemas.ServerKey?) {
-        guard let key, let endpoint, store.token != nil, store.server == endpoint.baseURL, store.serverKey == nil
+        // The kept key first: the token is a keychain query.
+        guard let key, let endpoint, store.serverKey == nil, store.server == endpoint.baseURL, store.token != nil
         else { return }
         store.serverKey = ServerPin(serverId: key.serverId, spkiSha256: key.spkiSha256, address: endpoint.baseURL)
         endpoint.route.adopt(pin: key.spkiSha256, serverId: key.serverId)

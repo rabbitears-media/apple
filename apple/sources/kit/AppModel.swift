@@ -40,6 +40,8 @@ public final class AppModel {
     /// Kept as it changes, for the next launch to open with before the server answers.
     public internal(set) var me: Components.Schemas.Me? {
         didSet {
+            // Each household change reloads Me, most often as it was; a new session keeps it all the same.
+            guard me != oldValue || keptIn !== sync else { return }
             // A report held for want of a profile to act as can go now.
             if let sync { Task { await sync.reporter.send() } }
             keepKey(me?.serverKey)
@@ -48,8 +50,11 @@ public final class AppModel {
                 let kept = try? DownloadStore.encoder.encode(me)
             else { return }
             sync.replica.keep(kept, as: Self.keptMe(endpoint))
+            keptIn = sync
         }
     }
+    /// The session `me` was last kept in.
+    @ObservationIgnored private weak var keptIn: SyncSession?
     public private(set) var activeProfile: Account? { didSet { showPeople() } }
     public private(set) var endpoint: ServerEndpoint?
     public internal(set) var client: Client?
@@ -138,9 +143,7 @@ public final class AppModel {
     /// A launch once the replica holds what this build reads.
     func launch(_ endpoint: ServerEndpoint, _ client: Client) async {
         guard await updateLibrary(endpoint, client) else { return }
-        if let kept = sync?.replica.kept(Self.keptMe(endpoint)),
-            let kept = try? DownloadStore.decoder.decode(Components.Schemas.Me.self, from: kept)
-        {
+        if let kept = await Self.kept(Self.keptMe(endpoint), sync?.replica) {
             await enter(endpoint, client, kept, launching: true)
             return await refresh(endpoint, client)
         }
@@ -221,8 +224,11 @@ public final class AppModel {
             // Offline a profile without a PIN is switched to here alone; `reload` tells the server once it answers.
             try await switchOffline(to: profile, after: error)
         }
-        me?.activeProfileId = profile.id
-        me?.locked = false
+        if var unlocked = me {
+            unlocked.activeProfileId = profile.id
+            unlocked.locked = false
+            me = unlocked
+        }
     }
 
     /// Holds this device at Who's watching; a server that does not answer leaves it as it was.

@@ -58,8 +58,18 @@ final class MemoryCredentialStore: CredentialStore {
     var insecureServers: Set<URL> = []
     var serverName: String?
     var serverTimeZone: String?
-    var token: String?
     var profileMemories: [String: ProfileMemory] = [:]
+    /// Each read counts: in the app each is a keychain query.
+    private(set) var tokenReads = 0
+    private var storedToken: String?
+
+    var token: String? {
+        get {
+            tokenReads += 1
+            return storedToken
+        }
+        set { storedToken = newValue }
+    }
 }
 
 /// Answers each request from a table keyed by "METHOD /path" (query
