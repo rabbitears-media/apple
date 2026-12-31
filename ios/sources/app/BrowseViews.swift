@@ -257,9 +257,6 @@ struct MainView: View {
             guard browser.playing == nil && browser.tuning == nil else { return }
             Task { await services.followCast() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .playNext)) { note in
-            if let id = note.object as? Item.ID, let next = catalog.catalog.item(id) { browser.playNext(next) }
-        }
     }
 
     private func stack(_ section: LibraryTab, _ catalog: CatalogModel) -> some View {

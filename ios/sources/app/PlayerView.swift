@@ -364,7 +364,7 @@ struct PlayerSurface: View {
     /// The cover stays up; the browser swaps the player inside it.
     private func playNext(_ next: Item) {
         exits.finish()
-        NotificationCenter.default.post(name: .playNext, object: next.id)
+        browser.playNext(next)
     }
 
     private func playNext(_ next: PlayRequest) { exits.playNext(next) }
