@@ -337,11 +337,11 @@ final class SyncEndToEndTests: XCTestCase {
 extension SyncEndToEndTests {
     /// Each table, view and index of the projection by name, its type and
     /// SQL as declared; the CLI's trailing comment on a view is dropped.
-    /// The replica's own bookkeeping and search tables are left out.
+    /// The replica’s own bookkeeping and search tables, with their indexes, are left out.
     fileprivate nonisolated static func schema(_ db: Database) throws -> [String: String] {
         let local = ["sync_state", Replica.appliedTable]
         let rows = try Row.fetchAll(
-            db, sql: "SELECT type, name, sql FROM main.sqlite_master WHERE name NOT LIKE 'fts\\_%' ESCAPE '\\'")
+            db, sql: "SELECT type, name, sql FROM main.sqlite_master WHERE tbl_name NOT LIKE 'fts\\_%' ESCAPE '\\'")
         var out: [String: String] = [:]
         for row in rows where !local.contains(row["name"]) {
             let sql = (row["sql"] as String? ?? "")
