@@ -1,4 +1,5 @@
 import RabbitEarsAPI
+import SwiftUI
 
 /// The ways out of a video player in the cover: closing it, handing the
 /// cover to what plays next, and, at a title's end, asking what follows.
@@ -64,6 +65,13 @@ public struct PlayerExit {
         if let next { return next }
         leave()
         return nil
+    }
+
+    /// The title's end as the player hears it: what Up next offers goes in `upNext`, unless one already
+    /// shows there.
+    public func ended(into upNext: Binding<UpNextModel?>, client: Client?, profile: Account?) {
+        guard upNext.wrappedValue == nil else { return }
+        Task { upNext.wrappedValue = await ended(client: client, profile: profile) }
     }
 
     /// The cover keeps its id across Next episode and Up next; the title and

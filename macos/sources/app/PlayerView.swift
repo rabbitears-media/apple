@@ -55,9 +55,9 @@ struct PlayerSurface: View {
     let pip: PictureInPicture
     let nowPlaying: any NowPlayingCenter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showControls = true
-    @State private var controlsGone = false
-    @State private var lastActivity = Date()
+    /// A moving pointer pokes at the display's rate, so the fade restarts at most twice a second: the controls
+    /// fade 1.5 to 2 seconds after the last poke.
+    @State private var visibility = ControlsVisibility(coalescing: .milliseconds(500))
     @State private var scrubbing: Double?
     @State private var muted = false
     @AppStorage(Volume.key) private var volume = Volume.initial
@@ -74,10 +74,10 @@ struct PlayerSurface: View {
             PlayerBeat(clock: output.clock, following: !browser.pictureInPicture && browser.visible) {
                 if let cue = model.cue(at: now) {
                     CaptionText(cue, size: 22)
-                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, visibility.shown ? 120 : 40)
                 }
             }
-            if !controlsGone { controls.opacity(showControls ? 1 : 0) }
+            if !visibility.gone { controls.opacity(visibility.shown ? 1 : 0) }
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
             } else if let together = request.together {
@@ -98,12 +98,12 @@ struct PlayerSurface: View {
                 Button(label) { model.skipSegment(together: together) }
                     .buttonStyle(SegmentSkipStyle())
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(.trailing, 20).padding(.bottom, showControls ? 150 : 40)
+                    .padding(.trailing, 20).padding(.bottom, visibility.shown ? 150 : 40)
             }
         }
         .foregroundStyle(Theme.light)
         .ignoresSafeArea()
-        .onContinuousHover { _ in poke() }
+        .onContinuousHover { _ in visibility.poke() }
         // Set aside, the player leaves the keys to the window it was over.
         .focusable(!browser.pictureInPicture)
         .focusEffectDisabled()
@@ -122,11 +122,8 @@ struct PlayerSurface: View {
             await nowPlaying.showVideo(
                 nowPlayingInfo, output: output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
         }
-        .task(id: lastActivity) {
-            guard await ControlsFade.idle(output.player, for: ControlsFade.delay) else { return }
-            if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
-            try? await Task.sleep(for: .seconds(ControlsFade.fade))
-            if !Task.isCancelled { (showControls, controlsGone) = (false, true) }
+        .task(id: visibility.activity) {
+            await visibility.fade(output.player, after: ControlsFade.delay, reduceMotion: reduceMotion) { false }
         }
     }
 
@@ -245,18 +242,9 @@ struct PlayerSurface: View {
         }
     }
 
-    /// A moving pointer pokes at the display's rate, so the fade restarts at most twice a second: the controls
-    /// fade 1.5 to 2 seconds after the last poke, and the surface rebuilds only on a change.
-    private func poke() {
-        if !showControls || controlsGone { (showControls, controlsGone) = (true, false) }
-        if lastActivity.timeIntervalSinceNow < -0.5 { lastActivity = Date() }
-    }
-
     private func nowPlayingInfo() -> NowPlayingInfo {
         VideoTransport(back: app.skipBack, forward: app.skipForward).nowPlaying(
-            title: catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName),
-            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id, durationMs: output.durationMs,
-            output: output)
+            request, in: catalog.catalog, output: output)
     }
 
     /// While in sync, play, pause and seek go through Watch together so
@@ -276,12 +264,12 @@ struct PlayerSurface: View {
             output.pause()
             Task { await model.reportPosition() }
         }
-        poke()
+        visibility.poke()
     }
 
     private func skip(_ seconds: Double) {
         seek(toMs: max(0, output.positionMs + Int64(seconds * 1000)))
-        poke()
+        visibility.poke()
     }
 
     /// From the position a pending seek is headed to, so quick presses go a chapter each.
@@ -289,7 +277,7 @@ struct PlayerSurface: View {
         if let target = model.chapters.step(from: Double(output.positionMs) / 1000, forward: forward) {
             seek(toMs: Int64((target * 1000).rounded()))
         }
-        poke()
+        visibility.poke()
     }
 
     private func seek(toMs ms: Int64) { model.seek(toMs: ms, together: together) }
@@ -312,13 +300,10 @@ struct PlayerSurface: View {
     /// What Up next plays, in this player's place, so picture in picture carries on into it.
     private func playNext(_ next: PlayRequest) { exits.playNext(next) }
 
-    private func ended() {
-        guard upNext == nil else { return }
-        Task { upNext = await exits.ended(client: app.client, profile: app.activeProfile) }
-    }
+    private func ended() { exits.ended(into: $upNext, client: app.client, profile: app.activeProfile) }
 
     private func key(_ press: KeyPress) -> KeyPress.Result {
-        poke()
+        visibility.poke()
         // Command keys belong to the menus, as Cmd-F to Search.
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
         switch press.key {

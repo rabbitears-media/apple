@@ -63,9 +63,7 @@ struct PlayerSurface: View {
     let capabilities: SystemCapabilities
     let pip: PictureInPicture
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showControls = true
-    @State private var controlsGone = false
-    @State private var lastActivity = Date()
+    @State private var visibility = ControlsVisibility()
     @State private var scrubbing: Double?
     @State private var popup: Popup?
     @State private var upNext: UpNextModel?
@@ -79,7 +77,7 @@ struct PlayerSurface: View {
             Color.black.ignoresSafeArea()
             VideoSurface(pip: pip, close: back).ignoresSafeArea()
                 .contentShape(.rect)
-                .onTapGesture { showControls ? hide() : poke() }
+                .onTapGesture { visibility.shown ? hide() : visibility.poke() }
             if let cast = model.output as? CastOutput {
                 AirPlayNotice(name: cast.receiver.name, icon: .tv)
             } else if output.clock.external {
@@ -88,17 +86,17 @@ struct PlayerSurface: View {
             PlayerBeat(clock: model.output.clock, following: !browser.pictureInPicture) {
                 if let cue = model.cue(at: now) {
                     CaptionText(cue, size: 18)
-                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, visibility.shown ? 110 : 30)
                         .allowsHitTesting(false)
                 }
             }
-            if !controlsGone { controls(next: next).opacity(showControls ? 1 : 0) }
+            if !visibility.gone { controls(next: next).opacity(visibility.shown ? 1 : 0) }
             if upNext == nil, popup == nil, let label = model.skipping.shown?.skipLabel {
                 // Outside the fading controls, so it stays while the playhead is in the segment; above their
                 // footer while they show, and out of the way of their menus.
                 SegmentSkipButton(label: label) { model.skipSegment(together: shared) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(.trailing, 16).padding(.bottom, showControls ? footerHeight + 18 : 24)
+                    .padding(.trailing, 16).padding(.bottom, visibility.shown ? footerHeight + 18 : 24)
             }
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
@@ -125,14 +123,12 @@ struct PlayerSurface: View {
         .foregroundStyle(Theme.primary)
         .statusBarHidden(!browser.pictureInPicture)
         .persistentSystemOverlays(browser.pictureInPicture ? .automatic : .hidden)
-        .task(id: lastActivity) {
-            guard await ControlsFade.idle(output.player, for: ControlsFade.delay), popup == nil, scrubbing == nil
-            else { return }
-            if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
-            try? await Task.sleep(for: .seconds(ControlsFade.fade))
-            if !Task.isCancelled { (showControls, controlsGone) = (false, true) }
+        .task(id: visibility.activity) {
+            await visibility.fade(output.player, after: ControlsFade.delay, reduceMotion: reduceMotion) {
+                popup != nil || scrubbing != nil
+            }
         }
-        .onChange(of: request.together?.pausedNotice) { poke() }
+        .onChange(of: request.together?.pausedNotice) { visibility.poke() }
         .task(id: ObjectIdentifier(model.output)) {
             await AppContext.shared.center.showVideo(
                 nowPlaying, output: model.output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
@@ -146,7 +142,7 @@ struct PlayerSurface: View {
             Text(asking ?? "")
         }
         // A menu holds the fade, so closing one, however it closes, is activity.
-        .onChange(of: popup) { poke() }
+        .onChange(of: popup) { visibility.poke() }
         .onAppear {
             output.onEnd = ended
             (model.output as? CastOutput)?.onEnd = ended
@@ -265,12 +261,12 @@ struct PlayerSurface: View {
                 position: scrubbing ?? now, duration: total, previewURL: model.previewURL(at:),
                 onScrub: {
                     scrubbing = $0
-                    poke()
+                    visibility.poke()
                 },
                 onCommit: { target in
                     seek(toMs: Int64(target * 1000))
                     scrubbing = nil
-                    poke()
+                    visibility.poke()
                 }, chapters: chapters)
             Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
         }
@@ -297,27 +293,20 @@ struct PlayerSurface: View {
 
     private func toggle(_ menu: Popup) {
         popup = popup == menu ? nil : menu
-        poke()
-    }
-
-    private func poke() {
-        (showControls, controlsGone) = (true, false)
-        lastActivity = Date()
+        visibility.poke()
     }
 
     private func hide() {
         if popup != nil {
             popup = nil
         } else {
-            (showControls, controlsGone) = (false, true)
+            visibility.hide()
         }
     }
 
     private func nowPlaying() -> NowPlayingInfo {
-        VideoTransport(back: app.skipBack, forward: app.skipForward).nowPlaying(
-            title: catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName),
-            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id,
-            durationMs: model.output.durationMs, output: model.output)
+        VideoTransport(back: app.skipBack, forward: app.skipForward)
+            .nowPlaying(request, in: catalog.catalog, output: model.output)
     }
 
     /// Onto the Cast receiver just connected, or back here from one gone.
@@ -341,12 +330,12 @@ struct PlayerSurface: View {
             model.output.pause()
         }
         if !paused { Task { await model.reportPosition() } }
-        poke()
+        visibility.poke()
     }
 
     private func skip(_ seconds: Double) {
         seek(toMs: model.output.positionMs + Int64(seconds * 1000))
-        poke()
+        visibility.poke()
     }
 
     /// From the position a pending seek is headed to, so quick presses go a chapter each.
@@ -356,7 +345,7 @@ struct PlayerSurface: View {
         if let target = chapters.step(from: from, forward: forward) {
             seek(toMs: Int64((target * 1000).rounded()))
         }
-        poke()
+        visibility.poke()
     }
 
     private func seek(toMs ms: Int64) { model.seek(toMs: ms, together: shared) }
@@ -380,10 +369,7 @@ struct PlayerSurface: View {
 
     private func playNext(_ next: PlayRequest) { exits.playNext(next) }
 
-    private func ended() {
-        guard upNext == nil else { return }
-        Task { upNext = await exits.ended(client: app.client, profile: app.activeProfile) }
-    }
+    private func ended() { exits.ended(into: $upNext, client: app.client, profile: app.activeProfile) }
 
     private func finish() { exits.finish() }
 }

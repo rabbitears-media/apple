@@ -113,8 +113,6 @@ struct VideoCenter: ViewModifier {
 
     private func nowPlaying() -> NowPlayingInfo {
         VideoTransport(back: app.skipBack, forward: app.skipForward).nowPlaying(
-            title: catalog.catalog.playerTitle(request.item, edition: request.queue?.editionName),
-            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id, durationMs: output.durationMs,
-            output: output)
+            request, in: catalog.catalog, output: output)
     }
 }

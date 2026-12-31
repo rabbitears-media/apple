@@ -35,6 +35,15 @@ extension VideoTransport {
             elapsedMs: output.positionMs, playing: !output.isPaused && !output.isBuffering, shuffled: false,
             repeatMode: .off, stopOnly: false, video: self)
     }
+
+    /// `request`'s title as the player names it from `catalog`.
+    @MainActor
+    public func nowPlaying(_ request: PlayRequest, in catalog: Catalog, output: any VideoOutput) -> NowPlayingInfo {
+        nowPlaying(
+            title: catalog.playerTitle(request.item, edition: request.queue?.editionName),
+            subtitle: Catalog.playerSubtitle(request.item), itemId: request.item.id, durationMs: output.durationMs,
+            output: output)
+    }
 }
 
 extension NowPlayingCenter {

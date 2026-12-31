@@ -23,6 +23,22 @@ final class VideoNowPlayingTests: XCTestCase {
         XCTAssertEqual(info.artworkItemId, 7)
     }
 
+    func testARequestShowsItsShowAndEpisodeAndTheOutputsLength() {
+        let catalog = Catalog(
+            items: [
+                Fixtures.item(10, "show", "Severance"),
+                Fixtures.item(11, "season", "Season 1", parent: 10, season: 1),
+                Fixtures.item(101, "episode", "Good News", parent: 11, season: 1, episode: 1),
+            ].map { Fixtures.decode($0, as: Item.self) }, watch: [])
+        let output = FakeOutput()
+        output.durationMs = 3_000_000
+        let info = skips.nowPlaying(PlayRequest(item: catalog.item(101)!), in: catalog, output: output)
+        XCTAssertEqual([info.title, info.artist], ["Severance", "S1 E1 · Good News"])
+        XCTAssertEqual(info.artworkItemId, 101)
+        XCTAssertEqual(info.durationMs, 3_000_000)
+        XCTAssertEqual(info.video, skips)
+    }
+
     func testAPausedOrBufferingVideoShowsNoRate() {
         let output = FakeOutput()
         output.isPaused = true

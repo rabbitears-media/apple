@@ -85,9 +85,7 @@ struct StationSurface: View {
     @Environment(AppModel.self) private var app
     @Environment(\.nowPlayingCenter) private var center
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showControls = true
-    @State private var controlsGone = false
-    @State private var lastActivity = Date()
+    @State private var visibility = ControlsVisibility()
     @State private var popup: PlayerSurface.Popup?
     @FocusState private var focus: Focus?
 
@@ -110,7 +108,7 @@ struct StationSurface: View {
             } else {
                 VideoLayer(player: output.player).ignoresSafeArea()
             }
-            Button(action: poke) { Color.clear }
+            Button(action: visibility.poke) { Color.clear }
                 .buttonStyle(BareButtonStyle())
                 .focused($focus, equals: .surface)
                 .onMoveCommand(perform: move)
@@ -120,11 +118,11 @@ struct StationSurface: View {
                     if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
                         CaptionText(cue, size: 44)
                             .frame(maxHeight: .infinity, alignment: .bottom)
-                            .padding(.bottom, showControls ? 300 : 90)
+                            .padding(.bottom, visibility.shown ? 300 : 90)
                             .allowsHitTesting(false)
                     }
                 }
-                if !controlsGone { controls.opacity(showControls ? 1 : 0) }
+                if !visibility.gone { controls.opacity(visibility.shown ? 1 : 0) }
             }
             if let error = model.error {
                 VStack(spacing: 30) {
@@ -136,18 +134,22 @@ struct StationSurface: View {
         }
         .foregroundStyle(Theme.light)
         .defaultFocus($focus, .surface)
-        .onPlayPauseCommand(perform: poke)
+        .onPlayPauseCommand(perform: visibility.poke)
         .coversPlayKey()
         .onExitCommand(perform: back)
         .task {
             let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
-            await center?.showStation({ transport.station(tuner.station, at: .now) }, stop: close, wake: poke)
+            await center?.showStation(
+                { transport.station(tuner.station, at: .now) }, stop: close, wake: visibility.poke)
         }
-        .task(id: lastActivity) {
-            guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil else { return }
-            if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
-            try? await Task.sleep(for: .seconds(ControlsFade.fade))
-            if !Task.isCancelled { hideControls() }
+        .task(id: visibility.activity) {
+            let gone = await visibility.fade(
+                output.player, after: ControlsFade.remoteDelay, reduceMotion: reduceMotion
+            ) { popup != nil }
+            if gone {
+                popup = nil
+                focus = .surface
+            }
         }
     }
 
@@ -234,10 +236,10 @@ struct StationSurface: View {
     }
 
     private func move(_ direction: MoveCommandDirection) {
-        if direction == .up, showControls, !tuner.offAir {
+        if direction == .up, visibility.shown, !tuner.offAir {
             focus = .pill
         } else {
-            poke()
+            visibility.poke()
         }
     }
 
@@ -246,7 +248,7 @@ struct StationSurface: View {
             closeMenu(open == .quality ? .pill : .subtitles)
         } else if focus != .surface {
             focus = .surface
-            poke()
+            visibility.poke()
         } else {
             close()
         }
@@ -254,7 +256,7 @@ struct StationSurface: View {
 
     private func open(_ menu: PlayerSurface.Popup) {
         popup = menu
-        poke()
+        visibility.poke()
         // Focus moves once the menu's rows exist.
         Task { focus = .option(menu.selected(in: model)) }
     }
@@ -262,17 +264,11 @@ struct StationSurface: View {
     private func closeMenu(_ button: Focus) {
         popup = nil
         focus = button
-        poke()
+        visibility.poke()
     }
 
-    private func poke() {
-        (showControls, controlsGone) = (true, false)
-        lastActivity = Date()
-    }
-
-    private func hideControls() {
+    private func controlsGone() {
         popup = nil
-        (showControls, controlsGone) = (false, true)
         focus = .surface
     }
 }

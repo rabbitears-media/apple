@@ -58,3 +58,68 @@ final class ControlsIdleTests: XCTestCase {
         XCTAssertFalse(gone)
     }
 }
+
+/// When a player's controls leave and come back: the rule every player view runs its own idle wait through.
+@MainActor
+final class ControlsVisibilityTests: XCTestCase {
+    func testIdlePlaybackTakesTheControlsAwayAndActivityBringsThemBack() async throws {
+        let player = AVPlayer(url: try AVAudioOutputTests.audioFile(seconds: 5))
+        player.play()
+        let controls = ControlsVisibility()
+        let gone = await controls.fade(player, after: 0.1, reduceMotion: true) { false }
+        XCTAssertTrue(gone)
+        XCTAssertEqual([controls.shown, controls.gone], [false, true])
+        let waited = controls.activity
+        controls.poke()
+        XCTAssertEqual([controls.shown, controls.gone], [true, false])
+        XCTAssertNotEqual(controls.activity, waited, "a new idle wait")
+        player.pause()
+    }
+
+    func testWhatHoldsTheControlsAtTheEndOfTheWaitKeepsThem() async throws {
+        let player = AVPlayer(url: try AVAudioOutputTests.audioFile(seconds: 5))
+        player.play()
+        let controls = ControlsVisibility()
+        var asked = false
+        let gone = await controls.fade(player, after: 0.1, reduceMotion: false) {
+            asked = true
+            return true
+        }
+        XCTAssertTrue(asked)
+        XCTAssertFalse(gone)
+        XCTAssertEqual([controls.shown, controls.gone], [true, false])
+        player.pause()
+    }
+
+    func testActivityDuringTheFadeKeepsTheControls() async throws {
+        let player = AVPlayer(url: try AVAudioOutputTests.audioFile(seconds: 5))
+        player.play()
+        let controls = ControlsVisibility()
+        let fading = Task { await controls.fade(player, after: 0.1, reduceMotion: false) { false } }
+        try await until("the fade starts") { !controls.shown }
+        fading.cancel()
+        controls.poke()
+        let gone = await fading.value
+        XCTAssertFalse(gone)
+        XCTAssertEqual([controls.shown, controls.gone], [true, false])
+        player.pause()
+    }
+
+    func testActivitySoonAfterTheWaitRestartedShowsTheControlsAndLeavesTheWaitRunning() {
+        let coalesced = ControlsVisibility(coalescing: .seconds(60))
+        coalesced.hide()
+        coalesced.poke()
+        XCTAssertEqual([coalesced.shown, coalesced.gone], [true, false])
+        XCTAssertEqual(coalesced.activity, 0)
+        let every = ControlsVisibility()
+        every.poke()
+        every.poke()
+        XCTAssertEqual(every.activity, 2)
+    }
+
+    func testHidingTakesThemAwayAtOnce() {
+        let controls = ControlsVisibility()
+        controls.hide()
+        XCTAssertEqual([controls.shown, controls.gone], [false, true])
+    }
+}

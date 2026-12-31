@@ -1,5 +1,6 @@
 import Foundation
 import RabbitEarsAPI
+import SwiftUI
 import XCTest
 
 @testable import RabbitEarsKit
@@ -170,6 +171,22 @@ final class PlayerExitTests: XCTestCase {
         let next = await exit(pilot).ended(client: client, profile: avery)
         XCTAssertNil(next)
         XCTAssertEqual(closed, 0)
+    }
+
+    func testAnEndPutsWhatIsNextInUpNextOnceAndAnotherEndWhileItShowsDoesNothing() async throws {
+        try answerSecond()
+        var upNext: UpNextModel?
+        let card = Binding(get: { upNext }, set: { upNext = $0 })
+        let exit = exit(pilot)
+        exit.ended(into: card, client: client, profile: avery)
+        try await until("Up next is offered") { upNext != nil }
+        let shown = try XCTUnwrap(upNext)
+        XCTAssertEqual(shown.request.item.id, 22)
+
+        exit.ended(into: card, client: nil, profile: nil)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(upNext === shown)
+        XCTAssertEqual(closed, 0, "signed out, a second end would have closed the player")
     }
 
     func testAnEndSignedOutClosesThePlayer() async {

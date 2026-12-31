@@ -76,9 +76,9 @@ struct StationSurface: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showControls = true
-    @State private var controlsGone = false
-    @State private var lastActivity = Date()
+    /// A moving pointer pokes at the display's rate, so the fade restarts at most twice a second: the controls
+    /// fade 1.5 to 2 seconds after the last poke.
+    @State private var visibility = ControlsVisibility(coalescing: .milliseconds(500))
     @State private var muted = false
     @AppStorage(Volume.key) private var volume = Volume.initial
     @FocusState private var focused: Bool
@@ -110,10 +110,10 @@ struct StationSurface: View {
                 let seconds = output.player.currentTime().seconds
                 if let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
                     CaptionText(cue, size: 22)
-                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, visibility.shown ? 120 : 40)
                 }
             }
-            if !controlsGone || tuner.offAir { controls.opacity(showControls || tuner.offAir ? 1 : 0) }
+            if !visibility.gone || tuner.offAir { controls.opacity(visibility.shown || tuner.offAir ? 1 : 0) }
             if let error = model.error {
                 VStack(spacing: 12) {
                     Text(error).font(.system(size: 15, weight: .semibold))
@@ -124,7 +124,7 @@ struct StationSurface: View {
         }
         .foregroundStyle(Theme.light)
         .ignoresSafeArea()
-        .onContinuousHover { _ in poke() }
+        .onContinuousHover { _ in visibility.poke() }
         // Set aside, the player leaves the keys to the window it was over.
         .focusable(!browser.pictureInPicture)
         .focusEffectDisabled()
@@ -136,11 +136,8 @@ struct StationSurface: View {
             let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
             await nowPlaying.showStation({ transport.station(tuner.station, at: .now) }, stop: leave)
         }
-        .task(id: lastActivity) {
-            guard await ControlsFade.idle(output.player, for: ControlsFade.delay) else { return }
-            if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
-            try? await Task.sleep(for: .seconds(ControlsFade.fade))
-            if !Task.isCancelled { (showControls, controlsGone) = (false, true) }
+        .task(id: visibility.activity) {
+            await visibility.fade(output.player, after: ControlsFade.delay, reduceMotion: reduceMotion) { false }
         }
     }
 
@@ -212,13 +209,6 @@ struct StationSurface: View {
         .padding(EdgeInsets(top: 0, leading: 20, bottom: 16, trailing: 20))
     }
 
-    /// A moving pointer pokes at the display's rate, so the fade restarts at most twice a second: the controls
-    /// fade 1.5 to 2 seconds after the last poke, and the surface rebuilds only on a change.
-    private func poke() {
-        if !showControls || controlsGone { (showControls, controlsGone) = (true, false) }
-        if lastActivity.timeIntervalSinceNow < -0.5 { lastActivity = Date() }
-    }
-
     /// Leaving ends the session and stops asking the station.
     private func leave() {
         Task { await model.stop() }
@@ -226,7 +216,7 @@ struct StationSurface: View {
     }
 
     private func key(_ press: KeyPress) -> KeyPress.Result {
-        poke()
+        visibility.poke()
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
         switch press.key {
         case .upArrow: volume = min(1, volume + 0.1)

@@ -15,9 +15,7 @@ struct PlayerSurface: View {
     let output: AVPlayerOutput
     @State private var upNext: UpNextModel?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showControls = true
-    @State private var controlsGone = false
-    @State private var lastActivity = Date()
+    @State private var visibility = ControlsVisibility()
     @State private var scrubbing: Double?
     @State private var remote = RemoteScrub()
     @State private var scan: Task<Void, Never>?
@@ -38,11 +36,11 @@ struct PlayerSurface: View {
             PlayerBeat(clock: output.clock) {
                 if let cue = model.cue(at: playing) {
                     CaptionText(cue, size: 44).frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, showControls || scrubbing != nil ? 300 : 90).allowsHitTesting(false)
+                        .padding(.bottom, visibility.shown || scrubbing != nil ? 300 : 90).allowsHitTesting(false)
                 }
             }
-            if !controlsGone || scrubbing != nil {
-                controls(next: next).opacity(showControls || scrubbing != nil ? 1 : 0).disabled(leaving != nil)
+            if !visibility.gone || scrubbing != nil {
+                controls(next: next).opacity(visibility.shown || scrubbing != nil ? 1 : 0).disabled(leaving != nil)
             }
             if let devices = request.together?.waiting {
                 WaitingCard(devices: devices).transition(.opacity)
@@ -60,7 +58,7 @@ struct PlayerSurface: View {
                 UpNextCard(upNext: upNext, play: { playNext(upNext.request) }, cancel: leave)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(Theme.safeArea)
-            } else if let label = skipLabel, !showControls, scrubbing == nil {
+            } else if let label = skipLabel, !visibility.shown, scrubbing == nil {
                 SkipPill(label: label)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(Theme.safeArea)
@@ -76,14 +74,18 @@ struct PlayerSurface: View {
             remote = RemoteScrub(back: app.skipBack.seconds, forward: app.skipForward.seconds)
         }
         .modifier(PlayerLive(request: request, model: model, browser: browser, leave: leave, finish: finish))
-        .modifier(VideoCenter(request: request, model: model, output: output, toggle: togglePlay, poke: poke))
-        .task(id: lastActivity) {
-            guard await ControlsFade.idle(output.player, for: ControlsFade.remoteDelay), popup == nil, scrubbing == nil,
-                !strip, leaving == nil
-            else { return }
-            if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
-            try? await Task.sleep(for: .seconds(ControlsFade.fade))
-            if !Task.isCancelled { hideControls() }
+        .modifier(
+            VideoCenter(request: request, model: model, output: output, toggle: togglePlay, poke: visibility.poke)
+        )
+        .task(id: visibility.activity) {
+            let gone = await visibility.fade(
+                output.player, after: ControlsFade.remoteDelay, reduceMotion: reduceMotion
+            ) { popup != nil || scrubbing != nil || strip || leaving != nil }
+            if gone {
+                popup = nil
+                strip = false
+                focus = .surface
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Task { await model.reportPosition() } }
@@ -214,19 +216,19 @@ struct PlayerSurface: View {
         case .left, .right:
             if let seconds = remote.move(direction == .left ? .back : .forward, at: Self.now) { scrub(by: seconds) }
         case .up where skipLabel != nil && scrubbing == nil:
-            poke()
+            visibility.poke()
             // Focus moves once the row is drawn.
             Task { focus = .skip }
-        case .up where showControls && scrubbing == nil: focus = .pill
-        case .down where showControls && popup == nil && !model.chapters.isEmpty: openStrip()
-        default: poke()
+        case .up where visibility.shown && scrubbing == nil: focus = .pill
+        case .down where visibility.shown && popup == nil && !model.chapters.isEmpty: openStrip()
+        default: visibility.poke()
         }
     }
 
     private func togglePlay() {
         if scrubbing != nil { return select() }
         if output.player.timeControlStatus == .paused && together?.held != true { play() } else { pause() }
-        poke()
+        visibility.poke()
     }
 
     private func back() {
@@ -241,10 +243,10 @@ struct PlayerSurface: View {
         } else if scrubbing != nil {
             endScrub()
             play()
-            poke()
+            visibility.poke()
         } else if focus != .surface {
             focus = .surface
-            poke()
+            visibility.poke()
         } else {
             backOut()
         }
@@ -254,14 +256,14 @@ struct PlayerSurface: View {
 
     private func keepWatching() {
         leaving = nil
-        poke()
+        visibility.poke()
         // Focus moves once the surface is enabled again.
         Task { focus = .surface }
     }
 
     private func open(_ menu: Popup) {
         popup = menu
-        poke()
+        visibility.poke()
         // Focus moves once the menu's rows exist.
         Task { focus = .option(menu.selected(in: model)) }
     }
@@ -269,34 +271,22 @@ struct PlayerSurface: View {
     private func close(_ button: Focus) {
         popup = nil
         focus = button
-        poke()
-    }
-
-    private func poke() {
-        (showControls, controlsGone) = (true, false)
-        lastActivity = Date()
+        visibility.poke()
     }
 
     /// Focus starts on the chapter at the position shown, which is the pending one while scrubbing.
     private func openStrip() {
         let shown = scrubbing ?? output.player.currentTime().seconds
         strip = true
-        poke()
+        visibility.poke()
         Task { focus = .chapter(model.chapters.index(at: shown) ?? 0) }
     }
 
     private func closeStrip() {
         strip = false
-        poke()
+        visibility.poke()
         // Focus moves once the surface is enabled again.
         Task { focus = .surface }
-    }
-
-    private func hideControls() {
-        popup = nil
-        strip = false
-        (showControls, controlsGone) = (false, true)
-        focus = .surface
     }
 
     private var exits: PlayerExit {
@@ -313,10 +303,7 @@ struct PlayerSurface: View {
 
     private func playNext(_ next: PlayRequest) { exits.playNext(next) }
 
-    private func ended() {
-        guard upNext == nil else { return }
-        Task { upNext = await exits.ended(client: app.client, profile: app.activeProfile) }
-    }
+    private func ended() { exits.ended(into: $upNext, client: app.client, profile: app.activeProfile) }
 
     private func finish() { exits.finish() }
 }
@@ -366,7 +353,7 @@ extension PlayerSurface {
         if scrubbing == nil { pause() }
         let target = min(duration, max(0, now + seconds))
         scrubbing = target
-        poke()
+        visibility.poke()
         return target > 0 && target < duration
     }
 
@@ -387,13 +374,13 @@ extension PlayerSurface {
     private func pressEnded() {
         remote.pressEnded(at: Self.now)
         scan?.cancel()
-        if scrubbing != nil { poke() }
+        if scrubbing != nil { visibility.poke() }
     }
 
     private func skipSegment() {
         model.skipSegment(together: together)
         focus = .surface
-        poke()
+        visibility.poke()
     }
 
     private func endScrub() {

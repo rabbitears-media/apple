@@ -77,9 +77,7 @@ struct StationSurface: View {
     @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showControls = true
-    @State private var controlsGone = false
-    @State private var lastActivity = Date()
+    @State private var visibility = ControlsVisibility()
     @State private var popup: Popup?
 
     var body: some View {
@@ -89,7 +87,7 @@ struct StationSurface: View {
             VideoSurface(pip: pip, close: leave).ignoresSafeArea()
             if tuner.offAir { identity }
             Color.clear.contentShape(.rect).ignoresSafeArea()
-                .onTapGesture { showControls ? hide() : poke() }
+                .onTapGesture { visibility.shown ? hide() : visibility.poke() }
             if let cast = model.output as? CastOutput {
                 AirPlayNotice(name: cast.receiver.name, icon: .tv)
             } else if output.clock.external {
@@ -99,11 +97,11 @@ struct StationSurface: View {
                 let seconds = output.player.currentTime().seconds
                 if !tuner.offAir, let cue = model.cue(at: seconds.isFinite ? seconds : 0) {
                     CaptionText(cue, size: 18)
-                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 110 : 30)
+                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, visibility.shown ? 110 : 30)
                         .allowsHitTesting(false)
                 }
             }
-            if !controlsGone || tuner.offAir { controls.opacity(showControls || tuner.offAir ? 1 : 0) }
+            if !visibility.gone || tuner.offAir { controls.opacity(visibility.shown || tuner.offAir ? 1 : 0) }
             if let error = model.error {
                 VStack(spacing: 12) {
                     Text(error).font(.system(size: 15, weight: .semibold)).multilineTextAlignment(.center)
@@ -116,17 +114,16 @@ struct StationSurface: View {
         .statusBarHidden(!browser.pictureInPicture)
         .persistentSystemOverlays(browser.pictureInPicture ? .automatic : .hidden)
         // A menu holds the fade, so closing one, however it closes, is activity.
-        .onChange(of: popup) { poke() }
+        .onChange(of: popup) { visibility.poke() }
         .onChange(of: Casting.shared.receiver.map(ObjectIdentifier.init)) { Task { await followCast() } }
         .task {
             let transport = VideoTransport(back: app.skipBack, forward: app.skipForward)
             await AppContext.shared.center.showStation({ transport.station(tuner.station, at: .now) }, stop: leave)
         }
-        .task(id: lastActivity) {
-            guard await ControlsFade.idle(output.player, for: ControlsFade.delay), popup == nil else { return }
-            if !reduceMotion { withAnimation(ControlsFade.animation) { showControls = false } }
-            try? await Task.sleep(for: .seconds(ControlsFade.fade))
-            if !Task.isCancelled { (showControls, controlsGone) = (false, true) }
+        .task(id: visibility.activity) {
+            await visibility.fade(output.player, after: ControlsFade.delay, reduceMotion: reduceMotion) {
+                popup != nil
+            }
         }
     }
 
@@ -232,19 +229,14 @@ struct StationSurface: View {
 
     private func toggle(_ menu: Popup) {
         popup = popup == menu ? nil : menu
-        poke()
-    }
-
-    private func poke() {
-        (showControls, controlsGone) = (true, false)
-        lastActivity = Date()
+        visibility.poke()
     }
 
     private func hide() {
         if popup != nil {
             popup = nil
         } else {
-            (showControls, controlsGone) = (false, true)
+            visibility.hide()
         }
     }
 
