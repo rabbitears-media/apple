@@ -10,7 +10,6 @@ struct LiveUpdates: ViewModifier {
     let catalog: CatalogModel?
     let stations: StationsModel?
     let playlists: PlaylistsModel?
-    let browser: Browser
 
     func body(content: Content) -> some View {
         content
@@ -22,14 +21,11 @@ struct LiveUpdates: ViewModifier {
             }
             // A playlist's tile and page show how much of it is watched.
             .rereadingOnWatch { await playlists?.load() }
-            .onChange(of: model.live.stations) {
-                browser.revision += 1
+            // Each screen follows the changes of what it shows; these hold behind a player and catch up once.
+            .loading(on: model.live.stations, initial: false) {
                 if model.activeProfile?.kind == .adult { Task { await stations?.loadMine() } }
             }
-            .onChange(of: model.live.playlists) {
-                browser.revision += 1
-                Task { await playlists?.load() }
-            }
+            .loading(on: model.live.playlists, initial: false) { Task { await playlists?.load() } }
             .overlay(alignment: .bottom) {
                 if let notice = model.live.notice {
                     Text(notice).font(.system(size: 13, weight: .semibold)).padding(.horizontal, 14)

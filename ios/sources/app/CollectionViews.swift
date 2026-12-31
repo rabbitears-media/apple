@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Movies' Collections view: every collection the profile may see as a poster tile.
 struct CollectionsGrid: View {
+    @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     @Environment(CatalogModel.self) private var catalog
@@ -40,7 +41,7 @@ struct CollectionsGrid: View {
             }
             if let error = model.error { Text(error).font(.system(size: 13)).foregroundStyle(Theme.red) }
         }
-        .task { await model.load() }
+        .loading(on: app.live.library) { await model.load() }
     }
 }
 

@@ -52,7 +52,8 @@ final class Browser: VideoBrowser {
     var smartNext: SmartRulesRequest?
     /// A refusal to show in an alert, as deleting a playlist a station plays.
     var alert: String?
-    /// Rises after a station edit, so the views showing stations read them again.
+    /// Rises for a change made here, so the views showing it read it again; a change heard from the server
+    /// moves `LiveFeed` counts instead, which each screen follows for what it shows.
     var revision = 0
 
     /// Choosing the tab in view again goes back to its first page; another tab shows where it was left.
@@ -84,7 +85,6 @@ struct LiveUpdates: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     let catalog: CatalogModel?
     let services: Services?
-    let browser: Browser
 
     func body(content: Content) -> some View {
         content
@@ -108,11 +108,8 @@ struct LiveUpdates: ViewModifier {
             }
             // A playlist's tile and page show how much of it is watched.
             .rereadingOnWatch { await services?.playlists.load() }
-            .onChange(of: model.live.stations) { browser.revision += 1 }
-            .onChange(of: model.live.playlists) {
-                browser.revision += 1
-                Task { await services?.playlists.load() }
-            }
+            // Each screen follows the changes of what it shows; this holds behind a player and catches up once.
+            .loading(on: model.live.playlists, initial: false) { Task { await services?.playlists.load() } }
             .overlay(alignment: .bottom) {
                 if let notice = model.live.notice {
                     Text(notice).font(.system(size: 15, weight: .semibold)).padding(.horizontal, 16)
@@ -178,7 +175,7 @@ struct MainView: View {
                 layout, sections: model.librarySections,
                 playlists: Set(services?.playlists.playlists.map(\.id) ?? []))
         }
-        .modifier(LiveUpdates(catalog: catalog, services: services, browser: browser)).launchReports(catalog)
+        .modifier(LiveUpdates(catalog: catalog, services: services)).launchReports(catalog)
         // Outside LiveUpdates, whose playlists follower is behind the player too.
         .environment(\.playerCovers, (browser.playing != nil || browser.tuning != nil) && !browser.pictureInPicture)
         // A link's details replace a player that covers them.

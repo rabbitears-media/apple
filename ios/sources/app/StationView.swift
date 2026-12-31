@@ -34,7 +34,7 @@ struct StationView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BrowseToolbar() }
         .imageSheet($imaging, playlists: services.playlists) { await reload() }
-        .task(id: "\(id)/\(browser.revision)/\(app.live.onAir)") {
+        .loading(on: "\(id)/\(browser.revision)/\(app.live.stations)/\(app.live.onAir)") {
             station = await services.stations.station(id)
             failed = station == nil
             programs = await services.stations.schedule(of: id)

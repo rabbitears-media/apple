@@ -43,8 +43,8 @@ final class Browser: VideoBrowser {
     var tuning: Station? {
         didSet { if tuning == nil { returns += 1 } }
     }
-    /// Counts the players' closings and the server's live changes, so a
-    /// screen showing watch state or what is on reads it again.
+    /// Counts the players' closings and this device's own changes, so a
+    /// screen showing watch state or what changed reads it again.
     private(set) var returns = 0
 
     func changed() { returns += 1 }
@@ -82,11 +82,8 @@ struct LiveUpdates: ViewModifier {
         }
         // A playlist's tile and page show how much of it is watched.
         .rereadingOnWatch { await playlists?.load() }
-        .onChange(of: model.live.stations) { browser.changed() }
-        .onChange(of: model.live.playlists) {
-            browser.changed()
-            Task { await playlists?.load() }
-        }
+        // Each screen follows the changes of what it shows; this holds behind a player and catches up once.
+        .loading(on: model.live.playlists, initial: false) { Task { await playlists?.load() } }
         .overlay(alignment: .bottom) {
             if let notice = model.live.notice {
                 Text(notice).font(.system(size: 29, weight: .semibold)).padding(.horizontal, 32)

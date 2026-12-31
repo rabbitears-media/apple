@@ -53,7 +53,7 @@ struct VideoScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: "\(id)/\(browser.revision)") { await load() }
+        .loading(on: "\(id)/\(browser.revision)/\(app.live.library)") { await load() }
         .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
         .loading(on: id) {
             media = await catalog.media(of: id)

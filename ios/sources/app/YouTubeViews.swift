@@ -65,7 +65,9 @@ struct YouTubeScreen: View {
             await reading
         }
         .selecting(selection, page == .board(.channels) ? .channel : page == .board(.videos) ? .video : nil)
-        .task(id: "\(browser.revision)/\(app.sort(.channels).rawValue)/\(app.reversed(.channels))") {
+        .loading(
+            on: "\(browser.revision)/\(app.live.library)/\(app.sort(.channels).rawValue)/\(app.reversed(.channels))"
+        ) {
             await loadChannels()
         }
         // Each channel's unwatched mark follows watch state.
@@ -80,6 +82,7 @@ struct YouTubeScreen: View {
 }
 
 struct VideosGrid: View {
+    @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
     let sort: LibrarySort
@@ -125,8 +128,8 @@ struct VideosGrid: View {
             await board.load(
                 .videos, sort: sort, reversed: reversed, filters: filters, onDevice: onDevice, query: query)
         }
-        // A change made here refreshes the rows in place; the scroll position stays.
-        .task(id: browser.revision) { await list?.refresh() }
+        // A change made here or the library's refreshes the rows in place; the scroll position stays.
+        .loading(on: [browser.revision, app.live.library], initial: false) { await list?.refresh() }
         // A watch change refreshes them too: paced while their order or membership follows watch state.
         .rereadingOnWatch(follows, naming: follows ? [] : Set((list?.items ?? []).map(\.id))) { await list?.refresh() }
         .reloads { await list?.refresh(reporting: true) }
@@ -205,7 +208,7 @@ private struct VideoTileMenu: ViewModifier {
                     video: video, tile: true, here: here, audience: channelMark,
                     play: alone ? { browser.play(Item(video: video), in: catalog.catalog, alone: true) } : nil)
             }
-            .task(id: "\(video.channelId)/\(browser.revision)") {
+            .loading(on: "\(video.channelId)/\(browser.revision)") {
                 if app.activeProfile?.kind == .adult {
                     channelMark = await services.youtube.channelMark(video.channelId)
                 }
@@ -252,7 +255,7 @@ struct ChannelsGrid: View {
                 }
             }
             .selectingAll(.init { channels.map(\.id) }, token: channels.map(\.id))
-            .task(id: "\(channels.map(\.id))/\(browser.revision)") {
+            .loading(on: "\(channels.map(\.id))/\(browser.revision)") {
                 var read: Set<UID> = []
                 for channel in channels where await services.youtube.playResumes(channel: channel.id) {
                     read.insert(channel.id)

@@ -44,7 +44,7 @@ struct ChannelScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: "\(id)/\(sort.rawValue)/\(browser.revision)") { await load() }
+        .loading(on: "\(id)/\(sort.rawValue)/\(browser.revision)/\(app.live.library)") { await load() }
         // Sorted by plays, the order follows watch state.
         .rereadingOnWatch(sort == .played, naming: sort == .played ? [] : Set(detail?.videos.map(\.id) ?? [])) {
             await load()

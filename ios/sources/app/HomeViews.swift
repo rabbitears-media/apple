@@ -142,7 +142,7 @@ struct HeroTile: View {
                 VideoMenu(video: video, tile: true, audience: channelMark, play: { resume(catalog) })
             }
         }
-        .task(id: "\(entry.id)/\(browser.revision)") {
+        .loading(on: "\(entry.id)/\(browser.revision)") {
             if case .video(let video) = entry, app.activeProfile?.kind == .adult {
                 channelMark = await services.youtube.channelMark(video.channelId)
             }

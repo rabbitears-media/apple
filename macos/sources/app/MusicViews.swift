@@ -61,7 +61,9 @@ struct MusicScreen: View {
                 genre: filters.pick, favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter)
         }
         // A change the server tells of refreshes the rows in place; the scroll position stays.
-        .task(id: browser.revision) { await board?.refresh(tab) }
+        .loading(on: [browser.revision, app.live.library, app.live.favorites], initial: false) {
+            await board?.refresh(tab)
+        }
     }
 
     /// The sort of the tab in view, so a new one reloads it.

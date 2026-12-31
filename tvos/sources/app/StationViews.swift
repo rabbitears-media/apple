@@ -137,7 +137,7 @@ struct StationTiles: View {
                 ProgressView().frame(maxWidth: .infinity).padding(80)
             }
         }
-        .task(id: [browser.returns, app.live.onAir]) { list = await stations.list(kind) }
+        .loading(on: [browser.returns, app.live.stations, app.live.onAir]) { list = await stations.list(kind) }
     }
 
     static func count(_ list: [Station]?) -> String {

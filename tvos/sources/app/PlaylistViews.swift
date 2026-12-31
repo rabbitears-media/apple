@@ -118,7 +118,7 @@ struct PlaylistView: View {
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
         // Again on a player's close.
-        .task(id: "\(id)/\(browser.returns)") { await load() }
+        .loading(on: "\(id)/\(browser.returns)/\(app.live.playlists)") { await load() }
         // A smart playlist's rows may follow watch state; any other's place follows its items'.
         .rereadingOnWatch(smart, naming: smart ? [] : Set(PlayOrderRows(rows).ids).union([id])) { await load() }
         .modifier(ContainerTogether(item: playing(order), together: $together))

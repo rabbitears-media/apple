@@ -95,7 +95,7 @@ struct StationsList: View {
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             }
         }
-        .task(id: [browser.revision, app.live.onAir]) { await load() }
+        .loading(on: [browser.revision, app.live.stations, app.live.onAir]) { await load() }
         .reloads { await load() }
     }
 
@@ -264,7 +264,7 @@ struct StationsGuide: View {
         }
         .background(Theme.ground)
         .barTitle(LibraryTab.stations.title)
-        .task(id: [browser.revision, app.live.onAir]) { await load() }
+        .loading(on: [browser.revision, app.live.stations, app.live.onAir]) { await load() }
         .pulling { await load() }
     }
 

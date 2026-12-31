@@ -292,11 +292,8 @@ struct PlayerSurface: View {
 
     private func seek(toMs ms: Int64) { model.seek(toMs: ms, together: together) }
 
-    /// The details page behind reads the watch state again once the session has ended.
     private var exits: PlayerExit {
-        PlayerExit(
-            request: request, model: model, catalog: catalog, browser: browser, close: close,
-            finished: { [browser] in browser.revision += 1 })
+        PlayerExit(request: request, model: model, catalog: catalog, browser: browser, close: close)
     }
 
     /// Asks first while other members watch on.

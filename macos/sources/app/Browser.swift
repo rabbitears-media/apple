@@ -15,7 +15,8 @@ final class Browser: VideoBrowser {
     var playing: PlayRequest? {
         didSet { if playing != nil, tuning != nil { tuning = nil } }
     }
-    /// Rises when playback ends or a change is made here, so lists show the new marks.
+    /// Rises for a change made here and a pull to refresh; a change heard from the server moves `LiveFeed`
+    /// counts instead, which each screen follows for what it shows.
     var revision = 0
     var naming: PlaylistNameRequest?
     var deleting: Playlist?

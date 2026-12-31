@@ -51,7 +51,9 @@ struct YouTubeScreen: View {
         .onChange(of: shown) { selection.end() }
         .onChange(of: lists) { selection.end() }
         .navigationSubtitle(board?.caption(shown, filters: filters, searching: !search.isEmpty) ?? "")
-        .task(id: "\(app.sort(.channels).rawValue)/\(app.reversed(.channels))/\(browser.revision)") {
+        .loading(
+            on: "\(app.sort(.channels).rawValue)/\(app.reversed(.channels))/\(browser.revision)/\(app.live.library)"
+        ) {
             await loadChannels()
         }
         .loading(
@@ -60,8 +62,8 @@ struct YouTubeScreen: View {
         ) {
             await load()
         }
-        // A change made here refreshes the rows in place; the scroll position stays.
-        .task(id: browser.revision) { await refreshVideos() }
+        // A change made here or the library's refreshes the rows in place; the scroll position stays.
+        .loading(on: [browser.revision, app.live.library], initial: false) { await refreshVideos() }
         // A watch change refreshes them too: paced while their order or membership follows watch state.
         .rereadingOnWatch(
             app.followsWatch(.videos), naming: app.followsWatch(.videos) ? [] : Set((videos?.items ?? []).map(\.id))
@@ -270,7 +272,7 @@ struct ChannelTile: View {
                 }
             }
         }
-        .task(id: "\(channel.id)/\(browser.revision)") {
+        .loading(on: "\(channel.id)/\(browser.revision)") {
             resume = await app.youtubeModel?.playResumes(channel: channel.id) ?? false
         }
     }

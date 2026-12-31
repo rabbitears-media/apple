@@ -59,7 +59,7 @@ struct PlaylistEntryRows: View {
         }
         .onMove(perform: moving)
         .onDelete(perform: removing)
-        .task(id: "\(entries.map(\.id))/\(browser.revision)") {
+        .loading(on: "\(entries.map(\.id))/\(browser.revision)") {
             var resumes: Set<UID> = []
             for channel in entries.compactMap(\.channel) where await services.youtube.playResumes(channel: channel.id) {
                 resumes.insert(channel.id)

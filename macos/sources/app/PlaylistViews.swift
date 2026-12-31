@@ -80,6 +80,7 @@ struct PlaylistGrid: View {
 }
 
 struct PlaylistTile: View {
+    @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
     @Environment(CatalogModel.self) private var catalog: CatalogModel?
@@ -108,7 +109,7 @@ struct PlaylistTile: View {
         }
         .buttonStyle(.plain)
         .contextMenu { PlaylistMore(playlist: playlist, order: order, tile: true) }
-        .task(id: "\(playlist.id)/\(browser.revision)") { await loadOrder() }
+        .loading(on: "\(playlist.id)/\(browser.revision)/\(app.live.playlists)") { await loadOrder() }
         .refreshingOnWatch(of: Set(order?.itemIds ?? []).union([playlist.id])) { await loadOrder() }
     }
 
@@ -147,7 +148,7 @@ struct PlaylistScreen: View {
             }
             .padding(EdgeInsets(top: 18, leading: 22, bottom: 12, trailing: 22))
             .pageTitle(playlist.name)
-            .task(id: "\(id)/\(browser.revision)") { await load(playlist) }
+            .loading(on: "\(id)/\(browser.revision)/\(app.live.playlists)") { await load(playlist) }
             // A smart playlist's rows may follow watch state; any other's place follows its items'.
             .rereadingOnWatch(playlist.marksSmart, naming: playlist.marksSmart ? [] : watchIds) { await load(playlist) }
             // Watch together plays the row Play would, outside the playlist's place.
@@ -256,7 +257,7 @@ struct PlaylistEntryList: View {
             .onMove(perform: editable ? { offsets, destination in move(offsets, destination) } : nil)
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
-        .task(id: "\(entries.map(\.id))/\(browser.revision)") {
+        .loading(on: "\(entries.map(\.id))/\(browser.revision)") {
             var read: Set<UID> = []
             for channel in entries.compactMap(\.channel)
             where await app.youtubeModel?.playResumes(channel: channel.id) == true {

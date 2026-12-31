@@ -49,7 +49,7 @@ struct VideoDetailView: View {
         .background(Theme.ground)
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: "\(id)/\(browser.returns)") {
+        .loading(on: "\(id)/\(browser.returns)/\(app.live.library)") {
             detail = try? await app.youTubeModel?.video(id)
             loaded = true
             media = await catalog.media(of: id)

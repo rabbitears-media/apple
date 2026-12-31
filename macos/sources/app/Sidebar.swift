@@ -83,6 +83,7 @@ struct ListsSidebarSections: View {
 
 /// A sidebar playlist, its right-click menu the playlist's More over the replica's place.
 private struct SidebarPlaylistRow: View {
+    @Environment(AppModel.self) private var app
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
@@ -96,7 +97,7 @@ private struct SidebarPlaylistRow: View {
                 id: playlist.id, scope: .playlist, shared: playlist.isShared, smart: playlist.marksSmart, inline: true)
         }
         .contextMenu { PlaylistMore(playlist: playlist, order: order) }
-        .task(id: "\(playlist.id)/\(browser.revision)") { await loadOrder() }
+        .loading(on: "\(playlist.id)/\(browser.revision)/\(app.live.playlists)") { await loadOrder() }
         .refreshingOnWatch(of: Set(order?.itemIds ?? []).union([playlist.id])) { await loadOrder() }
     }
 

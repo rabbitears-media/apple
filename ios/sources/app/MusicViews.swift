@@ -82,8 +82,10 @@ struct MusicView: View {
                 reversed: list.map(app.reversed) ?? false, genre: filters.pick,
                 favorites: filters.on.contains(.favorites), onDevice: app.downloadedFilter)
         }
-        // A watch-state or library change refreshes the rows in place; the scroll position stays.
-        .task(id: browser.revision) { await board?.refresh(tab) }
+        // A change made here, the library's or the favorites' refreshes the rows in place; the scroll position stays.
+        .loading(on: [browser.revision, app.live.library, app.live.favorites], initial: false) {
+            await board?.refresh(tab)
+        }
         .pulling {
             if tab == .playlists { await services.playlists.load() } else { await reloader.action?() }
         }

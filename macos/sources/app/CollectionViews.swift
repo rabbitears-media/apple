@@ -38,6 +38,7 @@ struct CollectionGrid: View {
 }
 
 struct CollectionTile: View {
+    @Environment(AppModel.self) private var app
     @Environment(Browser.self) private var browser
     @Environment(CatalogModel.self) private var catalog
     @Environment(CollectionsModel.self) private var collections
@@ -64,7 +65,7 @@ struct CollectionTile: View {
         }
         .buttonStyle(.plain)
         .contextMenu { CollectionMore(collection: collection, movies: movies, order: order, tile: true) }
-        .task(id: "\(collection.id)/\(browser.revision)") { await load() }
+        .loading(on: "\(collection.id)/\(browser.revision)/\(app.live.library)") { await load() }
         .refreshingOnWatch(of: Set(movies.map(\.id)).union([collection.id])) { await load() }
     }
 
@@ -94,7 +95,7 @@ struct CollectionScreen: View {
                 ContentUnavailableView("Not available", lucide: .squareDashed)
             }
         }
-        .task(id: "\(collection?.id.description ?? "")/\(browser.revision)") { await load() }
+        .loading(on: "\(collection?.id.description ?? "")/\(browser.revision)/\(app.live.library)") { await load() }
         .refreshingOnWatch(of: Set(movies?.map(\.id) ?? []).union([id])) { await load() }
         // Watch together plays the movie Play would, outside the collection's place.
         .watchTogether(itemId: order?.playItemId, model: $together) { position, session in

@@ -91,7 +91,7 @@ struct MainView: View {
             }
             await model.downloads?.sync(profile: profile)
         }
-        .task(id: "\(model.activeProfile?.id.description ?? "")/\(browser.revision)") {
+        .loading(on: "\(model.activeProfile?.id.description ?? "")/\(browser.revision)/\(model.live.library)") {
             guard model.isAdult, let channels = try? await model.youtubeModel?.channels() else { return }
             browser.channelMarks = Dictionary(channels.map { ($0.id, $0.shownAudience.value1) }) { first, _ in first }
         }
@@ -128,7 +128,7 @@ struct MainView: View {
             }
         }
         .rescheduleQuestion($browser.rescheduling, stations) { browser.revision += 1 }
-        .modifier(LiveUpdates(catalog: catalog, stations: stations, playlists: playlists, browser: browser))
+        .modifier(LiveUpdates(catalog: catalog, stations: stations, playlists: playlists))
         // Outside LiveUpdates, whose playlists follower is behind the player too.
         .environment(\.playerCovers, browser.playerShown)
         // A link's details replace a player that covers them.

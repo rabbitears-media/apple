@@ -226,7 +226,7 @@ struct PlaylistView: View {
                 }
             }
         }
-        .task(id: "\(id)/\(browser.revision)/\(reads)") {
+        .loading(on: "\(id)/\(browser.revision)/\(app.live.playlists)/\(reads)") {
             entries = await services.playlists.entries(of: id)
             rows = await services.playlists.playOrder(of: id) ?? rows
         }

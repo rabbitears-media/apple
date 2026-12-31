@@ -242,7 +242,7 @@ struct ChannelView: View {
         .background(Theme.ground)
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: "\(id)/\(browser.returns)") { await load() }
+        .loading(on: "\(id)/\(browser.returns)/\(app.live.library)") { await load() }
         .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
         .modifier(ContainerTogether(item: detail?.play.map(Item.init(video:)), together: $together))
     }
