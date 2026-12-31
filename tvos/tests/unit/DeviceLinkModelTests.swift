@@ -29,13 +29,17 @@ final class DeviceLinkModelTests: XCTestCase {
         return transport
     }
 
-    func model(_ transport: RoutingTransport, store: CredentialStore = MemoryCredentialStore()) -> (
-        AppModel, DeviceLinkModel
-    ) {
+    static let expires = ISO8601DateFormatter().date(from: "2026-01-01T00:10:00Z")!
+
+    /// By default the code has a minute left whenever the model looks.
+    func model(
+        _ transport: RoutingTransport, store: CredentialStore = MemoryCredentialStore(),
+        now: @escaping () -> Date = { expires.addingTimeInterval(-60) }
+    ) -> (AppModel, DeviceLinkModel) {
         let app = AppModel(
             store: store, deviceName: "Living Room", platform: .tvos, transport: transport,
             replicaDirectory: Fixtures.replicas)
-        return (app, DeviceLinkModel(app: app, server: server, interval: .zero))
+        return (app, DeviceLinkModel(app: app, server: server, interval: .zero, now: now))
     }
 
     func testAnApprovedCodeSignsThisAppleTVIn() async throws {
@@ -80,6 +84,23 @@ final class DeviceLinkModelTests: XCTestCase {
         XCTAssertEqual(transport.paths(.get).filter { $0 == "/device-links/\(UID.n(5))" }.count, 3)
     }
 
+    func testFailingPollsEndOnceTheCodeHasRunOut() async {
+        let transport = transport([(.internalServerError, Fixtures.error("internal"))])
+        let (_, link) = model(transport, now: { Self.expires })
+        await link.run()
+        XCTAssertEqual(link.state, .expired)
+        XCTAssertEqual(transport.paths(.get).filter { $0 == "/device-links/\(UID.n(5))" }.count, 1)
+    }
+
+    /// No later poll can answer a build the server refuses.
+    func testAServerThatRefusesThisBuildEndsThePollAndSaysWhy() async {
+        let transport = transport([(.upgradeRequired, Fixtures.error("client_too_old"))])
+        let (_, link) = model(transport)
+        await link.run()
+        XCTAssertEqual(link.state, .failed(AppError.mismatch(.clientBehind(host: "rabbit.local")).localizedDescription))
+        XCTAssertEqual(transport.paths(.get).filter { $0 == "/device-links/\(UID.n(5))" }.count, 1)
+    }
+
     func testTheServerGivingACodeIsNamedBeforeSignIn() async {
         let transport = transport([(.ok, Self.poll("expired"))])
         transport.routes["GET /health"] =
@@ -112,9 +133,8 @@ final class DeviceLinkModelTests: XCTestCase {
         XCTAssertEqual(DeviceLinkModel(app: app, server: server.plain).address, "rabbit.local:8477/link")
         XCTAssertEqual(
             link.qrURL?.absoluteString, "https://rabbit.local/api/v2/device-links/\(UID.n(5))/qr?token=poll-secret")
-        let expires = ISO8601DateFormatter().date(from: "2026-01-01T00:10:00Z")!
-        XCTAssertEqual(link.countdown(at: expires.addingTimeInterval(-581)), "9:41")
-        XCTAssertNil(link.countdown(at: expires))
+        XCTAssertEqual(link.countdown(at: Self.expires.addingTimeInterval(-581)), "9:41")
+        XCTAssertNil(link.countdown(at: Self.expires))
     }
 
     func testTheAddressToTypeIsThePublicOneWhenTheServerNamesOneAndNeverCarriesADefaultPort() async throws {

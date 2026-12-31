@@ -16,12 +16,16 @@ public final class DeviceLinkModel {
     public private(set) var state = State.starting
     @ObservationIgnored private let app: AppModel
     @ObservationIgnored private let interval: Duration
+    @ObservationIgnored private let now: () -> Date
 
     /// The server asks for a poll every 5 seconds.
-    public init(app: AppModel, server: ServerEndpoint, interval: Duration = .seconds(5)) {
+    public init(
+        app: AppModel, server: ServerEndpoint, interval: Duration = .seconds(5), now: @escaping () -> Date = Date.init
+    ) {
         self.app = app
         self.server = server
         self.interval = interval
+        self.now = now
     }
 
     /// Run it in a task; Get a new code runs it again.
@@ -39,11 +43,21 @@ public final class DeviceLinkModel {
         state = .waiting
         // The server answered, so it is the one to name; the code shows meanwhile.
         Task { await app.learnName(server) }
+        var backoff = Backoff()
+        var delay = interval
         while !Task.isCancelled {
-            try? await Task.sleep(for: interval)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            // An unreachable server or a server error keeps waiting; the code may still be approved.
-            guard let status = try? await app.pollLink(link, server: server) else { continue }
+            let status: DeviceLinkStatus
+            do {
+                status = try await app.pollLink(link, server: server)
+                backoff.succeeded()
+                delay = interval
+            } catch {
+                guard let next = wait(after: error, for: link, backoff: &backoff) else { return }
+                delay = next
+                continue
+            }
             switch status {
             case .pending, .unknown: continue
             // The approval that signs in moves the app on; one without the token was handed over already.
@@ -56,6 +70,21 @@ public final class DeviceLinkModel {
                 return
             }
         }
+    }
+
+    /// The wait before polling again after `error`, or nil once polling ends: an unreachable server or a
+    /// server error waits longer each time until the code runs out, since it may still be approved meanwhile.
+    private func wait(after error: any Error, for link: DeviceLink, backoff: inout Backoff) -> Duration? {
+        guard !Task.isCancelled else { return nil }
+        if case .mismatch = error as? AppError {
+            state = .failed(error.localizedDescription)
+            return nil
+        }
+        guard now() < link.expiresAt else {
+            state = .expired
+            return nil
+        }
+        return interval * (backoff.failed() / Backoff.first)
     }
 
     /// `media.example.com/link`, at the public address the server names

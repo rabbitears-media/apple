@@ -64,8 +64,11 @@ struct LinkView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             HStack(spacing: 20) {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(status(at: context.date)).font(.system(size: 26)).foregroundStyle(Theme.secondary)
+                // Only a live countdown changes the line from one second to the next.
+                if link.state == .waiting, link.countdown(at: .now) != nil {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in statusLine(at: context.date) }
+                } else {
+                    statusLine(at: .now)
                 }
                 Spacer()
                 Button("Get a new code") { attempt += 1 }
@@ -114,6 +117,10 @@ struct LinkView: View {
         .background(.white, in: .rect(cornerRadius: 24))
         .opacity(link.state == .waiting ? 1 : 0.2)
         .accessibilityLabel("QR code to link this Apple TV")
+    }
+
+    private func statusLine(at now: Date) -> some View {
+        Text(status(at: now)).font(.system(size: 26)).foregroundStyle(Theme.secondary)
     }
 
     private func status(at now: Date) -> String {
