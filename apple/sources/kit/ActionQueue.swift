@@ -64,9 +64,12 @@ public actor ActionQueue {
     /// Counts flushes asked, so one asked while a drain runs gets a pass that starts after it.
     private var asked = 0
     private var unsupported = false
-    /// The last flush ended offline: an action then waits for a flush asked outright, as the catch-up's that
-    /// the network coming back and each retry of the sync loop run, rather than trying the server on its own.
+    /// The last flush ended offline, its call failing in transport: an action then waits for a flush asked
+    /// outright, as the catch-up's that the network coming back and each retry of the sync loop run, rather than
+    /// trying the server on its own. A server that answers with an error is reached, and the debounce goes on.
     private var offline = false
+    /// A call of the flush running failed in transport.
+    private var unreached = false
 
     /// `notice` hears each rejection; `afterFlush` runs after a flush that
     /// removed actions, to start a catch-up. `debounce` is the wait between
@@ -165,11 +168,12 @@ public actor ActionQueue {
         var served = 0
         var removed = false
         var outcome = Flush.done
+        unreached = false
         while served < asked, outcome == .done {
             served = asked
             outcome = await sendAll(removed: &removed)
         }
-        offline = outcome == .offline
+        offline = outcome == .offline && unreached
         if [.offline, .unsupported].contains(outcome),
             (try? await replica.read({ try Int.fetchOne($0, sql: Self.changesQueued) })) == 0
         {
@@ -223,6 +227,7 @@ public actor ActionQueue {
                 if try await stopped(batch, answered: answered.count) { return .offline }
             } catch {
                 if let refusal = APIError.from(error), refusal.code == .unauthorized { return .refused(refusal) }
+                unreached = ((error as? ClientError)?.underlyingError ?? error) is URLError
                 return .offline
             }
         }

@@ -302,6 +302,23 @@ final class ActionQueueTests: ActionQueueCase {
         try await until { batches().count == 2 }
     }
 
+    /// A server that answers with an error is reached, so the debounce goes on sending.
+    func testAfterAServerErrorActionsStillSendOnTheDebounce() async throws {
+        let replica = try replica()
+        let queue = queue(replica)
+        try await watch(queue, item: 40)
+        transport.respond = { _ in (.internalServerError, Fixtures.error("internal")) }
+        let failed = await queue.flush()
+        transport.respond = { Self.answer($0) }
+
+        try await watch(queue, item: 41)
+        gate.open()
+        try await until { batches().count == 2 }
+
+        XCTAssertEqual(failed, .offline)
+        try await until { try await queued(replica) == [] }
+    }
+
     func testADeviceTheServerNoLongerKnowsKeepsTheQueueAndIsToldApart() async throws {
         let replica = try replica()
         let queue = queue(replica)
