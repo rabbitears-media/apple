@@ -36,11 +36,13 @@ struct OccasionView: View {
         .navigationTitle(occasion.name)
         .navigationBarTitleDisplayMode(.inline)
         .pulling { await members?.refresh(reporting: true) }
-        .task(id: "\(model.profileId)/\(model.revision)") {
+        .task(id: "\(model.profileId)/\(occasion.id)") {
             let next = model.occasionMembers(occasion.id)
             members = next
             await next.loadMore()
         }
+        // A catalog reload re-reads the titles loaded in place, so the page keeps its rows and scroll position.
+        .task(id: model.revision) { await members?.refresh() }
     }
 }
 
