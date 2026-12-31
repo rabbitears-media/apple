@@ -50,16 +50,19 @@ struct GridView: View {
     @State private var view = GridTab.titles
     @State private var selection = Selection()
     @State private var held: [Item.ID: WatchState]?
+    @State private var grids = GridLists()
 
     private var list: LibraryList { kind == .movie ? .movies : .shows }
 
     var body: some View {
+        let catalog = model.catalog
         let filters = app.filters(list)
         let follows = app.followsWatch(list)
-        let items = model.catalog.holding(follows ? held : nil).grid(
-            kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
-            audience: filters.audience,
-            favorites: app.favorites.ids, onDevice: app.downloadedFilter)
+        let key = GridLists.Key(
+            revision: model.revision, sort: app.sort(list), reversed: app.reversed(list), filters: filters,
+            favorites: app.favorites.ids, watch: follows ? held ?? catalog.watch : nil, onDevice: app.downloadedFilter)
+        let titles = grids.titles(kind, key, of: catalog)
+        let items = titles.items
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
@@ -73,7 +76,7 @@ struct GridView: View {
                 }
                 switch view {
                 case .titles:
-                    ListBar(list: list, choices: model.catalog.genres(kind).map(ListChoice.init))
+                    ListBar(list: list, choices: titles.genres.map(ListChoice.init))
                     grid(items)
                 case .playlists: PlaylistGrid(kind: PlaylistKind(holding: kind))
                 case .collections: CollectionGrid()
@@ -89,9 +92,7 @@ struct GridView: View {
             key: "\(app.sort(list).rawValue)/\(app.reversed(list))/\(filters.hashValue)"
         )
         .navigationSubtitle(
-            list.count(
-                items.count, of: model.catalog.total(kind, kids: filters.audience == .kids), filtered: !filters.isEmpty
-            ))
+            list.count(items.count, of: titles.total, filtered: !filters.isEmpty))
     }
 
     private var selectKind: SelectKind { kind == .movie ? .movie : .show }

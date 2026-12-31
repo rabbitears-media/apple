@@ -119,11 +119,8 @@ struct GridView: View {
         let key = GridLists.Key(
             revision: model.revision, sort: sort, reversed: reversed, filters: filters, favorites: favorites,
             watch: watch)
-        let items = sections.grids.items(kind, key) {
-            catalog.holding(watch).grid(
-                kind, filters: filters.on, sort: sort, reversed: reversed, genre: filters.pick,
-                audience: filters.audience, favorites: favorites)
-        }
+        let titles = sections.grids.titles(kind, key, of: catalog)
+        let items = titles.items
         ScrollView {
             VStack(alignment: .leading, spacing: 44) {
                 ViewTabs(
@@ -132,8 +129,8 @@ struct GridView: View {
                     selection: Binding(get: { view }, set: { browser.gridTabs[kind] = $0 }),
                     trailing: {
                         ListMenus(
-                            caption: caption(items.count, filters), list: view == .titles ? list : nil,
-                            choices: catalog.genres(kind).map(ListChoice.init))
+                            caption: caption(items.count, of: titles.total, filters),
+                            list: view == .titles ? list : nil, choices: titles.genres.map(ListChoice.init))
                     })
                 switch view {
                 case .playlists: PlaylistTiles(kind: PlaylistKind(holding: kind))
@@ -151,11 +148,10 @@ struct GridView: View {
         )
     }
 
-    private func caption(_ shown: Int, _ filters: ListFilters) -> String {
+    private func caption(_ shown: Int, of total: Int, _ filters: ListFilters) -> String {
         switch view {
         case .titles:
-            return list.count(
-                shown, of: model.catalog.total(kind, kids: filters.audience == .kids), filtered: !filters.isEmpty)
+            return list.count(shown, of: total, filtered: !filters.isEmpty)
         case .playlists:
             let count = playlists.playlists(PlaylistKind(holding: kind)).count
             return Format.count(count, "playlist")

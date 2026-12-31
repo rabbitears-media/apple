@@ -300,17 +300,14 @@ public final class CatalogModel {
             let (profile, items) = (profileId, change.watchStates)
             if items?.isEmpty == true { return }
             guard let fresh = try? await replica.read({ try Self.watch(profile, $0, items: items) }) else { return }
-            var next = catalog
+            // In place, so the whole watch map is not copied.
             let kept = Set(fresh.map(\.itemId))
-            for id in items ?? Set(next.watch.keys) where !kept.contains(id) { next.forget(id) }
-            for state in fresh { next.record(state) }
-            catalog = next
+            for id in items ?? Set(catalog.watch.keys) where !kept.contains(id) { catalog.forget(id) }
+            for state in fresh { catalog.record(state) }
         case .playlists:
             guard let members = try? await replica.read({ [profileId] in try Self.members(profileId, $0) })
             else { return }
-            var next = catalog
-            next.replaceMembers(members)
-            catalog = next
+            catalog.replaceMembers(members)
         case .stations, .favorites: break
         }
     }

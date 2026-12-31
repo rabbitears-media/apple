@@ -11,12 +11,14 @@ struct GridView: View {
     @State private var selection = Selection()
     @State private var reloader = Reloader()
     @State private var held: [Item.ID: WatchState]?
+    @State private var grids = GridLists()
 
     private var list: LibraryList { kind == .movie ? .movies : .shows }
 
     var body: some View {
         let filters = app.filters(list)
-        let items = titles(filters)
+        let titles = self.titles(filters)
+        let items = titles.items
         let title = (kind == .movie ? LibraryTab.movies : .tv).title
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -26,7 +28,7 @@ struct GridView: View {
                     selection: $view,
                     spec: view == .titles
                         ? ListSpec(
-                            list: list, choices: model.catalog.genres(kind).map(ListChoice.init), shown: items.count)
+                            list: list, choices: titles.genres.map(ListChoice.init), shown: items.count)
                         : nil)
                 switch view {
                 case .playlists: PlaylistsList(kind: PlaylistKind(holding: kind))
@@ -57,11 +59,13 @@ struct GridView: View {
         )
     }
 
-    private func titles(_ filters: ListFilters) -> [Item] {
-        model.catalog.holding(app.followsWatch(list) ? held : nil).grid(
-            kind, filters: filters.on, sort: app.sort(list), reversed: app.reversed(list), genre: filters.pick,
-            audience: filters.audience,
-            favorites: app.favorites.ids, onDevice: app.downloadedFilter)
+    private func titles(_ filters: ListFilters) -> GridLists.Titles {
+        let catalog = model.catalog
+        let key = GridLists.Key(
+            revision: model.revision, sort: app.sort(list), reversed: app.reversed(list), filters: filters,
+            favorites: app.favorites.ids, watch: app.followsWatch(list) ? held ?? catalog.watch : nil,
+            onDevice: app.downloadedFilter)
+        return grids.titles(kind, key, of: catalog)
     }
 
     private func reload() async {
