@@ -4,6 +4,7 @@ import SwiftUI
 
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.playerCovers) private var covered
     @Environment(Browser.self) private var browser
     @Environment(PlaylistsModel.self) private var playlists: PlaylistsModel?
     let search: String
@@ -17,6 +18,8 @@ struct YouTubeScreen: View {
     private var list: LibraryList { shown == .channels ? .channels : .videos }
     private var channels: [YouTubeChannel] { board?.channels ?? [] }
     private var videos: Pager<YouTubeVideo>? { board?.videos }
+    /// The videos or channels show, not Playlists or Stations in their place.
+    private var boardShown: Bool { !search.isEmpty || lists == nil }
 
     var body: some View {
         let filters = app.filters(list)
@@ -62,14 +65,22 @@ struct YouTubeScreen: View {
         ) {
             await load()
         }
-        // A change made here or the library's refreshes the rows in place; the scroll position stays.
-        .loading(on: [browser.revision, app.live.library], initial: false) { await refreshVideos() }
-        // A watch change refreshes them too: paced while their order or membership follows watch state.
-        .rereadingOnWatch(
-            app.followsWatch(.videos), naming: app.followsWatch(.videos) ? [] : Set((videos?.items ?? []).map(\.id))
-        ) { await refreshVideos() }
-        // Each channel's unwatched mark follows watch state.
-        .rereadingOnWatch { await loadChannels() }
+        // Each view's followers hold while another shows and catch up once it shows.
+        .background {
+            // A change made here or the library's refreshes the rows in place; the scroll position stays.
+            Color.clear.loading(on: [browser.revision, app.live.library], initial: false) { await refreshVideos() }
+                // A watch change refreshes them too: paced while their order or membership follows watch state.
+                .rereadingOnWatch(
+                    app.followsWatch(.videos),
+                    naming: app.followsWatch(.videos) ? [] : Set((videos?.items ?? []).map(\.id))
+                ) { await refreshVideos() }
+                .environment(\.playerCovers, covered || !boardShown || shown == .channels)
+        }
+        .background {
+            // Each channel's unwatched mark follows watch state.
+            Color.clear.rereadingOnWatch { await loadChannels() }
+                .environment(\.playerCovers, covered || !boardShown || shown != .channels)
+        }
     }
 
     private var views: [YouTubeView] { YouTubeView.views(playlists: playlists?.offersView(.youtube) == true) }

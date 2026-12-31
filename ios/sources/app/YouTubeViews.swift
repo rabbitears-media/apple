@@ -4,6 +4,7 @@ import SwiftUI
 
 struct YouTubeScreen: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.playerCovers) private var covered
     @Environment(Services.self) private var services
     /// A stored Unwatched reads as Videos.
     @AppStorage(SavedTab.youTube) private var stored = YouTubeTab.videos
@@ -70,8 +71,12 @@ struct YouTubeScreen: View {
         ) {
             await loadChannels()
         }
-        // Each channel's unwatched mark follows watch state.
-        .rereadingOnWatch { await loadChannels() }
+        // Each channel's unwatched mark follows watch state, which only Channels shows: held on the other
+        // views, it reads once as Channels shows.
+        .background {
+            Color.clear.rereadingOnWatch { await loadChannels() }
+                .environment(\.playerCovers, covered || page != .board(.channels))
+        }
     }
 
     /// Channels the server could not answer stay as shown.
