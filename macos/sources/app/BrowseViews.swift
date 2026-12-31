@@ -168,11 +168,6 @@ struct MainView: View {
             }
         }
         .navigation(navigator)
-        .onReceive(NotificationCenter.default.publisher(for: .playNext)) { note in
-            if let id = note.object as? Item.ID, let catalog, let next = catalog.catalog.item(id) {
-                browser.play(next, in: catalog.catalog, from: 0)
-            }
-        }
         .task(id: model.activeProfile?.id) { await enter() }
         // Cmd-, opens the window first when it is closed, so the request may come before the window.
         .onChange(of: app.preferencesRequested, initial: true) { _, requested in

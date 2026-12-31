@@ -303,10 +303,10 @@ struct PlayerSurface: View {
         if let text = exits.stillWatching { stillWatching = text } else { exits.leave() }
     }
 
-    /// The player closes, then the browser opens one for the next title.
+    /// The player stays up; the browser swaps the title inside it.
     private func playNext(_ next: Item) {
-        exits.leave()
-        DispatchQueue.main.async { NotificationCenter.default.post(name: .playNext, object: next.id) }
+        exits.finish()
+        browser.playNext(next)
     }
 
     /// What Up next plays, in this player's place, so picture in picture carries on into it.
