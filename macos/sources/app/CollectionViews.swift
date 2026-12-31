@@ -105,7 +105,7 @@ struct CollectionScreen: View {
     }
 
     private func load() async {
-        let movies = await collections.movies(of: id)
+        let movies = await collections.movies(of: id) ?? self.movies
         self.movies = movies
         order = await collections.order(of: id, movies: movies ?? [], catalog: catalog)
     }

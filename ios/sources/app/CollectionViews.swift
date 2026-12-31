@@ -120,7 +120,7 @@ struct CollectionView: View {
         .toolbar { BrowseToolbar() }
         .addToPlaylist($addTarget)
         .loading(on: "\(id)/\(browser.revision)/\(app.live.library)") {
-            self.movies = await services.collections.movies(of: id)
+            self.movies = await services.collections.movies(of: id) ?? self.movies
         }
         .task(id: "\(id)/\(self.movies?.count ?? -1)") { await loadPlace() }
         .refreshingOnWatch(of: Set(self.movies?.map(\.id) ?? []).union([id])) { await loadPlace() }

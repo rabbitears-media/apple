@@ -125,7 +125,7 @@ struct CollectionView: View {
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
         .loading(on: "\(id)/\(app.live.library)") {
-            movies = await collections.movies(of: id)
+            movies = await collections.movies(of: id) ?? movies
             await loadPlace()
         }
         // A change made here, or a watch change naming the collection or one of its movies, as a play here.
