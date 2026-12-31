@@ -34,6 +34,8 @@ public final class Pager<Element: Sendable> {
 
     private let fetch: @MainActor (Int?) async throws -> Read
     private var offset: Int?
+    /// `loadAll`s waiting for the read in flight to end.
+    @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// `fetch` answers a page and the offset of the next, nil on the last.
     public init(_ fetch: @escaping @MainActor (Int?) async throws -> ([Element], Int?)) {
@@ -69,7 +71,7 @@ public final class Pager<Element: Sendable> {
             return
         }
         loading = true
-        defer { loading = false }
+        defer { settle() }
         do {
             let read = try await fetch(offset)
             items += read.rows
@@ -84,6 +86,12 @@ public final class Pager<Element: Sendable> {
         }
     }
 
+    private func settle() {
+        loading = false
+        for waiter in waiting { waiter.resume() }
+        waiting = []
+    }
+
     private func fail(_ error: any Error) {
         self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
     }
@@ -95,7 +103,7 @@ public final class Pager<Element: Sendable> {
     public func refresh(reporting: Bool = false) async {
         guard !loading else { return }
         loading = true
-        defer { loading = false }
+        defer { settle() }
         do {
             let wanted = items.count
             var fresh: [Element] = []
@@ -122,7 +130,7 @@ public final class Pager<Element: Sendable> {
     public func loadAll() async {
         while !done && !Task.isCancelled {
             if loading {
-                await Task.yield()
+                await withCheckedContinuation { waiting.append($0) }
                 continue
             }
             await loadMore()

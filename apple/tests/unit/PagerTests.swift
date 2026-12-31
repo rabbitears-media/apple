@@ -59,6 +59,28 @@ final class PagerTests: XCTestCase {
         XCTAssertEqual(pager.items, [1])
     }
 
+    func testLoadAllWaitsForAReadInFlightWithoutBusyingTheCPU() async {
+        let pager = Pager<Int> { _ in
+            try await Task.sleep(for: .milliseconds(500))
+            return ([1], nil)
+        }
+        let scrolling = Task { await pager.loadMore() }
+        await Task.yield()
+        let before = Self.cpuSeconds()
+        await pager.loadAll()
+        XCTAssertLessThan(Self.cpuSeconds() - before, 0.05, "the wait spun")
+        await scrolling.value
+        XCTAssertEqual(pager.items, [1])
+        XCTAssertTrue(pager.done)
+    }
+
+    private static func cpuSeconds() -> Double {
+        var usage = rusage()
+        getrusage(RUSAGE_SELF, &usage)
+        let (user, system) = (usage.ru_utime, usage.ru_stime)
+        return Double(user.tv_sec + system.tv_sec) + Double(user.tv_usec + system.tv_usec) / 1_000_000
+    }
+
     func testRefreshRereadsEveryLoadedRowAndKeepsTheOldOnesUntilTheyArrive() async {
         var title = "old"
         var shown: [[String]] = []
