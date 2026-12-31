@@ -170,6 +170,11 @@ enum YouTubeRows {
         return (row.flatMap { $0["prev"] as UID? }, row.flatMap { $0["next"] as UID? })
     }
 
+    /// Every video of the channel, as its unwatched count counts them.
+    static func videoIds(_ db: Database, channel: UID) throws -> [UID] {
+        try UID.fetchAll(db, sql: "SELECT id FROM item WHERE parent_id = ?", arguments: [channel])
+    }
+
     /// How many videos match `filter`, past its page.
     static func countVideos(_ db: Database, _ profile: UID, _ filter: VideoFilter) throws -> Int {
         try Int.fetchOne(

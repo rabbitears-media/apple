@@ -28,7 +28,7 @@ struct ChannelView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BrowseToolbar() }
         .loading(on: "\(id)/\(browser.revision)/\(app.live.library)") { await load() }
-        .refreshingOnWatch(of: Set(videos.pager?.items.map(\.id) ?? [])) { await load() }
+        .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
         .together(on: detail?.play?.id, $together) { watch, ms in
             if let video = detail?.play {
                 browser.play(video, from: ms, together: watch)

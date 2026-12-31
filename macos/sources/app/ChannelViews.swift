@@ -51,9 +51,7 @@ struct ChannelScreen: View {
         }
         .loading(on: "\(id)/\(sort.rawValue)/\(browser.revision)/\(app.live.library)") { await load() }
         // Sorted by plays, the order follows watch state.
-        .rereadingOnWatch(sort == .played, naming: sort == .played ? [] : Set(videos.pager?.items.map(\.id) ?? [])) {
-            await load()
-        }
+        .rereadingOnWatch(sort == .played, naming: detail?.videoIds ?? []) { await load() }
         // Watch together plays what Play does.
         .watchTogether(itemId: detail?.play?.id, model: $together) { position, session in
             if let video = detail?.play { browser.play(video, from: position, together: session) }

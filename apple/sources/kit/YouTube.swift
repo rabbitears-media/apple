@@ -80,6 +80,9 @@ public struct ChannelDetail: Equatable, Sendable {
     /// What Play plays, whatever order the videos are listed in: the video in progress, else the newest,
     /// newest-first being a channel's sequence.
     public let play: YouTubeVideo?
+    /// Every video of the channel, loaded or not: a watch change names videos alone, and any of these moves
+    /// the unwatched count or `play`.
+    public let videoIds: Set<UID>
 
     /// Whether Play resumes `play`, which the channel's Play button and its menus' Play read as Resume.
     public var resumes: Bool { (play?.positionMs ?? 0) > 0 }
@@ -145,7 +148,9 @@ public final class YouTubeModel {
     public func channel(_ id: UID) async throws -> ChannelDetail {
         try await read { db, me in
             let channel = try found(YouTubeRows.channels(db, me, id: id, audience: .open))
-            return ChannelDetail(channel: channel, play: try Self.play(db, me, channel: id))
+            return ChannelDetail(
+                channel: channel, play: try Self.play(db, me, channel: id),
+                videoIds: Set(try YouTubeRows.videoIds(db, channel: id)))
         }
     }
 

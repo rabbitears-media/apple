@@ -178,6 +178,7 @@ final class YouTubeModelTests: XCTestCase {
         XCTAssertEqual(detail.channel.title, "Workbench Weekly")
         XCTAssertEqual(detail.channel.videoCount, 3)
         XCTAssertEqual(detail.play?.id, 70, "in progress")
+        XCTAssertEqual(detail.videoIds, [70, 71, 72], "what its count and Play follow, past any page")
         let empty = try await youTube.channel(62)
         XCTAssertEqual(empty.channel.videoCount, 0)
         XCTAssertNil(empty.play)
