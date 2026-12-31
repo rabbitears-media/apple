@@ -242,6 +242,7 @@ struct ShellView: View {
     @Environment(CatalogModel.self) private var catalog
     @Environment(Browser.self) private var browser
     @Environment(Sections.self) private var sections
+    @Environment(\.playerCovers) private var covered
     @FocusState private var focus: ShellTab?
     @FocusState private var searchField: Bool
     @State private var profileMenu = false
@@ -341,6 +342,9 @@ struct ShellView: View {
                     section(tab)
                         .id(restarts[tab, default: 0])
                         .environment(\.sectionShown, shown)
+                        // Hidden, a section is covered: its followers hold and catch up once it shows. Home
+                        // reads on, keeping the Top Shelf current.
+                        .environment(\.playerCovers, covered || !shown && tab != .home)
                         .opacity(shown ? 1 : 0)
                         .disabled(!shown)
                         .accessibilityHidden(!shown)

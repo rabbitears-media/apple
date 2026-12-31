@@ -24,8 +24,8 @@ final class Sections {
     }
 
     /// Whether `tab`'s board, read once, should read again for `cause`: the
-    /// players' closings and the library and favorites changes heard since.
-    /// A hidden section waits until it is shown.
+    /// changes made here and the library and favorites changes heard since.
+    /// A hidden or covered section waits until it is shown.
     func fresh(_ tab: ShellTab, shown: Bool, cause: String) -> Bool {
         guard shown, let last = heard[tab], last != cause else { return false }
         heard[tab] = cause

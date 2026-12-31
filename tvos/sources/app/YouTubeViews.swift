@@ -10,6 +10,7 @@ struct YouTubeScreen: View {
     @Environment(PlaylistsModel.self) private var playlists
     @Environment(Sections.self) private var sections
     @Environment(\.sectionShown) private var shown
+    @Environment(\.playerCovers) private var covered
     /// A stored Unwatched reads as Videos.
     @AppStorage(SavedTab.youTube) private var stored = YouTubeTab.videos
     /// Playlists or Stations in place of the board's tabs.
@@ -59,8 +60,8 @@ struct YouTubeScreen: View {
             if !Task.isCancelled { sections.listed[.youTube] = listing }
         }
         // A change made here or the library's refreshes the rows in place; the focused tile stays.
-        .task(id: "\(cause)/\(shown)") {
-            if sections.fresh(.youTube, shown: shown, cause: cause) {
+        .task(id: "\(cause)/\(shown && !covered)") {
+            if sections.fresh(.youTube, shown: shown && !covered, cause: cause) {
                 await sections.youTube.refresh(tab, sort: sort, reversed: reversed)
             }
         }

@@ -20,6 +20,7 @@ struct MusicScreen: View {
     @Environment(MusicPlayer.self) private var player
     @Environment(Sections.self) private var sections
     @Environment(\.sectionShown) private var shown
+    @Environment(\.playerCovers) private var covered
     @AppStorage(SavedTab.music) private var tab = MusicTab.albums
     @State private var stations: [Station]?
 
@@ -60,8 +61,8 @@ struct MusicScreen: View {
                 genre: filters.pick, favorites: filters.on.contains(.favorites))
             if !Task.isCancelled { sections.listed[.music] = listing }
         }
-        .task(id: "\(cause)/\(shown)") {
-            if sections.fresh(.music, shown: shown, cause: cause) { await sections.music.refresh(tab) }
+        .task(id: "\(cause)/\(shown && !covered)") {
+            if sections.fresh(.music, shown: shown && !covered, cause: cause) { await sections.music.refresh(tab) }
         }
     }
 
