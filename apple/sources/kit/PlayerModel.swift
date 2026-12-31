@@ -360,7 +360,9 @@ public final class PlayerModel: PlaysHere {
         guard let sidecar = sidecar(for: subtitleChoice, in: stream),
             let text = try? await fetchText(endpoint.resolve(sidecar.url)), mine == cueLoads
         else { return }
-        cues = SubtitleCue.parse(text)
+        let parsed = await Task.detached { SubtitleCue.parse(text) }.value
+        guard mine == cueLoads else { return }
+        cues = parsed
     }
 
     private func effectiveQuality(in stream: PlaybackStream) -> QualityChoice {
