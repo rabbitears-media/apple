@@ -86,7 +86,7 @@ public struct MediaSummary: Sendable {
         if let title = track.title {
             label = title.localizedCaseInsensitiveContains(language) ? title : "\(language) \(title)"
         }
-        if track.isForced { label += " (forced)" }
+        if track.forced { label += " (forced)" }
         return label
     }
 

@@ -27,7 +27,7 @@ struct SubtitleOption {
             SubtitleOption(
                 value: .forcedOnly, title: "Only for non-English",
                 detail: "Shows the forced track when another language is spoken"),
-        ] + model.subtitleTracks.filter { !$0.isForced }.map(SubtitleOption.init)
+        ] + model.subtitleTracks.filter { !$0.forced }.map(SubtitleOption.init)
     }
 }
 
