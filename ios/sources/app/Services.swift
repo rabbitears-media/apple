@@ -80,7 +80,7 @@ final class Services {
     let player: MusicPlayer
     let profileId: UID
     /// The music's output on this device, which it comes back to when casting stops.
-    let speaker = AVAudioOutput()
+    private let speaker = AVAudioOutput()
 
     init(
         client: Client, sync: SyncSession, endpoint: ServerEndpoint, profileId: UID, adult: Bool, live: LiveFeed,

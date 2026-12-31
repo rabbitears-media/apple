@@ -16,9 +16,15 @@ public final class PlayerClock {
         didSet {
             guard quiet != oldValue else { return }
             source?.ticking = !quiet
+            run()
             pulse()
         }
     }
+    /// Beats every 250 ms on its own while set and not quiet, for an output that reports no time as it passes.
+    @ObservationIgnored var freeRunning = false {
+        didSet { run() }
+    }
+    @ObservationIgnored private(set) var beats: Task<Void, Never>?
     @ObservationIgnored private var source: AVPlayerBeats?
 
     public init(paused: Bool = true, external: Bool = false) {
@@ -32,6 +38,18 @@ public final class PlayerClock {
     }
 
     func pulse() { if !quiet { beat += 1 } }
+
+    private func run() {
+        guard freeRunning, !quiet else {
+            beats?.cancel()
+            beats = nil
+            return
+        }
+        guard beats == nil else { return }
+        beats = Task { [weak self] in
+            while (try? await Task.sleep(for: .milliseconds(250))) != nil, let self { self.pulse() }
+        }
+    }
 }
 
 /// Not isolated to the main actor, so its plain deinit removes the time observer: an `isolated deinit` aborts in

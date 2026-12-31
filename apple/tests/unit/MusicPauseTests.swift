@@ -93,6 +93,25 @@ extension MusicPlayerTests {
         XCTAssertEqual(opened(), starts + 1, "resume opens the song")
         XCTAssertTrue(player.playing)
     }
+
+    func testAQuietReceiverClockStopsBeatingAndBeatsAgainAsItWakes() async throws {
+        await player.play(Fixtures.songs(1), source: "")
+        let (cast, channel) = try await castOutput()
+        await player.move(to: cast)
+        for _ in 0..<250 where channel.loads.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        channel.onStatus?()
+        XCTAssertNotNil(player.clock.beats, "the receiver plays")
+        player.clock.quiet = true
+        XCTAssertNil(player.clock.beats, "nothing here wakes while the app is in the background")
+        channel.onStatus?()
+        XCTAssertNil(player.clock.beats, "nor does a status heard then start it")
+        let quiet = player.clock.beat
+        player.clock.quiet = false
+        try await until { self.player.clock.beat > quiet + 2 }
+        channel.status.state = .paused
+        channel.onStatus?()
+        XCTAssertNil(player.clock.beats, "a paused receiver beats")
+    }
 }
 
 extension MusicPlayerTests {

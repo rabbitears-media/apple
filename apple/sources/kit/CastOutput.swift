@@ -124,7 +124,6 @@ public final class CastOutput: VideoOutput, AudioOutput {
     private var loads = 0
     private var lastPositionMs: Int64 = 0
     public let clock = PlayerClock(paused: false, external: true)
-    private var beats: Task<Void, Never>?
     /// Play or pause said before the receiver has the stream decides whether it plays as it loads.
     private var autoplay = true
 
@@ -199,15 +198,7 @@ public final class CastOutput: VideoOutput, AudioOutput {
         if heard { onPlayingChange?() }
         if clock.paused != isPaused { clock.paused = isPaused }
         clock.pulse()
-        guard isPlaying else {
-            beats?.cancel()
-            beats = nil
-            return
-        }
-        guard beats == nil else { return }
-        beats = Task { [weak self] in
-            while (try? await Task.sleep(for: .milliseconds(250))) != nil { self?.clock.pulse() }
-        }
+        clock.freeRunning = isPlaying
     }
 
     private var status: CastStatus? { channel?.status }
