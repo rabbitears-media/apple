@@ -26,9 +26,10 @@ struct HomeCause: Equatable {
 /// asks for the watch rows alone once Home has shown, else for all of it: at
 /// once for one naming what Home shows, paced as `WatchPace` paces a list for
 /// any other. A stations commit, or a program of a station Home shows
-/// starting or ending, asks for the On now row alone. While a player covers
-/// Home or it is out of view, as under a pushed page, any of these asks once,
-/// as it is uncovered or back; back with none of them, it asks for nothing.
+/// starting or ending, asks for the On now row alone and arms the wake for the
+/// stations it shows again. While a player covers Home or it is out of view,
+/// as under a pushed page, any of these asks once, as it is uncovered or back;
+/// back with none of them, it asks for nothing.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
@@ -67,7 +68,7 @@ private struct HomeReload: ViewModifier {
             .onChange(of: [live.stations, live.onAir]) {
                 if away { owed = true }
                 guard !away, scenePhase != .background, let server = app.endpoint else { return }
-                Task { await home.reloadWatchRows(catalog, server: server, only: [.onNow]) }
+                Task { await home.reloadOnNow(catalog, server: server, live: live) }
             }
             .task(id: asked) {
                 guard cause.inView, asked != answered, let server = app.endpoint else { return }

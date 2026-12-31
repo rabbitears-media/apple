@@ -162,6 +162,16 @@ public final class HomeModel {
         return true
     }
 
+    /// Reloads the On now row alone, then arms `live` for the next program change of the stations it shows: a
+    /// screen arming an earlier moment replaces Home's wake, and a reload that changes nothing is no cue to arm.
+    func reloadOnNow(
+        _ catalog: CatalogModel, server: ServerEndpoint, live: LiveFeed, now: Date = Date(),
+        sleep: @escaping @MainActor (Date) async throws -> Void = LiveFeed.sleepUntil
+    ) async {
+        await reloadWatchRows(catalog, server: server, only: [.onNow], now: now)
+        live.wake(after: rows.flatMap(\.stations), now: now, sleep: sleep)
+    }
+
     /// `rows` with each row of `kinds` as `fresh` has it: replaced, added
     /// where `order` places its kind, or gone when `fresh` has none.
     nonisolated static func patched(

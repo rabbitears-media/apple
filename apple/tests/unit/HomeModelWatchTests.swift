@@ -74,4 +74,30 @@ extension HomeModelTests {
             Home.self, from: XCTUnwrap(replica.kept(AppModel.keptHome(server, 1))))
         XCTAssertEqual(kept.rows.map { $0.items.map(\.id) }, [[20], [20], [22]])
     }
+
+    /// A screen arming an earlier moment replaces Home's wake, so each On now reload arms it again for what it
+    /// shows, even where the stations are those already shown.
+    func testAnOnNowReloadArmsTheNextProgramChangeOfWhatItShows() async throws {
+        let replica = try library()
+        let big = Fixtures.program(20, "Dune", starts: "2026-11-15T14:00:00Z", ends: "2026-11-15T16:00:00Z")
+        let station = Fixtures.decode(
+            Fixtures.station(5, "The Big Screen", onAir: Fixtures.onAir("on_air", now: big, position: 1000)),
+            as: Station.self)
+        try answer(1, [rows(.onNow, HomeEntry(station: station))])
+        let (home, live) = (HomeModel(), LiveFeed())
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-15T15:55:00Z"))
+        await home.load(catalog(replica), server: server, now: now)
+        var asked: [Date] = []
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+
+        await home.reloadOnNow(catalog(replica), server: server, live: live, now: now) { date in
+            asked.append(date)
+            for await _ in released { return }
+            throw CancellationError()
+        }
+
+        try await until { !asked.isEmpty }
+        XCTAssertEqual(asked, [ISO8601DateFormatter().date(from: "2026-11-15T16:00:00Z")])
+        release.finish()
+    }
 }

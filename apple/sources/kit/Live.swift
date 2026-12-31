@@ -99,9 +99,7 @@ public final class LiveFeed {
     /// returns when they say; it throws when cancelled.
     public func wake(
         after stations: [Station], now: Date = Date(),
-        sleep: @escaping @MainActor (Date) async throws -> Void = { date in
-            try await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
-        }
+        sleep: @escaping @MainActor (Date) async throws -> Void = sleepUntil
     ) {
         let moments = stations.flatMap { [$0.onAir.now, $0.onAir.next].compactMap { $0 } }
             .flatMap { [$0.startsAt, $0.endsAt] }.filter { $0 > now }
@@ -113,6 +111,10 @@ public final class LiveFeed {
             aired()
         }
         waking = (next, task)
+    }
+
+    public static let sleepUntil: @MainActor (Date) async throws -> Void = { date in
+        try await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
     }
 
     func aired() { onAir += 1 }
