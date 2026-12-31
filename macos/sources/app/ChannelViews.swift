@@ -87,7 +87,7 @@ struct ChannelScreen: View {
                     ContainerPlayButtons(
                         label: (video?.positionMs ?? 0) > 0 ? "Resume" : "Play", playId: video?.id,
                         play: { if let video { browser.play(video) } },
-                        shuffle: videos.pager?.items.isEmpty == false ? { shuffle() } : nil, together: together)
+                        shuffle: videos.canShuffle ? { shuffle() } : nil, together: together)
                     WatchedButton(step: step) {
                         Task {
                             do {
