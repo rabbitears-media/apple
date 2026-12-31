@@ -76,6 +76,11 @@ extension WatchTogetherModel {
         }
     }
 
+    /// Signed out or locked, the server answers no list or poll.
+    func noteRefusal(_ api: APIError?) {
+        if let api, api.status == 401 || api.code == .deviceLocked { refused = true }
+    }
+
     private func correcting() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))

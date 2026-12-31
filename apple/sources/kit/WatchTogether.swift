@@ -216,10 +216,6 @@ public final class WatchTogetherModel {
         }
     }
 
-    private func noteRefusal(_ api: APIError?) {
-        if let api, api.status == 401 || api.code == .deviceLocked { refused = true }
-    }
-
     /// The player this device shows; it is brought to the shared state at once.
     public func attach(
         _ output: any VideoOutput, transcoding: @escaping () -> Bool = { false },
