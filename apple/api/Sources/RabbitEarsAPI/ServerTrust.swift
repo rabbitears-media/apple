@@ -29,8 +29,6 @@ public final class ServerTrust: NSObject, URLSessionTaskDelegate, Sendable {
         state.withLock { $0.pins[Self.key(url)] = spkiSha256 }
     }
 
-    public func pin(at url: URL) -> String? { state.withLock { $0.pins[Self.key(url)] } }
-
     /// How many handshakes at `url`'s host and port have presented another key than its pin.
     public func refusals(at url: URL) -> Int { state.withLock { $0.refused[Self.key(url)] ?? 0 } }
 

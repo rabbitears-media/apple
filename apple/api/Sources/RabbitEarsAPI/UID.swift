@@ -29,9 +29,6 @@ public struct UID: Hashable, Comparable, Sendable, Codable, LosslessStringConver
     /// After every id this process made before, also when the wall clock steps back.
     public static func new() -> UID { clock.next(Date()) }
 
-    /// `new()` at the instant `now`, after every earlier id all the same.
-    public static func new(at now: Date) -> UID { clock.next(now) }
-
     /// Bytewise, as the server orders ids.
     public static func < (a: UID, b: UID) -> Bool {
         withUnsafeBytes(of: a.uuid.uuid) { a in
@@ -62,7 +59,7 @@ public struct UID: Hashable, Comparable, Sendable, Codable, LosslessStringConver
 
     /// Unix milliseconds in the 48-bit time field and a 12-bit counter in
     /// rand_a, together kept strictly increasing.
-    private final class Clock: @unchecked Sendable {
+    final class Clock: @unchecked Sendable {
         private let lock = NSLock()
         /// (unix ms << 12) | counter, of the last id made.
         private var last: UInt64 = 0

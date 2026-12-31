@@ -104,7 +104,8 @@ final class ServerCheckOrderTests: XCTestCase {
         XCTAssertFalse(model.needsOptIn(server))
         XCTAssertEqual(server.route.pin, KeyFixture.pin)
         XCTAssertEqual(server.route.serverId, KeyFixture.serverId)
-        XCTAssertEqual(ServerTrust.shared.pin(at: URL(string: "https://192.168.1.20:8477")!), KeyFixture.pin)
+        XCTAssertEqual(
+            ServerTrust.shared.decide(host: "192.168.1.20", port: 8477, spkiSha256: KeyFixture.pin), .trust)
         XCTAssertEqual(
             asked, ["GET https://192.168.1.20/api/v2/health", "GET https://192.168.1.20:8477/api/v2/health"])
 
@@ -179,7 +180,7 @@ final class ServerKeyUpgradeTests: XCTestCase {
             store.serverKey, ServerPin(serverId: KeyFixture.serverId, spkiSha256: KeyFixture.pin, address: plain))
         XCTAssertEqual(store.insecureServers, [])
         XCTAssertTrue(model.serverEncrypted)
-        XCTAssertEqual(ServerTrust.shared.pin(at: URL(string: "https://nas.local:8477")!), KeyFixture.pin)
+        XCTAssertEqual(ServerTrust.shared.decide(host: "nas.local", port: 8477, spkiSha256: KeyFixture.pin), .trust)
         let before = transport.sent.count
         await model.reload()
         let after = transport.sent.dropFirst(before).filter { $0.path == "/me" }

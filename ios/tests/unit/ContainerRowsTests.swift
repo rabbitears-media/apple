@@ -3,8 +3,7 @@ import XCTest
 
 @testable import RabbitEarsKit
 
-/// A playlist page's rows against its play order: where the marker sits, where a tapped row plays from,
-/// and what Play's span names.
+/// A playlist page's rows against its play order: where the marker sits and what Play's span names.
 final class ContainerRowsTests: XCTestCase {
     /// Entry 7 is a show of two episode rows, between movie entries 5 and 9.
     private let rows: [PlayOrderRow] = [
@@ -31,13 +30,6 @@ final class ContainerRowsTests: XCTestCase {
     func testNoMarkerOnceCompleteOrPastTheEnd() {
         XCTAssertNil(rows.entry(at: nil))
         XCTAssertNil(rows.entry(at: 4))
-    }
-
-    func testATappedEntryPlaysFromItsFirstRow() {
-        XCTAssertEqual(rows.firstRow(of: 5), 0)
-        XCTAssertEqual(rows.firstRow(of: 7), 1)
-        XCTAssertEqual(rows.firstRow(of: 9), 3)
-        XCTAssertNil(rows.firstRow(of: 8))
     }
 
     func testPlaysSpanNamesTheCurrentRowsTitle() {

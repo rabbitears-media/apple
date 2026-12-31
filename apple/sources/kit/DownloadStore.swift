@@ -157,7 +157,6 @@ public final class DownloadStore {
 
     // MARK: Reading
 
-    public var requests: [DownloadRequest] { ledger.requests }
     public var titles: [UID: StoredTitle] { ledger.titles }
 
     public func requests(for profile: UID) -> [DownloadRequest] {

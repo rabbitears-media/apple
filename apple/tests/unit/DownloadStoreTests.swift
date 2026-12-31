@@ -42,7 +42,7 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertFalse(
             FileManager.default.fileExists(atPath: file.path(percentEncoded: false)),
             "the last reference takes the file")
-        XCTAssertTrue(store.requests.isEmpty)
+        XCTAssertTrue(store.ledger.requests.isEmpty)
     }
 
     func testTheStoreIsKeptAcrossLaunchesAndOutOfBackups() async throws {
@@ -52,7 +52,7 @@ final class DownloadStoreTests: XCTestCase {
             directory: harness.directory, downloader: FakeDownloader(), facts: { fatalError() })
         await reopened.load()
         XCTAssertEqual(reopened.titles[20]?.state, .onDevice)
-        XCTAssertEqual(reopened.requests.map(\.target), [.title(20)])
+        XCTAssertEqual(reopened.ledger.requests.map(\.target), [.title(20)])
         let values = try harness.directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
         XCTAssertEqual(values.isExcludedFromBackup, true)
     }
@@ -117,7 +117,7 @@ final class DownloadStoreTests: XCTestCase {
 
         harness.transport.respond = { _ in (.unauthorized, Fixtures.error("unauthorized")) }
         await store.sync(profile: 1)
-        XCTAssertTrue(store.requests.isEmpty)
+        XCTAssertTrue(store.ledger.requests.isEmpty)
         XCTAssertFalse(
             FileManager.default.fileExists(
                 atPath: harness.directory.appending(path: "media").path(percentEncoded: false)))
@@ -144,7 +144,7 @@ final class DownloadStoreTests: XCTestCase {
 
         harness.transport.respond = { _ in proxied }
         await store.sync(profile: 1)
-        XCTAssertFalse(store.requests.isEmpty)
+        XCTAssertFalse(store.ledger.requests.isEmpty)
         XCTAssertTrue(harness.exists(20))
     }
 
@@ -326,9 +326,9 @@ final class DownloadStoreTests: XCTestCase {
             store: credentials, deviceName: "Mac", transport: harness.transport, downloads: harness.store,
             replicaDirectory: Fixtures.replicas)
         await app.restore()
-        XCTAssertFalse(store.requests.isEmpty)
+        XCTAssertFalse(store.ledger.requests.isEmpty)
         await app.signOut()
-        XCTAssertTrue(store.requests.isEmpty)
+        XCTAssertTrue(store.ledger.requests.isEmpty)
         XCTAssertEqual(harness.downloader.cancels, 1, "no transfer lands a file after sign-out")
         XCTAssertFalse(
             FileManager.default.fileExists(
@@ -340,7 +340,7 @@ final class DownloadStoreTests: XCTestCase {
         try await harness.download(.title(20))
         let other = ServerEndpoint(baseURL: URL(string: "http://other.local:8477")!)
         await store.connect(client: other.client(token: "t", transport: harness.transport), endpoint: other, token: "t")
-        XCTAssertTrue(store.requests.isEmpty)
+        XCTAssertTrue(store.ledger.requests.isEmpty)
     }
 }
 
@@ -358,7 +358,7 @@ extension DownloadStoreTests {
         await app.restore()
         XCTAssertEqual(app.phase, .unreachable)
         XCTAssertEqual(credentials.token, "tok-1")
-        XCTAssertFalse(store.requests.isEmpty)
+        XCTAssertFalse(store.ledger.requests.isEmpty)
         XCTAssertTrue(harness.exists(20))
     }
 

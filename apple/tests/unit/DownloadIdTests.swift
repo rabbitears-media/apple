@@ -48,8 +48,8 @@ extension DownloadStoreTests {
         XCTAssertEqual(reopened.settings(2).keep, [7: true])
         XCTAssertEqual(reopened.titles[20]?.state, .onDevice)
         XCTAssertEqual(reopened.titles[20]?.libraryId, 7)
-        XCTAssertEqual(reopened.requests.first?.profileId, 1)
-        XCTAssertEqual(reopened.requests.first?.titles, [20])
+        XCTAssertEqual(reopened.ledger.requests.first?.profileId, 1)
+        XCTAssertEqual(reopened.ledger.requests.first?.titles, [20])
     }
 
     func testALedgerWithTheOldAllowanceAndQualityStillLoads() async throws {
@@ -124,7 +124,7 @@ extension DownloadStoreTests {
 
         let store = DownloadStore(directory: directory, downloader: FakeDownloader(), facts: { fatalError() })
         await store.load()
-        XCTAssertTrue(store.requests.isEmpty)
+        XCTAssertTrue(store.ledger.requests.isEmpty)
         XCTAssertTrue(store.titles.isEmpty)
         XCTAssertEqual(store.settings(1).keep, [:])
         for file in files {

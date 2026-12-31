@@ -1,8 +1,8 @@
 import Foundation
 import GRDB
-import RabbitEarsAPI
 import XCTest
 
+@testable import RabbitEarsAPI
 @testable import RabbitEarsKit
 
 final class UIDTests: XCTestCase {
@@ -25,8 +25,9 @@ final class UIDTests: XCTestCase {
     }
 
     func testAClockSetBackStillMakesALaterId() {
-        let first = UID.new()
-        XCTAssertLessThan(first, UID.new(at: Date().addingTimeInterval(-5)))
+        let clock = UID.Clock()
+        let first = clock.next(.now)
+        XCTAssertLessThan(first, clock.next(Date().addingTimeInterval(-5)))
     }
 
     func testOnlyTheCanonicalFormParses() throws {

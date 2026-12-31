@@ -13,9 +13,6 @@ extension Array where Element == PlayOrderRow {
         guard let index, indices.contains(index) else { return nil }
         return self[index].entryId
     }
-
-    /// The play-order row a tapped entry plays from: its first.
-    public func firstRow(of entryId: UID) -> Int? { firstIndex { $0.entryId == entryId } }
 }
 
 extension YouTubeModel {
