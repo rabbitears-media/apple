@@ -154,15 +154,14 @@ public final class MusicModel {
     }
 
     public func artist(_ id: UID) async throws -> ArtistDetail {
-        let (artist, albums, songs) = try await read { db, me in
+        let (artist, albums, songIds) = try await read { db, me in
             (
                 try found(MusicRows.artists(db, me, .init(id: id)).0),
                 try MusicRows.albums(db, me, .init(artistId: id, albumSort: .year, limit: MusicRows.Filter.all)).0,
-                try MusicRows.songs(db, me, .init(artistId: id, limit: MusicRows.Filter.all)).0
+                try MusicRows.songIds(db, me, .init(artistId: id))
             )
         }
-        return ArtistDetail(
-            artist: artist, popular: try await popular(of: id), albums: albums, songIds: Set(songs.map(\.id)))
+        return ArtistDetail(artist: artist, popular: try await popular(of: id), albums: albums, songIds: songIds)
     }
 
     /// Popular is the server's most played across every profile. A server

@@ -162,6 +162,12 @@ enum MusicRows {
         try count(db, profile, filter, songsFrom(filter))
     }
 
+    /// The ids `songs` lists for `filter`, in no order and without building their rows.
+    static func songIds(_ db: Database, _ profile: UID, _ filter: Filter) throws -> Set<UID> {
+        let sql = "SELECT s.id \(songsFrom(filter))"
+        return try UID.fetchSet(db, sql: sql, arguments: filter.arguments(profile, for: sql))
+    }
+
     /// How many albums or artists (`kind`) the profile hears under each letter, A to Z then #.
     static func letters(_ db: Database, _ profile: UID, kind: String) throws -> [MusicLetterCount] {
         try Row.fetchAll(
