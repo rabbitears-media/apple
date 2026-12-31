@@ -259,7 +259,7 @@ enum MusicRows {
     private static func artistsFrom() -> String {
         """
         FROM item a JOIN \(MusicRows.artistTable) m ON m.item_id = a.id JOIN profile_audience k ON k.account_id = :me
-        WHERE a.kind = 'artist' AND \(common("a", "a"))
+        WHERE a.kind = 'artist' AND \(common("a", "a", filter.query))
         """
     }
 
@@ -267,7 +267,7 @@ enum MusicRows {
         """
         FROM item al JOIN \(MusicRows.albumTable) m ON m.item_id = al.id JOIN item ar ON ar.id = al.parent_id
             JOIN profile_audience k ON k.account_id = :me
-        WHERE al.kind = 'album' AND (:artist IS NULL OR al.parent_id = :artist) AND \(common("al", "al"))
+        WHERE al.kind = 'album' AND (:artist IS NULL OR al.parent_id = :artist) AND \(common("al", "al", filter.query))
         """
     }
 
@@ -276,18 +276,19 @@ enum MusicRows {
         FROM item s JOIN \(MusicRows.songTable) m ON m.item_id = s.id JOIN item al ON al.id = s.parent_id
             JOIN item ar ON ar.id = al.parent_id LEFT JOIN item pa ON pa.id = s.artist_id
         WHERE s.kind = 'song' AND (:artist IS NULL OR al.parent_id = :artist OR s.artist_id = :artist)
-            AND (:album IS NULL OR s.parent_id = :album) AND \(common("s", "al"))
+            AND (:album IS NULL OR s.parent_id = :album) AND \(common("s", "al", filter.query))
         """
     }
 
     /// The server's common over `alias`: genre on it or on `album`; letter; query; id; and what the profile hears.
-    private static func common(_ alias: String, _ album: String) -> String {
+    private static func common(_ alias: String, _ album: String, _ query: String?) -> String {
         """
         \(ReplicaRows.browsed("\(alias).id", profile: ":me"))
             AND (:genre IS NULL OR EXISTS (SELECT 1 FROM shown_genre ig
                 WHERE ig.item_id IN (\(alias).id, \(album).id) AND ig.genre_id = :genre))
             AND (:letter IS NULL OR \(letterOf(alias)) = :letter)
-            AND (:q IS NULL OR instr(lower(\(alias).parsed_title), lower(:q)) > 0)
+            AND \(ReplicaSearch.narrowed("\(alias).id", query))
+                (:q IS NULL OR instr(lower(\(alias).parsed_title), lower(:q)) > 0)
             AND (:id IS NULL OR \(alias).id = :id)
             AND (NOT :favorites OR \(alias).id IN (SELECT item_id FROM favorite WHERE account_id = :me))
             AND (:onDevice IS NULL OR \(alias).id IN (SELECT unhex(value, '-') FROM json_each(:onDevice)))

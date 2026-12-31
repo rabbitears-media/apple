@@ -137,6 +137,42 @@ final class ReplicaSearchTests: XCTestCase {
         XCTAssertEqual(try indexed("cable"), 0, "a changed title comes as a shown_metadata row")
     }
 
+    func testMusicAndYouTubeListingsTakeTheirCandidatesFromTheIndex() async throws {
+        let fixture = ReplicaFixture()
+        defer { fixture.remove() }
+        let replica = try fixture.v1 { db in
+            try db.account(1, "Avery")
+            try db.library(3, "music")
+            try db.library(4, "youtube")
+            try db.artist(40, "Dune Band")
+            try db.album(41, "Dunes", artist: 40)
+            try db.song(42, "Dune Song", album: 41, track: 1)
+            try db.channel(50, "Dune Works")
+            try db.video(51, "Dune walk", channel: 50)
+        }
+        let listed = { (query: String) in
+            try await replica.read { db in
+                let music = MusicRows.Filter(query: query)
+                return [
+                    try MusicRows.artists(db, 1, music).0.map(\.id), try MusicRows.albums(db, 1, music).0.map(\.id),
+                    try MusicRows.songs(db, 1, music).0.map(\.id),
+                    try YouTubeRows.channels(db, 1, query: query).map(\.id),
+                    try YouTubeRows.videos(db, 1, .init(query: query)).0.map(\.id),
+                ]
+            }
+        }
+        let all: [[UID]] = [[40], [41], [42], [50], [51]]
+        let indexed = try await listed("dune")
+        XCTAssertEqual(indexed, all)
+
+        try await replica.seed { try $0.execute(sql: "DELETE FROM fts_item") }
+
+        let unindexed = try await listed("dune")
+        XCTAssertEqual(unindexed, [[], [], [], [], []], "the index, not the tables, finds candidates")
+        let short = try await listed("du")
+        XCTAssertEqual(short, all, "a query too short for a trigram reads the tables")
+    }
+
     func testAnIndexBuiltWithoutKeysIsBuiltAgainOnInstall() throws {
         try item(1, "movie", "Antenna")
         try db.write { db in

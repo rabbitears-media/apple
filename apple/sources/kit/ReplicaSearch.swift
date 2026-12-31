@@ -7,9 +7,11 @@ import RabbitEarsAPI
 /// query first, then by title. The full-text tables live in the replica
 /// file only, built when a snapshot is adopted and kept by each diff. They
 /// narrow the candidates; the server's own `instr(lower(…))` test decides,
-/// so non-ASCII case folds as on the server. Each full-text row's rowid is
-/// kept against its id in a `…_key` table, so a diff deletes the row by
-/// rowid where the unindexed id column could only be scanned.
+/// so non-ASCII case folds as on the server. They index music's and
+/// YouTube's titles too, which narrow those listings' matches. Each
+/// full-text row's rowid is kept against its id in a `…_key` table, so a
+/// diff deletes the row by rowid where the unindexed id column could only
+/// be scanned.
 public enum ReplicaSearch {
     /// Trigrams match any substring of three characters or more.
     private static let shortest = 3
@@ -64,10 +66,10 @@ public enum ReplicaSearch {
         }
     }
 
-    /// Keys and indexes the movies, shows and episodes of `ids`, or every one.
+    /// Keys and indexes the titled items of `ids`, or every one.
     private static func indexItems(_ db: Database, _ ids: [DatabaseValue]? = nil) throws {
         let only = ids.map { " AND i.id IN (\(databaseQuestionMarks(count: $0.count)))" } ?? ""
-        let kinds = "i.kind IN ('movie', 'show', 'episode')"
+        let kinds = "i.kind IN ('movie', 'show', 'episode', 'artist', 'album', 'song', 'video', 'channel')"
         try db.execute(
             sql: """
                 INSERT INTO fts_item_key(item_id) SELECT i.id FROM item i WHERE \(kinds)\(only);
@@ -141,15 +143,21 @@ public enum ReplicaSearch {
 
     static let personOrder = "instr(lower(p.name), lower(:q)) != 1, p.name COLLATE NOCASE, p.id"
 
-    /// The rows `table` finds for the query, as a condition on `id`; none
-    /// for a query too short to hold a trigram, which every row then meets.
-    private static func candidates(_ table: String, _ key: String, _ id: String, _ query: String) -> String {
-        query.count < shortest ? "" : "\(id) IN (SELECT \(key) FROM \(table) WHERE \(table) MATCH :match) AND"
+    /// The items whose indexed titles may hold the query bound at `q`, as a
+    /// condition on `id` and its AND, to lead a listing's own title test;
+    /// none for no query or one too short to hold a trigram.
+    static func narrowed(_ id: String, _ query: String?) -> String {
+        candidates("fts_item", "item_id", id, query ?? "")
     }
 
-    /// The query, and as `match` one FTS5 string, which a trigram table reads as a substring.
-    static func arguments(_ query: String) -> StatementArguments {
-        guard query.count >= shortest else { return ["q": query] }
-        return ["q": query, "match": "\"\(query.replacingOccurrences(of: "\"", with: "\"\""))\""]
+    /// The rows `table` finds for the query bound at `q`, quoted as one FTS5
+    /// string, which a trigram table reads as a substring; none for a query
+    /// too short to hold a trigram, which every row then meets.
+    private static func candidates(_ table: String, _ key: String, _ id: String, _ query: String) -> String {
+        guard query.count >= shortest else { return "" }
+        let match = #"'"' || replace(:q, '"', '""') || '"'"#
+        return "\(id) IN (SELECT \(key) FROM \(table) WHERE \(table) MATCH \(match)) AND"
     }
+
+    static func arguments(_ query: String) -> StatementArguments { ["q": query] }
 }

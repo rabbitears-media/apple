@@ -12,10 +12,10 @@ enum YouTubeRows {
     }
 
     /// Channels with videos, by title or `latest` (newest video first), either `reversed`; with a `query` and no
-    /// sort, a title starting with the query first. With an id, that one, with videos or none.
+    /// sort, a title starting with the query first. With an id, that one, with videos or none. At most `limit`.
     static func channels(
         _ db: Database, _ profile: UID, sort: YouTubeChannelSort? = nil, reversed: Bool = false, id: UID? = nil,
-        query: String? = nil, audience: Audience = .browse
+        query: String? = nil, audience: Audience = .browse, limit: Int? = nil
     ) throws -> [YouTubeChannel] {
         let title = "c.parsed_title COLLATE NOCASE, c.id"
         let by =
@@ -41,9 +41,11 @@ enum YouTubeRows {
                 FROM item c
                 WHERE c.kind = 'channel' AND \(ReplicaRows.visible("c.id", in: audience.rawValue, profile: ":me"))
                     AND (:id IS NULL AND EXISTS (SELECT 1 FROM item v WHERE v.parent_id = c.id) OR c.id = :id)
-                    AND (:q IS NULL OR instr(lower(c.parsed_title), lower(:q)) > 0)
+                    AND \(ReplicaSearch.narrowed("c.id", query))
+                        (:q IS NULL OR instr(lower(c.parsed_title), lower(:q)) > 0)
                 ORDER BY \(reversed ? ReplicaRows.reversed(by) : by)
-                """, arguments: ["me": profile, "id": id, "q": query]
+                LIMIT :limit
+                """, arguments: ["me": profile, "id": id, "q": query, "limit": limit ?? -1]
         ).map { row in
             let external = text(row["external_id"])
             let audience = (row["audience"] as String?).map(Components.Schemas.Audience.init(serverValue:))
@@ -183,7 +185,8 @@ enum YouTubeRows {
             AND \(ReplicaRows.visible("v.id", in: filter.audience.rawValue, profile: ":me"))
             AND (:channel IS NULL OR v.parent_id = :channel) AND (:id IS NULL OR v.id = :id)
             AND (NOT :unwatched OR COALESCE(w.watched, 0) = 0)
-            AND (:q IS NULL OR instr(lower(v.parsed_title), lower(:q)) > 0)
+            AND \(ReplicaSearch.narrowed("v.id", filter.query))
+                (:q IS NULL OR instr(lower(v.parsed_title), lower(:q)) > 0)
             AND (NOT :favorites OR v.id IN (SELECT item_id FROM favorite WHERE account_id = :me))
             AND (:onDevice IS NULL OR v.id IN (SELECT unhex(value, '-') FROM json_each(:onDevice)))
         """
