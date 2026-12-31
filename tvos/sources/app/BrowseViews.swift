@@ -186,6 +186,10 @@ struct MainView: View {
             await model.reload()
             await model.loadLibrarySections()
         }
+        // Nothing shows the music's time out of view, as while another app is in front.
+        .task(id: "\(music.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
+            music?.clock.quiet = scenePhase == .background
+        }
         // Hide kids' content, changed here or on another device, changes what the server lists.
         .onChange(of: model.activeProfile?.hideKidsContent == true) {
             Task {

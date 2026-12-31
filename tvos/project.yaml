@@ -58,6 +58,7 @@ targets:
     # server browses Bonjour, which tvOS allows only for the listed service.
     # The only encryption is the system's TLS, which is exempt, so App Store
     # Connect asks no export compliance question per build.
+    # Audio in the background keeps music playing when the viewer goes Home or to another app.
     info:
       path: resources/info.plist
       properties:
@@ -72,6 +73,7 @@ targets:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Rabbit Ears plays from the media server on your network.
         NSBonjourServices: [_rabbit-ears._tcp]
+        UIBackgroundModes: [audio]
         # The splash's ground, so the launch screen and the app's first frame are one color.
         UILaunchScreen:
           UIColorName: LaunchGround
