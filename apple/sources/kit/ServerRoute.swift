@@ -166,9 +166,10 @@ public final class ServerRoute: Sendable {
         }
     }
 
-    /// Whether Health at `base`, asked with no token past every middleware, answers `id`.
+    /// Whether Health at `base`, asked with no token past every middleware but the lenient read, answers `id`.
     private static func answers(_ id: UID, at base: URL, transport: (any ClientTransport)?) async -> Bool {
-        let client = Client.connect(to: base, token: nil, transport: transport)
+        let client = Client.connect(
+            to: base, token: nil, transport: transport, middlewares: [LenientHealthMiddleware()])
         let health = try? await within(patience) { try await client.getHealth().ok.body.json }
         return health?.serverId == id
     }

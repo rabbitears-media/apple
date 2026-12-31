@@ -170,7 +170,7 @@ extension ServerEndpoint {
         let reached: (@Sendable () async -> Void)? = offline.map { store in { @Sendable in await store.reached() } }
         let middlewares: [any ClientMiddleware] =
             (offline.map { [OfflineMiddleware(store: $0)] } ?? []) + [
-                FeaturesMiddleware(features: features), LenientMeMiddleware(),
+                FeaturesMiddleware(features: features), LenientMeMiddleware(), LenientHealthMiddleware(),
                 RouteMiddleware(route: route, reached: reached), ErrorMiddleware(locked: locked),
             ] + (token.map { [bearer($0)] } ?? [])
         return Client.connect(
