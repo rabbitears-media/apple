@@ -145,17 +145,13 @@ final class HomePlaybackTests: XCTestCase {
         await model.stop()
     }
 
-    /// A path's facts name no network, so a notification that changes none of them still asks again once the
-    /// check no longer stands, and sends what it finds.
-    func testANetworkNotificationOnTheSamePathChecksHomeOnceTheCheckHasLapsed() async throws {
+    /// A path's facts name no network, so at home a notification that changes none of them asks again even
+    /// while the last check stands, and sends what it finds.
+    func testANetworkNotificationOnTheSamePathAtHomeChecksHomeAgain() async throws {
         await arriveHome()
         let output = FakeOutput()
         let model = movie(output)
         await model.start()
-        transport.serveLocalChecks()
-        await server.confirmHome(
-            using: client, on: PathFacts(), force: true, transport: transport, now: Date().addingTimeInterval(-700))
-        transport.respond = nil
         XCTAssertTrue(server.atHome)
         let before = checks
 
