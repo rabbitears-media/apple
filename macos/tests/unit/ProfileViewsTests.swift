@@ -9,8 +9,8 @@ import XCTest
 /// Who's watching and Settings, drawn offscreen and read back as the text they show.
 @MainActor
 final class ProfileViewsTests: XCTestCase {
-    private var transport: RoutingTransport!
-    private var model: AppModel!
+    var transport: RoutingTransport!
+    var model: AppModel!
     private var window: NSWindow?
     /// Removed in tearDown: XCTest reports the error a `defer` swallows in place of one thrown past it.
     private var fixture: ReplicaFixture?
@@ -271,7 +271,7 @@ final class ProfileViewsTests: XCTestCase {
         let center: CGPoint
     }
 
-    private func show(_ view: some View, height: CGFloat, width: CGFloat = 900) async throws {
+    func show(_ view: some View, height: CGFloat, width: CGFloat = 900) async throws {
         let controller = NSHostingController(rootView: AnyView(view.environment(model)))
         controller.sizingOptions = []
         let window = NSWindow(

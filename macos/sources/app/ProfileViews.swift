@@ -65,6 +65,8 @@ struct PreferencesView: View {
         } message: {
             Text("You stay in your own household, and nothing of yours is deleted.")
         }
+        // Once per visit to Playback, for both its language pickers.
+        .task(id: pane) { if pane == .playback { languages = await model.trackLanguages() } }
         // A household live event, as a request received or accepted elsewhere, reads them again.
         .task(id: model.live.household) {
             let next = friends ?? FriendsModel(app: model)
@@ -263,7 +265,6 @@ struct PreferencesView: View {
                     Text(Format.language($0)).tag($0)
                 }
             }
-            .task { languages = await model.trackLanguages() }
         }
     }
 
