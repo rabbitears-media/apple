@@ -245,9 +245,11 @@ struct PlayerSurface: View {
         }
     }
 
+    /// A moving pointer pokes at the display's rate, so the fade restarts at most twice a second: the controls
+    /// fade 1.5 to 2 seconds after the last poke, and the surface rebuilds only on a change.
     private func poke() {
-        (showControls, controlsGone) = (true, false)
-        lastActivity = Date()
+        if !showControls || controlsGone { (showControls, controlsGone) = (true, false) }
+        if lastActivity.timeIntervalSinceNow < -0.5 { lastActivity = Date() }
     }
 
     private func nowPlayingInfo() -> NowPlayingInfo {
