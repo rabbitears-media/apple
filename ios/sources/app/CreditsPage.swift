@@ -6,47 +6,53 @@ import SwiftUI
 /// packages this app bundles, each with its license in full.
 struct CreditsPage: View {
     @Environment(\.openURL) private var openURL
-    @State private var credits: CreditsModel
-
-    init(app: AppModel) { _credits = State(initialValue: CreditsModel(app: app)) }
+    let app: AppModel
+    @State private var credits: CreditsModel?
 
     var body: some View {
         List {
-            if !credits.sources.isEmpty {
-                Section("Data and services") {
-                    ForEach(credits.sources, id: \.self) { source in
-                        Button {
-                            if let url = URL(string: source.url) { openURL(url) }
-                        } label: {
-                            SettingRow(title: source.name, detail: source.notice, trailingIcon: .externalLink)
+            if let credits {
+                if !credits.sources.isEmpty {
+                    Section("Data and services") {
+                        ForEach(credits.sources, id: \.self) { source in
+                            Button {
+                                if let url = URL(string: source.url) { openURL(url) }
+                            } label: {
+                                SettingRow(title: source.name, detail: source.notice, trailingIcon: .externalLink)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .preferencesRows()
                 }
-                .preferencesRows()
-            }
-            if !credits.packages.isEmpty {
-                Section("Open-source software") {
-                    ForEach(credits.packages) { package in
-                        Button {
-                            credits.open(package)
-                        } label: {
-                            SettingRow(title: package.name, detail: package.license, trailingIcon: .chevronRight)
+                if !credits.packages.isEmpty {
+                    Section("Open-source software") {
+                        ForEach(credits.packages) { package in
+                            Button {
+                                credits.open(package)
+                            } label: {
+                                SettingRow(title: package.name, detail: package.license, trailingIcon: .chevronRight)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .preferencesRows()
                 }
-                .preferencesRows()
-            }
-            if let error = credits.error {
-                Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).preferencesRows()
+                if let error = credits.error {
+                    Text(error).font(.system(size: 13)).foregroundStyle(Theme.red).preferencesRows()
+                }
             }
         }
         .preferencesPage(PreferencesSection.credits.title)
         .navigationDestination(
-            item: Binding(get: { credits.opened }, set: { if $0 == nil { credits.back() } })
+            item: Binding(get: { credits?.opened }, set: { if $0 == nil { credits?.back() } })
         ) { LicensePage(package: $0) }
-        .task { await credits.load() }
+        // A license page pushes over this one, whose task runs again on the way back.
+        .task {
+            let next = credits ?? CreditsModel(app: app)
+            credits = next
+            if next.sources.isEmpty { await next.load() }
+        }
     }
 }
 
