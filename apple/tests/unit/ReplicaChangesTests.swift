@@ -113,7 +113,7 @@ final class ReplicaChangesTests: XCTestCase {
 
         let emitted = try await replica.emitted(&changes)
         XCTAssertEqual(emitted, [rows(.library, ["shown_metadata": [key(2)]])])
-        let found = try await replica.read { try ReplicaSearch.items(matching: "cable", in: $0) }
+        let found = try await replica.read { try SearchRead.items("cable", in: $0) }
         XCTAssertEqual(found, [UID.n(2)], "the title the server shows is searchable")
     }
 

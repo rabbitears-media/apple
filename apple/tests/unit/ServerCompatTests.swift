@@ -50,11 +50,13 @@ final class ServerCompatTests: XCTestCase {
         let profiles = try UID.fetchAll(db, sql: "SELECT id FROM account ORDER BY id")
         XCTAssertGreaterThan(profiles.count, 2, "the sample has profiles")
         add("home rows", try HomeRowSetting.read(db, profiles: profiles).map { "\($0)" }.sorted())
-        for query in ["", "a", "lan", "the"] {
-            add("search \(query)", try ReplicaSearch.items(matching: query, in: db))
-            add("people \(query)", try ReplicaSearch.people(matching: query, in: db))
-        }
         for profile in profiles {
+            for query in ["", "a", "lan", "the"] {
+                let found = try CatalogModel.search(query, 20, profile, db)
+                add(
+                    "\(profile) search \(query)",
+                    [found.movies, found.shows, found.episodes].map { $0.map(\.id) } + [found.people.map(\.id)])
+            }
             let items = try ReplicaRows.items(
                 db, "i.id \(ReplicaRows.browsedBy) ORDER BY \(ReplicaRows.titleOrder)", [profile], for: profile)
             add("\(profile) catalog", items)
@@ -167,7 +169,7 @@ final class ServerCompatTests: XCTestCase {
                         WHERE i.kind = 'movie' ORDER BY i.id LIMIT 1
                         """))
         }
-        let none = try await older.read { try ReplicaSearch.items(matching: "Zebrafish", in: $0) }
+        let none = try await found("Zebrafish", in: older)
         XCTAssertEqual(none, [])
         try await older.seed { db in
             try db.execute(
@@ -179,7 +181,15 @@ final class ServerCompatTests: XCTestCase {
             try String.fetchOne($0, sql: "SELECT title FROM shown_metadata WHERE item_id = ?", arguments: [id])
         }
         XCTAssertEqual(shown, "Zebrafish", "the server's settings show the local title")
-        let found = try await older.read { try ReplicaSearch.items(matching: "Zebrafish", in: $0) }
-        XCTAssertEqual(found, [id])
+        let titled = try await found("Zebrafish", in: older)
+        XCTAssertEqual(titled, [id])
+    }
+
+    /// The movies an adult profile's search finds, as the apps read them.
+    private func found(_ query: String, in replica: Replica) async throws -> [UID] {
+        try await replica.read { db in
+            let adult = try UID.fetchOne(db, sql: "SELECT id FROM account WHERE kind = 'adult' ORDER BY id LIMIT 1")
+            return try CatalogModel.search(query, 20, XCTUnwrap(adult), db).movies.map(\.id)
+        }
     }
 }

@@ -29,7 +29,7 @@ final class ReplicaSearchTests: XCTestCase {
     private func build() throws { try db.write(ReplicaSearch.build) }
 
     private func items(_ query: String) throws -> [UID] {
-        try db.read { try ReplicaSearch.items(matching: query, in: $0) }
+        try db.read { try SearchRead.items(query, in: $0) }
     }
 
     /// The index's rows the query finds, stale ones too, which the title test of a search hides.
@@ -92,7 +92,7 @@ final class ReplicaSearchTests: XCTestCase {
         }
         try build()
 
-        let people = try db.read { try ReplicaSearch.people(matching: "anto", in: $0) }
+        let people = try db.read { try SearchRead.people("anto", in: $0) }
         XCTAssertEqual(people, [2, 1])
     }
 
@@ -123,7 +123,7 @@ final class ReplicaSearchTests: XCTestCase {
         XCTAssertEqual(try items("cab"), [1, 2])
         XCTAssertEqual(try items("ant"), [])
         XCTAssertEqual(try indexed("ant"), 0, "no row is left of the old title")
-        XCTAssertEqual(try db.read { try ReplicaSearch.people(matching: "rob", in: $0) }, [7])
+        XCTAssertEqual(try db.read { try SearchRead.people("rob", in: $0) }, [7])
     }
 
     func testAMetadataRowAloneReindexesNothingWhereTheServerShipsShownMetadata() throws {

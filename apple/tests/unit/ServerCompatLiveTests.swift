@@ -102,7 +102,7 @@ final class ServerCompatLiveTests: XCTestCase {
                 "tv": items.count { $0.kind == .show },
                 "music": try MusicRows.artists(db, profile, all).0.count,
                 "youtube": try YouTubeRows.channels(db, profile).count,
-                "search": try ReplicaSearch.items(matching: "", in: db).count,
+                "search": try CatalogModel.search("", .max, profile, db).movies.count,
             ]
         }
         print("compat-live: rows \(tabs.sorted { $0.key < $1.key })")

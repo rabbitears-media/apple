@@ -7,6 +7,28 @@ import XCTest
 
 @testable import RabbitEarsKit
 
+/// What a search reads of the index and its orders alone, over a schema too small for `CatalogModel.search`,
+/// which composes the same fragments with a profile's browsing and a window per kind.
+enum SearchRead {
+    /// Movies, shows and episodes, in the order of search.
+    static func items(_ query: String, in db: Database) throws -> [UID] {
+        try UID.fetchAll(
+            db,
+            sql: """
+                SELECT i.id FROM item i LEFT JOIN shown_metadata s ON s.item_id = i.id
+                WHERE \(ReplicaSearch.item(matching: query)) ORDER BY \(ReplicaSearch.itemOrder)
+                """, arguments: ReplicaSearch.arguments(query))
+    }
+
+    static func people(_ query: String, in db: Database) throws -> [UID] {
+        try UID.fetchAll(
+            db,
+            sql: "SELECT p.id FROM person p WHERE \(ReplicaSearch.person(matching: query)) ORDER BY "
+                + ReplicaSearch.personOrder,
+            arguments: ReplicaSearch.arguments(query))
+    }
+}
+
 /// Snapshots and change pages shaped as the server's: a few tables of the
 /// v1 projection with their real keys and declared types, ids BLOB, among
 /// them 2- and 3-part ones with text parts, server_info's integer key,

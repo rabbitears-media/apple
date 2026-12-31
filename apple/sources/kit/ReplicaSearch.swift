@@ -105,22 +105,6 @@ public enum ReplicaSearch {
         return stride(from: 0, to: ids.count, by: chunk).map { Array(ids[$0..<min($0 + chunk, ids.count)]) }
     }
 
-    /// Movies, shows and episodes, in the server's order for search.
-    public static func items(matching query: String, in db: Database) throws -> [UID] {
-        try UID.fetchAll(
-            db,
-            sql: """
-                SELECT i.id FROM item i LEFT JOIN shown_metadata s ON s.item_id = i.id
-                WHERE \(item(matching: query)) ORDER BY \(itemOrder)
-                """, arguments: arguments(query))
-    }
-
-    public static func people(matching query: String, in db: Database) throws -> [UID] {
-        try UID.fetchAll(
-            db, sql: "SELECT p.id FROM person p WHERE \(person(matching: query)) ORDER BY \(personOrder)",
-            arguments: arguments(query))
-    }
-
     /// The movies, shows and episodes the query finds, over `item i` and its
     /// `shown_metadata s`; it and the orders bind `arguments(query)`.
     static func item(matching query: String) -> String {

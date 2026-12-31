@@ -60,7 +60,7 @@ extension CatalogModel {
 
     /// Movies, shows, episodes and people as the server's search finds
     /// them for the profile's browsing, each list best first.
-    private nonisolated static func search(
+    nonisolated static func search(
         _ query: String, _ limit: Int, _ profile: UID, _ db: Database
     ) throws -> SearchResult {
         // Only the first `limit` of each kind are built.

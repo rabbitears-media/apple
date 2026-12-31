@@ -98,7 +98,7 @@ final class SyncEngineTests: XCTestCase {
     func expectSearch(
         _ query: String, _ expected: [UID], _ message: String = "", file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        let found = try await replica.read { try ReplicaSearch.items(matching: query, in: $0) }
+        let found = try await replica.read { try SearchRead.items(query, in: $0) }
         XCTAssertEqual(found, expected, message, file: file, line: line)
     }
 
