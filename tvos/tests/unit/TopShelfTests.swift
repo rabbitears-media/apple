@@ -115,6 +115,28 @@ final class TopShelfStoreTests: XCTestCase {
         XCTAssertEqual(store().shown, UID.n(1), "read back on the next launch")
     }
 
+    func testAnUnchangedSnapshotFetchesOnlyTheArtItIsMissing() async {
+        var fetched: [UID] = []
+        let first = store()
+        first.keep(only: 1)
+        await first.publish(snapshot(1, [20, 21])) { id, _ in id == 20 ? Data([1]) : nil }
+        XCTAssertEqual(files(), ["snapshot.json", "\(UID.n(20))-backdrop.jpg"])
+        // Relaunched: the snapshot on disk is the same, but one entry's art is missing.
+        let shelf = store()
+        await shelf.publish(snapshot(1, [20, 21])) { id, _ in
+            fetched.append(id)
+            return Data([1])
+        }
+        XCTAssertEqual(fetched, [21])
+        XCTAssertEqual(files(), ["snapshot.json", "\(UID.n(20))-backdrop.jpg", "\(UID.n(21))-backdrop.jpg"])
+        await shelf.publish(snapshot(1, [20, 21])) { id, _ in
+            fetched.append(id)
+            return Data([1])
+        }
+        XCTAssertEqual(fetched, [21], "nothing missing, nothing fetched")
+        XCTAssertEqual(changes, 2)
+    }
+
     func testAnotherProfilesSnapshotIsNeverWrittenAndIsClearedAtOnce() async {
         let shelf = store()
         shelf.keep(only: 1)

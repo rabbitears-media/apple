@@ -87,11 +87,15 @@ public final class TopShelfStore {
     /// shortcut: saved art is never fetched again while its title stays on
     /// the shelf; compare the artwork's ETag if changed art must show sooner.
     public func publish(_ snapshot: TopShelfSnapshot, art: (UID, ArtworkStore.Kind) async -> Data?) async {
-        guard let folder, snapshot != written, owner?.description == snapshot.profileId else { return }
+        guard let folder, owner?.description == snapshot.profileId else { return }
         let files = FileManager.default
-        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
         let entries = snapshot.sections.flatMap(\.entries)
-        for entry in entries where !files.fileExists(atPath: folder.appending(path: entry.imageName).path) {
+        let missing = { (entry: TopShelfSnapshot.Entry) in
+            !files.fileExists(atPath: folder.appending(path: entry.imageName).path)
+        }
+        guard snapshot != written || entries.contains(where: missing) else { return }
+        try? files.createDirectory(at: folder, withIntermediateDirectories: true)
+        for entry in entries where missing(entry) {
             guard let id = UID(entry.itemId), let kind = ArtworkStore.Kind(rawValue: entry.art),
                 let data = await art(id, kind)
             else { continue }
