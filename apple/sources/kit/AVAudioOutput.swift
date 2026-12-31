@@ -13,8 +13,7 @@ public final class AVAudioOutput: AudioOutput {
     private var endObserver: (any NSObjectProtocol)?
     private let sessionObservers = ObserverTokens()
     private var playingObservation: NSKeyValueObservation?
-    /// Where a seek in flight lands; see `AVPlayerOutput.seekingToMs`.
-    private var seekingToMs: Int64?
+    private let seeking = PendingSeek()
 
     public init() {
         playingObservation = player.observe(\.timeControlStatus) { [weak self] _, _ in
@@ -76,7 +75,7 @@ public final class AVAudioOutput: AudioOutput {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.onEnd?() }
         }
-        seekingToMs = nil
+        seeking.ms = nil
         player.replaceCurrentItem(with: item)
     }
 
@@ -84,24 +83,20 @@ public final class AVAudioOutput: AudioOutput {
     public func pause() { player.pause() }
 
     public func seek(toMs ms: Int64) {
-        seekingToMs = ms
-        player.seek(to: CMTime(value: ms, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero) {
-            [weak self] _ in
-            Task { @MainActor in if self?.seekingToMs == ms { self?.seekingToMs = nil } }
-        }
+        seeking.seek(player, toMs: ms)
     }
 
     public func stop() {
         player.pause()
         player.replaceCurrentItem(with: nil)
-        seekingToMs = nil
+        seeking.ms = nil
         statusObservation = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
     }
 
     public var positionMs: Int64 {
-        if let seekingToMs { return seekingToMs }
+        if let ms = seeking.ms { return ms }
         let seconds = player.currentTime().seconds
         return seconds.isFinite ? Int64(max(0, seconds) * 1000) : 0
     }

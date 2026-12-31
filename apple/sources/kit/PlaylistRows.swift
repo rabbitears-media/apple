@@ -278,6 +278,7 @@ enum PlaylistRows {
 
     /// Songs by id, as the server's music listings read them with nothing left out.
     static func songs(_ db: Database, _ profile: UID, _ ids: [UID]) throws -> [UID: MusicSong] {
+        guard !ids.isEmpty else { return [:] }
         let rows = try Row.fetchAll(
             db,
             sql: """

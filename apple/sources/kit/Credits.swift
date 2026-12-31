@@ -17,6 +17,15 @@ public struct OpenSourcePackage: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+extension Bundle {
+    /// The list in the bundled `<name>.json`; a missing or malformed file reads as empty.
+    func jsonList<T>(_ name: String, decode: (Data) throws -> [T]) -> [T] {
+        guard let url = url(forResource: name, withExtension: "json"), let data = try? Data(contentsOf: url)
+        else { return [] }
+        return (try? decode(data)) ?? []
+    }
+}
+
 /// The list of open-source packages each app bundles, written by `make licenses`, alphabetical.
 public enum OpenSourceList {
     public static let resource = "open-source"
@@ -27,10 +36,7 @@ public enum OpenSourceList {
 
     /// A missing or malformed file reads as empty.
     public static func bundled() -> [OpenSourcePackage] {
-        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
-            let data = try? Data(contentsOf: url)
-        else { return [] }
-        return (try? decode(data)) ?? []
+        Bundle.main.jsonList(resource, decode: decode)
     }
 }
 

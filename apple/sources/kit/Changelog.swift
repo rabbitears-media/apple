@@ -55,10 +55,7 @@ public enum Changelog {
     /// The app's own changelog; a missing or malformed file reads as empty,
     /// which the unit suite catches before it ships.
     public static func bundled() -> [ChangelogEntry] {
-        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
-            let data = try? Data(contentsOf: url)
-        else { return [] }
-        return (try? decode(data)) ?? []
+        Bundle.main.jsonList(resource, decode: decode)
     }
 
     /// The installed app's version, M.m.N.

@@ -165,7 +165,7 @@ enum StationRows {
         let items = Dictionary(
             try ReplicaRows.items(db, ids: ids, for: profile).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first })
-        let songs = try self.songs(db, profile, rows.filter(isSong).map { $0["item_id"] })
+        let songs = try PlaylistRows.songs(db, profile, rows.filter(isSong).map { $0["item_id"] })
         return try rows.compactMap { row in
             guard let kind = Components.Schemas.PlaylistEntryKind(rawValue: row["kind"]) else { return nil }
             let item: UID = row["item_id"]
@@ -186,19 +186,6 @@ enum StationRows {
             }
             return program
         }
-    }
-
-    /// Songs by id as the server's music listings answer them.
-    private static func songs(_ db: Database, _ profile: UID, _ ids: [UID]) throws -> [UID: MusicSong] {
-        guard !ids.isEmpty else { return [:] }
-        let rows = try Row.fetchAll(
-            db,
-            sql: """
-                SELECT \(MusicRows.songColumns("?"))
-                FROM item s JOIN \(MusicRows.songTable) m ON m.item_id = s.id
-                WHERE s.id IN (SELECT unhex(value, '-') FROM json_each(?))
-                """, arguments: [profile, ReplicaRows.json(ids)])
-        return Dictionary(uniqueKeysWithValues: rows.map { ($0["id"], MusicRows.song($0)) })
     }
 
     /// An `HH:mm` as minutes of the day, read as leniently as the server reads it.

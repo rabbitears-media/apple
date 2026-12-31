@@ -10,6 +10,22 @@ extension VideoOutput {
     }
 }
 
+/// A seek in flight, which `AVPlayer.seek` has not yet landed.
+@MainActor
+final class PendingSeek {
+    /// Where the seek lands. Until it does AVPlayer reports the time before it, or zero for an item not yet
+    /// ready, and a report of that would restart or resume the stream there.
+    var ms: Int64?
+
+    func seek(_ player: AVPlayer, toMs target: Int64) {
+        ms = target
+        player.seek(to: CMTime(value: target, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero) {
+            [weak self] _ in
+            Task { @MainActor in if self?.ms == target { self?.ms = nil } }
+        }
+    }
+}
+
 /// AVPlayer as the player's video output, reporting failures, stalls and
 /// access-log throughput back to the model.
 @MainActor
@@ -27,10 +43,7 @@ public final class AVPlayerOutput: VideoOutput {
     private var stalls = 0
     /// A start waiting for its moment, or stall waiting to come back on after one.
     private var pending: Task<Void, Never>?
-    /// Where a seek in flight lands. Until it does AVPlayer reports the time
-    /// before it, or zero for an item not yet ready, and a report of that
-    /// would restart or resume the stream there.
-    private var seekingToMs: Int64?
+    private let seeking = PendingSeek()
     /// What this output loaded; a player shared with the next output is left to that one.
     private weak var item: AVPlayerItem?
 
@@ -70,7 +83,7 @@ public final class AVPlayerOutput: VideoOutput {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.onEnd?() }
         }
-        seekingToMs = nil
+        seeking.ms = nil
         self.item = item
         player.replaceCurrentItem(with: item)
         if seconds > 0 { seek(toMs: Int64((seconds * 1000).rounded())) }
@@ -130,11 +143,7 @@ public final class AVPlayerOutput: VideoOutput {
     }
 
     public func seek(toMs ms: Int64) {
-        seekingToMs = ms
-        player.seek(to: CMTime(value: ms, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero) {
-            [weak self] _ in
-            Task { @MainActor in if self?.seekingToMs == ms { self?.seekingToMs = nil } }
-        }
+        seeking.seek(player, toMs: ms)
     }
 
     public func stop() {
@@ -144,7 +153,7 @@ public final class AVPlayerOutput: VideoOutput {
             player.pause()
             player.replaceCurrentItem(with: nil)
         }
-        seekingToMs = nil
+        seeking.ms = nil
         statusObservation = nil
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
         stallObserver = nil
@@ -153,7 +162,7 @@ public final class AVPlayerOutput: VideoOutput {
     }
 
     public var positionMs: Int64 {
-        if let seekingToMs { return seekingToMs }
+        if let ms = seeking.ms { return ms }
         let seconds = player.currentTime().seconds
         return seconds.isFinite ? Int64(max(0, seconds) * 1000) : 0
     }
@@ -172,7 +181,7 @@ public final class AVPlayerOutput: VideoOutput {
     /// Ready once AVPlayer expects the item to play on from where it is without stalling.
     public var readiness: VideoReadiness {
         guard let item = player.currentItem, item.status == .readyToPlay else { return .starting }
-        return seekingToMs == nil && item.isPlaybackLikelyToKeepUp ? .ready : .buffering
+        return seeking.ms == nil && item.isPlaybackLikelyToKeepUp ? .ready : .buffering
     }
 
     public func telemetry() async -> Components.Schemas.ThroughputTelemetry {
