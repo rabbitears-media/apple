@@ -92,6 +92,8 @@ final class PeopleVisibilityTests: XCTestCase {
         "container.table": [ProgressContainer.playlist(UID.n(1)).table, ProgressContainer.collection(UID.n(1)).table],
         "audience.rawValue": [YouTubeRows.Audience.browse.rawValue, YouTubeRows.Audience.open.rawValue],
         "filter.audience.rawValue": [YouTubeRows.Audience.browse.rawValue, YouTubeRows.Audience.open.rawValue],
+        // The audience views ReplicaRows.visible reads.
+        "view": [YouTubeRows.Audience.browse.rawValue, YouTubeRows.Audience.open.rawValue],
         // ReplicaSearch's trigram tables, which hold no one.
         "table": ["fts_item", "fts_person"],
         // The kit's derived tables, by the tables their own SQL reads.
