@@ -7,17 +7,18 @@ import RabbitEarsAPI
 /// query first, then by title. The full-text tables live in the replica
 /// file only, built when a snapshot is adopted and kept by each diff. They
 /// narrow the candidates; the server's own `instr(lower(…))` test decides,
-/// so non-ASCII case folds as on the server.
+/// so non-ASCII case folds as on the server. Each full-text row's rowid is
+/// kept against its id in a `…_key` table, so a diff deletes the row by
+/// rowid where the unindexed id column could only be scanned.
 public enum ReplicaSearch {
     /// Trigrams match any substring of three characters or more.
     private static let shortest = 3
-    /// Changed ids re-indexed per statement: each scans the unindexed id column once.
+    /// Changed ids re-indexed per statement.
     private static let chunk = 500
 
-    private static let indexItems = """
-        INSERT INTO fts_item(item_id, parsed_title, title)
-        SELECT i.id, i.parsed_title, s.title FROM item i LEFT JOIN shown_metadata s ON s.item_id = i.id
-        WHERE i.kind IN ('movie', 'show', 'episode')
+    private static let keys = """
+        CREATE TABLE fts_item_key(fts_rowid INTEGER PRIMARY KEY, item_id BLOB NOT NULL UNIQUE);
+        CREATE TABLE fts_person_key(fts_rowid INTEGER PRIMARY KEY, person_id BLOB NOT NULL UNIQUE);
         """
 
     public static func build(in db: Database) throws {
@@ -27,9 +28,18 @@ public enum ReplicaSearch {
                     tokenize = 'trigram', content = '', contentless_delete = 1, contentless_unindexed = 1);
                 CREATE VIRTUAL TABLE fts_person USING fts5(person_id UNINDEXED, name,
                     tokenize = 'trigram', content = '', contentless_delete = 1, contentless_unindexed = 1);
-                \(indexItems);
-                \(indexPeople);
+                \(keys)
                 """)
+        try indexItems(db)
+        try indexPeople(db)
+    }
+
+    /// Indexes again a replica whose full-text tables predate their keys.
+    static func install(_ db: Database) throws {
+        guard try db.tableExists("fts_item"), try !db.tableExists("fts_item_key") else { return }
+        try db.execute(sql: "DELETE FROM fts_item; DELETE FROM fts_person; \(keys)")
+        try indexItems(db)
+        try indexPeople(db)
     }
 
     /// Re-indexes after a diff. `changed` holds, by table, the first key
@@ -37,24 +47,56 @@ public enum ReplicaSearch {
     /// change every shown title.
     public static func update(in db: Database, changed: [String: [DatabaseValue]]) throws {
         if changed["server_info"] != nil {
-            try db.execute(sql: "DELETE FROM fts_item; \(indexItems)")
+            try db.execute(sql: "DELETE FROM fts_item; DELETE FROM fts_item_key")
+            try indexItems(db)
         } else {
-            // A server that ships no shown_metadata names a changed title by its metadata row.
-            let items = ["item", "item_metadata", "shown_metadata"].flatMap { changed[$0] ?? [] }
+            // A server that ships no shown_metadata names a changed title by its metadata row alone.
+            let titled = try db.viewExists("shown_metadata") ? ["item_metadata"] : []
+            let items = (["item", "shown_metadata"] + titled).flatMap { changed[$0] ?? [] }
             for ids in chunks(Set(items)) {
-                let list = databaseQuestionMarks(count: ids.count)
-                try db.execute(sql: "DELETE FROM fts_item WHERE item_id IN (\(list))", arguments: .init(ids))
-                try db.execute(sql: "\(indexItems) AND i.id IN (\(list))", arguments: .init(ids))
+                try unindex("fts_item", "item_id", ids, db)
+                try indexItems(db, ids)
             }
         }
         for ids in chunks(Set(changed["person"] ?? [])) {
-            let list = databaseQuestionMarks(count: ids.count)
-            try db.execute(sql: "DELETE FROM fts_person WHERE person_id IN (\(list))", arguments: .init(ids))
-            try db.execute(sql: "\(indexPeople) WHERE id IN (\(list))", arguments: .init(ids))
+            try unindex("fts_person", "person_id", ids, db)
+            try indexPeople(db, ids)
         }
     }
 
-    private static let indexPeople = "INSERT INTO fts_person(person_id, name) SELECT id, name FROM person"
+    /// Keys and indexes the movies, shows and episodes of `ids`, or every one.
+    private static func indexItems(_ db: Database, _ ids: [DatabaseValue]? = nil) throws {
+        let only = ids.map { " AND i.id IN (\(databaseQuestionMarks(count: $0.count)))" } ?? ""
+        let kinds = "i.kind IN ('movie', 'show', 'episode')"
+        try db.execute(
+            sql: """
+                INSERT INTO fts_item_key(item_id) SELECT i.id FROM item i WHERE \(kinds)\(only);
+                INSERT INTO fts_item(rowid, item_id, parsed_title, title)
+                SELECT k.fts_rowid, i.id, i.parsed_title, s.title FROM fts_item_key k JOIN item i ON i.id = k.item_id
+                    LEFT JOIN shown_metadata s ON s.item_id = i.id WHERE \(kinds)\(only)
+                """, arguments: .init((ids ?? []) + (ids ?? [])))
+    }
+
+    /// Keys and indexes the people of `ids`, or every one.
+    private static func indexPeople(_ db: Database, _ ids: [DatabaseValue]? = nil) throws {
+        let only = ids.map { " WHERE p.id IN (\(databaseQuestionMarks(count: $0.count)))" } ?? ""
+        try db.execute(
+            sql: """
+                INSERT INTO fts_person_key(person_id) SELECT p.id FROM person p\(only);
+                INSERT INTO fts_person(rowid, person_id, name)
+                SELECT k.fts_rowid, p.id, p.name FROM fts_person_key k JOIN person p ON p.id = k.person_id\(only)
+                """, arguments: .init((ids ?? []) + (ids ?? [])))
+    }
+
+    /// Takes `ids` out of `table` by rowid, through its key table, and out of the key table.
+    private static func unindex(_ table: String, _ key: String, _ ids: [DatabaseValue], _ db: Database) throws {
+        let list = databaseQuestionMarks(count: ids.count)
+        try db.execute(
+            sql: """
+                DELETE FROM \(table) WHERE rowid IN (SELECT fts_rowid FROM \(table)_key WHERE \(key) IN (\(list)));
+                DELETE FROM \(table)_key WHERE \(key) IN (\(list))
+                """, arguments: .init(ids + ids))
+    }
 
     private static func chunks(_ ids: Set<DatabaseValue>) -> [[DatabaseValue]] {
         let ids = Array(ids)

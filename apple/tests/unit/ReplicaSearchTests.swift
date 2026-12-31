@@ -32,6 +32,14 @@ final class ReplicaSearchTests: XCTestCase {
         try db.read { try ReplicaSearch.items(matching: query, in: $0) }
     }
 
+    /// The index's rows the query finds, stale ones too, which the title test of a search hides.
+    private func indexed(_ query: String) throws -> Int {
+        try db.read {
+            try Int.fetchOne(
+                $0, sql: "SELECT count(*) FROM fts_item WHERE fts_item MATCH ?", arguments: ["\"\(query)\""])
+        } ?? 0
+    }
+
     func testAnyPartOfATitleMatchesAndTitlesStartingWithTheQueryComeFirst() throws {
         try item(1, "movie", "The Antenna")
         try item(2, "movie", "antenna two")
@@ -114,7 +122,39 @@ final class ReplicaSearchTests: XCTestCase {
 
         XCTAssertEqual(try items("cab"), [1, 2])
         XCTAssertEqual(try items("ant"), [])
+        XCTAssertEqual(try indexed("ant"), 0, "no row is left of the old title")
         XCTAssertEqual(try db.read { try ReplicaSearch.people(matching: "rob", in: $0) }, [7])
+    }
+
+    func testAMetadataRowAloneReindexesNothingWhereTheServerShipsShownMetadata() throws {
+        try item(1, "movie", "Antenna")
+        try build()
+        try db.write { db in
+            try db.execute(sql: "UPDATE item SET parsed_title = 'Cable'")
+            try ReplicaSearch.update(in: db, changed: ["item_metadata": [UID.n(1).databaseValue]])
+        }
+
+        XCTAssertEqual(try indexed("cable"), 0, "a changed title comes as a shown_metadata row")
+    }
+
+    func testAnIndexBuiltWithoutKeysIsBuiltAgainOnInstall() throws {
+        try item(1, "movie", "Antenna")
+        try db.write { db in
+            try db.execute(
+                sql: """
+                    CREATE VIRTUAL TABLE fts_item USING fts5(item_id UNINDEXED, parsed_title, title,
+                        tokenize = 'trigram', content = '', contentless_delete = 1, contentless_unindexed = 1);
+                    CREATE VIRTUAL TABLE fts_person USING fts5(person_id UNINDEXED, name,
+                        tokenize = 'trigram', content = '', contentless_delete = 1, contentless_unindexed = 1);
+                    INSERT INTO fts_item(item_id, parsed_title) SELECT id, parsed_title FROM item;
+                    """)
+            try ReplicaSearch.install(db)
+            try db.execute(sql: "UPDATE item SET parsed_title = 'Cable'")
+            try ReplicaSearch.update(in: db, changed: ["item": [UID.n(1).databaseValue]])
+        }
+
+        XCTAssertEqual(try items("cable"), [1])
+        XCTAssertEqual(try indexed("ant"), 0)
     }
 
     func testOneApplyReindexesMoreChangedRowsThanOneStatementTakes() throws {
