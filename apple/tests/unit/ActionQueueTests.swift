@@ -278,6 +278,30 @@ final class ActionQueueTests: ActionQueueCase {
         XCTAssertEqual(batches().map { $0.actions.map(\.id) }, [ids])
     }
 
+    /// As offline playback saving its position: the catch-up's flush, not each action, tries the server again.
+    func testAfterAFlushFindsNoServerActionsWaitForTheNextFlush() async throws {
+        let replica = try replica()
+        let queue = queue(replica)
+        try await watch(queue, item: 40)
+        transport.failure = URLError(.notConnectedToInternet)
+        let offline = await queue.flush()
+        transport.failure = nil
+
+        try await watch(queue, item: 41)
+        gate.open()
+        try? await Task.sleep(for: .milliseconds(50))
+
+        XCTAssertEqual(offline, .offline)
+        XCTAssertEqual(batches().count, 0, "no send on the debounce after a flush that reached no server")
+        let online = await queue.flush()
+        XCTAssertEqual(online, .done)
+        XCTAssertEqual(batches().map(\.actions.count), [2])
+
+        try await watch(queue, item: 42)
+        gate.open()
+        try await until { batches().count == 2 }
+    }
+
     func testADeviceTheServerNoLongerKnowsKeepsTheQueueAndIsToldApart() async throws {
         let replica = try replica()
         let queue = queue(replica)

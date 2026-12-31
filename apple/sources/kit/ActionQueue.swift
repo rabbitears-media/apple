@@ -64,6 +64,9 @@ public actor ActionQueue {
     /// Counts flushes asked, so one asked while a drain runs gets a pass that starts after it.
     private var asked = 0
     private var unsupported = false
+    /// The last flush ended offline: an action then waits for a flush asked outright, as the catch-up's that
+    /// the network coming back and each retry of the sync loop run, rather than trying the server on its own.
+    private var offline = false
 
     /// `notice` hears each rejection; `afterFlush` runs after a flush that
     /// removed actions, to start a catch-up. `debounce` is the wait between
@@ -154,6 +157,7 @@ public actor ActionQueue {
 
     private func debounced() async {
         pending = nil
+        guard !offline else { return }
         await flush()
     }
 
@@ -165,6 +169,7 @@ public actor ActionQueue {
             served = asked
             outcome = await sendAll(removed: &removed)
         }
+        offline = outcome == .offline
         if [.offline, .unsupported].contains(outcome),
             (try? await replica.read({ try Int.fetchOne($0, sql: Self.changesQueued) })) == 0
         {
