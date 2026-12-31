@@ -54,8 +54,8 @@ struct YouTubeScreen: View {
         .task(id: "\(app.sort(.channels).rawValue)/\(app.reversed(.channels))/\(browser.revision)") {
             await loadChannels()
         }
-        .task(
-            id: "\(shown.rawValue)/\(app.sort(.videos).rawValue)/\(app.reversed(.videos))/"
+        .loading(
+            on: "\(shown.rawValue)/\(app.sort(.videos).rawValue)/\(app.reversed(.videos))/"
                 + "\(app.filters(.videos).hashValue)/\(search)"
         ) {
             await load()

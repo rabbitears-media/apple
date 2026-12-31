@@ -152,7 +152,7 @@ struct VideoView: View {
         .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
         .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
         .task(id: id) { await watch() }
-        .task(id: id) { await probe() }
+        .loading(on: id) { await probe() }
     }
 
     private func load() async {

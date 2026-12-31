@@ -35,7 +35,7 @@ struct SearchView: View {
             .padding(EdgeInsets(top: shellTop + 8, leading: 80, bottom: 60, trailing: 80))
         }
         .scrollClipDisabled()
-        .task(id: query) {
+        .loading(on: query) {
             guard !query.isEmpty else { return }
             try? await Task.sleep(for: searchDebounce)
             guard !Task.isCancelled else { return }

@@ -119,12 +119,12 @@ struct PlayableDetail: View {
         .revealsHeaderOnFocus()
         // Opens on Play, not on the rows below it, which the focus engine would otherwise reach first from the left.
         .defaultFocus($playFocused, true)
-        .task(id: item.id) {
+        .loading(on: item.id) {
             await cuts.load(item.id, from: model)
             credits = await model.credits(item.id)
             if !episode { collectionsIn = await collections.collections(of: item.id) }
         }
-        .task(id: item.id) { related = await model.related(item.id) }
+        .loading(on: item.id) { related = await model.related(item.id) }
         // Another title in this same page shows nothing of the last one's while its own loads.
         .onChange(of: item.id) { related = nil }
         .task(id: item.id) {
@@ -140,7 +140,7 @@ struct PlayableDetail: View {
             together = session
             await session.run()
         }
-        .task(id: "\(item.id) \(capabilities.path)") {
+        .loading(on: "\(item.id) \(capabilities.path)") {
             if let endpoint = app.endpoint {
                 verdict = await model.playability(item.id, facts: capabilities.facts(), server: endpoint)?.verdict
             }

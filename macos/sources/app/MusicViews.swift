@@ -48,7 +48,7 @@ struct MusicScreen: View {
         .selectionBar(selection, selectKind ?? .album, order: order, source: source)
         .onChange(of: tab) { selection.end() }
         .navigationSubtitle(subtitle(filtered: !filters.isEmpty))
-        .task(id: "\(tab.rawValue)/\(sortKey)/\(filters.hashValue)") {
+        .loading(on: "\(tab.rawValue)/\(sortKey)/\(filters.hashValue)") {
             guard let music = app.musicModel else { return }
             let board = board ?? MusicBoard(music: music)
             if self.board == nil {

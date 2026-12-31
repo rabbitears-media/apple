@@ -71,7 +71,7 @@ struct MusicView: View {
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
         }
         .environment(reloader)
-        .task(id: loadKey) {
+        .loading(on: loadKey) {
             let board = board ?? MusicBoard(music: services.music)
             if self.board == nil {
                 self.board = board

@@ -146,16 +146,16 @@ struct PlayableDetail: View {
                     item, in: model.catalog, audioTrackId: cuts.sentAudio(together: true), from: position,
                     together: session)
             }
-            .task(id: item.id) {
+            .loading(on: item.id) {
                 await cuts.load(item.id, from: model)
                 describe()
                 credits = await model.credits(item.id)
             }
-            .task(id: item.id) { related = await model.related(item.id) }
+            .loading(on: item.id) { related = await model.related(item.id) }
             // Another title in this same page shows nothing of the last one's while its own loads.
             .onChange(of: item.id) { related = nil }
             .onChange(of: cuts.editionId) { describe() }
-            .task(id: "\(item.id) \(capabilities.path)") {
+            .loading(on: "\(item.id) \(capabilities.path)") {
                 if let endpoint = app.endpoint {
                     verdict = await model.playability(item.id, facts: capabilities.facts(), server: endpoint)?.verdict
                 }

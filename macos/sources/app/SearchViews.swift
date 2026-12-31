@@ -32,7 +32,7 @@ struct SearchView: View {
             .padding(22)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: search) {
+        .loading(on: search) {
             try? await Task.sleep(for: searchDebounce)
             guard !Task.isCancelled else { return }
             let found = await model.search(search)

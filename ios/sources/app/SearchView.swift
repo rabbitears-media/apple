@@ -51,7 +51,7 @@ struct SearchView: View {
         .onAppear { if search.isEmpty { typing = true } }
         .addToPlaylist($target)
         .toolbar { BrowseToolbar(search: false) }
-        .task(id: query) {
+        .loading(on: query) {
             guard !query.isEmpty else { return }
             try? await Task.sleep(for: searchDebounce)
             guard !Task.isCancelled else { return }

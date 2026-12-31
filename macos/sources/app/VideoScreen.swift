@@ -55,7 +55,7 @@ struct VideoScreen: View {
         }
         .task(id: "\(id)/\(browser.revision)") { await load() }
         .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
-        .task(id: id) {
+        .loading(on: id) {
             media = await catalog.media(of: id)
             if let endpoint = app.endpoint {
                 verdict = await catalog.playability(id, facts: capabilities.facts(), server: endpoint)?.verdict

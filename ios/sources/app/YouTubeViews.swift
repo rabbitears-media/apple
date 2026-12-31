@@ -116,7 +116,7 @@ struct VideosGrid: View {
                 ProgressView().padding(40)
             }
         }
-        .task(id: key) {
+        .loading(on: key) {
             // Typing in a search waits for a pause.
             if query != nil { try? await Task.sleep(for: .milliseconds(250)) }
             guard !Task.isCancelled else { return }

@@ -15,6 +15,7 @@ final class PlayerCoverTests: XCTestCase {
         var phase = ScenePhase.active
         var also = 0
         var reads = 0
+        var tab = 0
     }
 
     private struct Behind: View {
@@ -32,6 +33,21 @@ final class PlayerCoverTests: XCTestCase {
             }
             .environment(\.playerCovers, stage.covered)
             .environment(\.scenePhase, stage.phase)
+        }
+    }
+
+    /// Home in a tab, beside another to leave it for.
+    private struct HomeTab: View {
+        @Bindable var stage: Stage
+        let home: HomeModel
+        let catalog: CatalogModel
+
+        var body: some View {
+            TabView(selection: $stage.tab) {
+                Color.clear.reloadingHome(home, with: catalog, also: stage.also).tabItem { Text("Home") }.tag(0)
+                Color.clear.tabItem { Text("Other") }.tag(1)
+            }
+            .environment(\.scenePhase, .active)
         }
     }
 
@@ -232,6 +248,34 @@ final class PlayerCoverTests: XCTestCase {
     }
 
     private func settle() async throws { try await Task.sleep(for: .milliseconds(400)) }
+}
+
+/// Home out of view, as another tab shows.
+extension PlayerCoverTests {
+    func testBackToHomeLoadsItOnlyForACauseChangedWhileAway() async throws {
+        let stage = Stage()
+        let catalog = try catalog()
+        host(HomeTab(stage: stage, home: HomeModel(), catalog: catalog).environment(model), width: 400, height: 300)
+        try await Task.sleep(for: .seconds(2))
+        let start = loads()
+        XCTAssertGreaterThan(start, 0)
+        stage.tab = 1
+        try await settle()
+        stage.tab = 0
+        try await settle()
+        XCTAssertEqual(loads(), start, "back with nothing changed")
+
+        stage.tab = 1
+        try await settle()
+        stage.also += 1
+        changed(.household)
+        try await settle()
+        XCTAssertEqual(loads(), start, "nothing loads out of view")
+        stage.tab = 0
+        try await until { self.loads() == start + 1 }
+        try await settle()
+        XCTAssertEqual(loads(), start + 1, "one load for all it missed")
+    }
 }
 
 /// Home in view, as each kind of change asks for it.

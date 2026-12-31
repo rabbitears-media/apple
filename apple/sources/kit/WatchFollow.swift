@@ -56,9 +56,38 @@ public struct WatchPace: Sendable, Equatable {
 }
 
 extension EnvironmentValues {
-    /// A full-window player covers the screen: it is out of view to its
-    /// watch follower and Home holds its reloads, each catching up once uncovered.
+    /// A full-window player, or anything else that hides the screen while it
+    /// stays built, covers it: it is out of view to its watch follower, its
+    /// keyed loads (`loading(on:)`) and Home, each catching up once uncovered.
     @Entry public var playerCovers = false
+}
+
+/// Loads for each new key while in view and uncovered, as `loading(on:)` says.
+private struct KeyedLoad<Key: Equatable>: ViewModifier {
+    @Environment(\.playerCovers) private var covered
+    let key: Key
+    let initial: Bool
+    let load: @MainActor () async -> Void
+    @State private var inView = false
+    /// The key as of the last load that ran to its end, or as first seen in view when not `initial`.
+    @State private var loaded: Key?
+
+    func body(content: Content) -> some View {
+        let shown = inView && !covered
+        content
+            .onAppear { inView = true }
+            .onDisappear { inView = false }
+            .task(id: shown ? key : nil) {
+                guard shown else { return }
+                if loaded == nil, !initial {
+                    loaded = key
+                    return
+                }
+                guard loaded != key else { return }
+                await load()
+                if !Task.isCancelled { loaded = key }
+            }
+    }
 }
 
 extension LibraryList {
@@ -118,6 +147,17 @@ private struct WatchFollow: ViewModifier {
 }
 
 extension View {
+    /// Runs `load` as `.task(id: key)` would, but only for a key it has not
+    /// loaded: as the screen first comes into view (not when `initial` is
+    /// false), on each new key while in view, and once on coming back into
+    /// view or out from under a player after a key changed meanwhile. Coming
+    /// back to the key last loaded, as Back to a page does, loads nothing.
+    public func loading(
+        on key: some Equatable, initial: Bool = true, _ load: @escaping @MainActor () async -> Void
+    ) -> some View {
+        modifier(KeyedLoad(key: key, initial: initial, load: load))
+    }
+
     /// Refreshes what the screen shows of watch state when a watch change
     /// of the active profile names one of `ids`, the items, playlists and
     /// collections it shows: at once in view, or once back in view.

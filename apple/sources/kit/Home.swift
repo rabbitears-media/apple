@@ -2,7 +2,6 @@ import Foundation
 import GRDB
 import Observation
 import RabbitEarsAPI
-import SwiftUI
 
 public typealias Home = Components.Schemas.Home
 public typealias HomeRow = Components.Schemas.HomeRow
@@ -278,87 +277,6 @@ public final class HomeModel {
             }
             return row.entries.isEmpty ? nil : row
         }
-    }
-}
-
-/// What Home loads for: a change of any part asks for it again.
-struct HomeCause: Equatable {
-    var profile: UID
-    var library: Int
-    var household: Int
-    var also: AnyHashable
-    var inView: Bool
-    var days: Int
-
-    /// Only the libraries or the profiles moved since `old`, as each commit of a sync's burst moves them.
-    func paced(after old: HomeCause) -> Bool {
-        var moved = old
-        (moved.library, moved.household) = (library, household)
-        return moved == self
-    }
-}
-
-/// Asks for Home again when it appears, the profile changes, the replica's
-/// libraries or profiles change, `also` changes, the app returns to the
-/// foreground and the local day turns over; a change of the libraries or
-/// profiles alone asks a second after the last of its burst. A watch change
-/// asks for the watch rows alone once Home has shown, else for all of it: at
-/// once for one naming what Home shows, paced as `WatchPace` paces a list for
-/// any other. A stations commit, or a program of a station Home shows
-/// starting or ending, asks for the On now row alone. While a player covers
-/// Home, any of these asks once, as it is uncovered.
-private struct HomeReload: ViewModifier {
-    let home: HomeModel
-    let catalog: CatalogModel
-    let also: AnyHashable
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.playerCovers) private var covered
-    @Environment(AppModel.self) private var app
-    @State private var days = 0
-    @State private var asked = 0
-    /// The last cause to change was a commit of the libraries or the profiles.
-    @State private var paced = false
-    /// A cause changed while covered.
-    @State private var owed = false
-
-    func body(content: Content) -> some View {
-        let live = app.live
-        let cause = HomeCause(
-            profile: catalog.profileId, library: live.library, household: live.household, also: also,
-            inView: scenePhase != .background, days: days)
-        content
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in days += 1 }
-            .onChange(of: cause) { old, new in
-                paced = new.paced(after: old)
-                if covered { owed = true } else { asked += 1 }
-            }
-            .onChange(of: covered) {
-                if !covered, owed { (owed, paced, asked) = (false, false, asked + 1) }
-            }
-            .onChange(of: home.rows.flatMap(\.stations), initial: true) { live.wake(after: $1) }
-            .onChange(of: [live.stations, live.onAir]) {
-                if covered { owed = true }
-                guard !covered, scenePhase != .background, let server = app.endpoint else { return }
-                Task { await home.reloadWatchRows(catalog, server: server, only: [.onNow]) }
-            }
-            .task(id: asked) {
-                guard cause.inView, let server = app.endpoint else { return }
-                // The burst's next commit starts this again.
-                if paced { try? await Task.sleep(for: .seconds(1)) }
-                guard !Task.isCancelled else { return }
-                paced = false
-                await home.load(catalog, server: server)
-            }
-            .rereadingOnWatch(naming: home.shown) {
-                guard scenePhase != .background, let server = app.endpoint else { return }
-                await home.reloadWatchRows(catalog, server: server)
-            }
-    }
-}
-
-extension View {
-    public func reloadingHome(_ home: HomeModel, with catalog: CatalogModel, also: AnyHashable = 0) -> some View {
-        modifier(HomeReload(home: home, catalog: catalog, also: also))
     }
 }
 
