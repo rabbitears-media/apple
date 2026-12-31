@@ -71,7 +71,7 @@ struct PlayerSurface: View {
             Color.black
             VideoSurface(pip: pip, close: leave)
             if output.clock.external { AirPlayNotice(name: nil) }
-            PlayerBeat(clock: output.clock, following: !browser.pictureInPicture) {
+            PlayerBeat(clock: output.clock, following: !browser.pictureInPicture && browser.visible) {
                 if let cue = model.cue(at: now) {
                     CaptionText(cue, size: 22)
                         .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, showControls ? 120 : 40)
@@ -187,7 +187,7 @@ struct PlayerSurface: View {
 
     private var footer: some View {
         VStack(spacing: 10) {
-            PlayerBeat(clock: output.clock) { progress }
+            PlayerBeat(clock: output.clock, following: browser.visible) { progress }
             ZStack {
                 HStack(spacing: 6) {
                     PlayerButton(icon: muted ? .volumeX : .volume2, label: "Mute") {

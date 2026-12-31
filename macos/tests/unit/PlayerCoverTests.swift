@@ -210,6 +210,26 @@ final class PlayerCoverTests: XCTestCase {
         XCTAssertEqual(loads(), start + 2)
     }
 
+    /// A window covered by others, minimized or hidden with the app holds Home as a player over it does.
+    func testAWindowOutOfSightHoldsHomeUntilItCanBeSeen() async throws {
+        let browser = Browser()
+        host(
+            MainView(nowPlaying: SystemNowPlayingCenter { _ in nil }, browser: browser).environment(model)
+                .environment(MainWindowState()).environment(\.scenePhase, .active), width: 1200, height: 760)
+        try await until { self.loads() >= 1 }
+        try await Task.sleep(for: .seconds(2))
+        let start = loads()
+
+        browser.visible = false
+        try await settle()
+        changed(.library)
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertEqual(loads(), start, "nothing loads out of sight")
+
+        browser.visible = true
+        try await until { self.loads() == start + 1 }
+    }
+
     /// Full loads of Home, not its watch rows alone.
     private func loads() -> Int { transport.queries(.get, homePath).filter { !$0.contains("rows=") }.count }
 

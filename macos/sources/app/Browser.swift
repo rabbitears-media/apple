@@ -35,6 +35,9 @@ final class Browser: VideoBrowser {
     var pictureInPicture = false
     /// A player over the window, which takes the window's navigation.
     var playerShown: Bool { (playing != nil || tuning != nil) && !pictureInPicture }
+    /// Some of the app's window can be seen: not covered by other windows, minimized, on another Space or
+    /// hidden with the app. True until AppKit first says otherwise.
+    var visible = true
     var editingStation: StationEditRequest?
     /// The owner's station whose playlist just changed, for Reschedule now?
     var rescheduling: Station?

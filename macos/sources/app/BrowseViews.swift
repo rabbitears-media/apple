@@ -128,9 +128,13 @@ struct MainView: View {
             }
         }
         .rescheduleQuestion($browser.rescheduling, stations) { browser.revision += 1 }
-        .modifier(LiveUpdates(catalog: catalog, stations: stations, playlists: playlists))
-        // Outside LiveUpdates, whose playlists follower is behind the player too.
-        .environment(\.playerCovers, browser.playerShown)
+        .modifier(LiveUpdates(catalog: catalog, stations: stations, playlists: playlists, visible: browser.visible))
+        // Outside LiveUpdates, whose playlists follower is behind the player too. A window out of sight is covered
+        // too, since scenePhase says only inactive for it.
+        .environment(\.playerCovers, browser.playerShown || !browser.visible)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeOcclusionStateNotification)) { _ in
+            browser.visible = NSApp.occlusionState.contains(.visible)
+        }
         // A link's details replace a player that covers them.
         .followingLinks(catalog, browser: browser) { item in
             (browser.playing, browser.tuning) = (nil, nil)

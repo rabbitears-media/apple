@@ -10,14 +10,17 @@ struct LiveUpdates: ViewModifier {
     let catalog: CatalogModel?
     let stations: StationsModel?
     let playlists: PlaylistsModel?
+    /// The window can be seen (`Browser.visible`).
+    let visible: Bool
 
     func body(content: Content) -> some View {
+        let inView = scenePhase != .background && visible
         content
-            .task(id: "\(catalog.map { ObjectIdentifier($0).hashValue } ?? 0)/\(scenePhase == .background)") {
-                await model.followLive(catalog, inView: scenePhase != .background)
+            .task(id: "\(catalog.map { ObjectIdentifier($0).hashValue } ?? 0)/\(inView)") {
+                await model.followLive(catalog, inView: inView)
             }
-            .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
-                await model.followWatchTogethers(inView: scenePhase != .background)
+            .task(id: "\(model.activeProfile?.id.description ?? "")/\(inView)") {
+                await model.followWatchTogethers(inView: inView)
             }
             // A playlist's tile and page show how much of it is watched.
             .rereadingOnWatch { await playlists?.load() }
