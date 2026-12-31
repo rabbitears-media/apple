@@ -60,11 +60,16 @@ public final class Selection {
     }
 
     public func end() {
+        stopGathering()
+        active = false
+        clear()
+    }
+
+    /// Stops Select all reading pages, as when its screen goes; the picks and selection mode stay.
+    public func stopGathering() {
         gather?.cancel()
         gather = nil
         gathering = false
-        active = false
-        clear()
     }
 
     public func toggle(_ id: UID) {

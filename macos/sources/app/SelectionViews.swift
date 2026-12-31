@@ -52,6 +52,8 @@ extension View {
         }
         .onAppear { selection.source = source ?? .init(ids: { order }) }
         .onChange(of: order) { selection.source = source ?? .init(ids: { order }) }
+        // Select all's reading holds the selection, so it would outlive the screen.
+        .onDisappear { selection.stopGathering() }
         .environment(\.selectKind, kind)
     }
 }

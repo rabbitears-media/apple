@@ -88,6 +88,8 @@ private struct Selecting: ViewModifier {
                 if let kind, selection.active { SelectionBar(selection: selection, kind: kind).padding(12) }
             }
             .onChange(of: kind) { selection.end() }
+            // Select all's reading holds the selection, so it would outlive the screen.
+            .onDisappear { selection.stopGathering() }
     }
 }
 

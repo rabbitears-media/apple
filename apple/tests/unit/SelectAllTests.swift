@@ -87,6 +87,25 @@ final class SelectAllTests: XCTestCase {
         XCTAssertFalse(pager.done)
     }
 
+    func testLeavingTheScreenStopsTheReadingAndKeepsTheSelection() async throws {
+        let pager = pager(pages: 50, wait: .milliseconds(20))
+        let selection = selecting(pager)
+        selection.toggle(1)
+        selection.toggleAll()
+        try await Task.sleep(for: .milliseconds(50))
+        let task = try XCTUnwrap(selection.gather)
+        selection.stopGathering()
+        await task.value
+        XCTAssertTrue(selection.active)
+        XCTAssertFalse(selection.gathering)
+        XCTAssertNil(selection.gather)
+        XCTAssertEqual(selection.inPickOrder, [1])
+        XCTAssertFalse(pager.done)
+        let read = pager.items.count
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(pager.items.count, read, "pages read on after the screen went")
+    }
+
     func testAFailedPageLeavesNothingPicked() async {
         let pager = pager(pages: 3, failingAt: 3)
         let selection = selecting(pager)
