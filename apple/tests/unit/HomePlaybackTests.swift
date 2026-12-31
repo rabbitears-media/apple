@@ -130,7 +130,7 @@ final class HomePlaybackTests: XCTestCase {
         XCTAssertEqual(model.cue(at: 2), "media.example.test", "subtitles stay on the address signed in at")
         XCTAssertEqual(model.previewURL(at: 0)?.host(), "media.example.test")
         XCTAssertEqual(checks, 1, "a fresh check stands")
-        await model.capabilitiesChanged(.network)
+        await model.send(.network)
         XCTAssertEqual(checks, 1, "a quality pick is no new path")
         XCTAssertEqual(output.loaded.last?.0.host(), "10.0.0.2")
 

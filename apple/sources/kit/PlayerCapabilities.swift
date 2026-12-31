@@ -6,10 +6,20 @@ extension PlayerModel {
     /// changed. A failed send never stops playback; the next tick retries it.
     public func capabilitiesChanged(_ group: CapabilityGroup) async {
         guard stream != nil, cast == nil else { return }
+        let facts = capabilities.facts()
         if let station {
             // Starting a stream raises screen and route notifications that change nothing it was asked with.
-            if let askedWith, askedWith.facts == capabilities.facts(), askedWith.quality == quality { return }
+            if let askedWith, askedWith.facts == facts, askedWith.quality == quality { return }
             return await retune(station)
+        }
+        if let sent = askedWith {
+            let unchanged =
+                switch group {
+                case .display: facts.screen == sent.facts.screen
+                case .audioRoute: facts.route == sent.facts.route
+                case .network: facts.path == sent.facts.path && quality == sent.quality
+                }
+            if unchanged { return }
         }
         await send(group)
     }
@@ -36,6 +46,17 @@ extension PlayerModel {
                 ).ok.body.json
             }
         }
-        if sent { unsent.remove(group) } else { unsent.insert(group) }
+        guard sent else {
+            unsent.insert(group)
+            return
+        }
+        unsent.remove(group)
+        switch group {
+        case .display: askedWith?.facts.screen = facts.screen
+        case .audioRoute: askedWith?.facts.route = facts.route
+        case .network:
+            askedWith?.facts.path = facts.path
+            askedWith?.quality = quality
+        }
     }
 }

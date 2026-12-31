@@ -64,7 +64,7 @@ public final class PlayerModel: PlaysHere {
     var tuning = false
     /// A change was heard during the tune-in in flight, which asks once more when it is done.
     var tuneAgain = false
-    /// The facts and quality the session in play was asked with.
+    /// The facts and quality the session in play was asked with; an item's, each group's as last sent since.
     var askedWith: (facts: DeviceFacts, quality: QualityChoice)?
 
     let client: Client

@@ -133,7 +133,7 @@ final class PlayerModelTests: XCTestCase {
             )
         await model.start()
         output.positionMs = 125_000
-        capabilities.current.route = RouteFacts(channels: 2)
+        capabilities.current.route = RouteFacts(channels: 6)
         await model.capabilitiesChanged(.audioRoute)
         let puts = transport.paths(.put)
         XCTAssertEqual(puts, ["\(session(7))/position", "\(session(7))/audio-route"])
@@ -151,6 +151,7 @@ final class PlayerModelTests: XCTestCase {
         await model.start()
         XCTAssertFalse(output.isPaused, "the first load plays")
         output.pause()
+        capabilities.current.screen = ScreenFacts(width: 1920, height: 1080, refreshRate: 60, edrHeadroom: 1)
         await model.capabilitiesChanged(.display)
         XCTAssertEqual(output.loaded.count, 2)
         XCTAssertTrue(output.isPaused)
@@ -159,8 +160,25 @@ final class PlayerModelTests: XCTestCase {
     func testAContinueKeepsTheCurrentStream() async {
         transport.routes["PUT \(session(7))/display"] = (.ok, Fixtures.update("continue", Fixtures.stream()))
         await model.start()
+        capabilities.current.screen = ScreenFacts(width: 1920, height: 1080, refreshRate: 60, edrHeadroom: 1)
         await model.capabilitiesChanged(.display)
+        XCTAssertEqual(transport.paths(.put).last, "\(session(7))/display")
         XCTAssertEqual(output.loaded.count, 1)
+    }
+
+    /// Starting a stream, and a window moving screens, raise notifications that change nothing it last sent.
+    func testANotificationThatChangesNothingSentSendsNothing() async {
+        transport.routes["PUT \(session(7))/audio-route"] = (.ok, Fixtures.update("continue", Fixtures.stream()))
+        await model.start()
+        await model.capabilitiesChanged(.display)
+        await model.capabilitiesChanged(.audioRoute)
+        await model.capabilitiesChanged(.network)
+        XCTAssertEqual(transport.paths(.put), [], "no report, no update and no Adjusting")
+        capabilities.current.route = RouteFacts(channels: 6)
+        await model.capabilitiesChanged(.audioRoute)
+        await model.capabilitiesChanged(.audioRoute)
+        await model.capabilitiesChanged(.display)
+        XCTAssertEqual(transport.paths(.put), ["\(session(7))/position", "\(session(7))/audio-route"])
     }
 
     func testQualityMenuListsOriginalFirstAndCapsTheNetworkGroup() async throws {
@@ -327,6 +345,7 @@ final class PlayerModelTests: XCTestCase {
         transport.routes["PUT \(session(7))/audio-route"] =
             (.ok, Fixtures.update("restart", Fixtures.stream(url: "/api/v2/streams/k2/1/master.m3u8")))
         await model.start()
+        capabilities.current.route = RouteFacts(channels: 6)
         capabilities.afterNextRead = { Task { await self.model.stop() } }
         await model.capabilitiesChanged(.audioRoute)
         XCTAssertEqual(output.loaded.count, 1)

@@ -277,6 +277,7 @@ extension PlayerModelTests {
         XCTAssertEqual(output.seeks, [90_000])
         play(at: 40_000)
         XCTAssertEqual(output.seeks, [90_000], "played back into the intro, as after a restart, it shows instead")
+        capabilities.current.screen = ScreenFacts(width: 1920, height: 1080, refreshRate: 60, edrHeadroom: 1)
         await model.capabilitiesChanged(.display)
         XCTAssertEqual(output.loaded.count, 2)
         play(at: 41_000)
