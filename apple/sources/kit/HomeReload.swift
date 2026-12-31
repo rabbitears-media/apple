@@ -25,11 +25,12 @@ struct HomeCause: Equatable {
 /// profiles alone asks a second after the last of its burst. A watch change
 /// asks for the watch rows alone once Home has shown, else for all of it: at
 /// once for one naming what Home shows, paced as `WatchPace` paces a list for
-/// any other. A stations commit, or a program of a station Home shows
-/// starting or ending, asks for the On now row alone and arms the wake for the
-/// stations it shows again. While a player covers Home or it is out of view,
-/// as under a pushed page, any of these asks once, as it is uncovered or back;
-/// back with none of them, it asks for nothing.
+/// any other. A stations commit, a second after the last of its burst, or a
+/// program of a station Home shows starting or ending, at once, asks for the
+/// On now row alone and arms the wake for the stations it shows again. While a
+/// player covers Home or it is out of view, as under a pushed page, any of
+/// these asks once, as it is uncovered or back; back with none of them, it
+/// asks for nothing.
 private struct HomeReload: ViewModifier {
     let home: HomeModel
     let catalog: CatalogModel
@@ -46,6 +47,8 @@ private struct HomeReload: ViewModifier {
     @State private var inView = false
     /// `asked` as of the last load the server answered, so coming back into view asks for nothing more.
     @State private var answered: Int?
+    /// The On now reload a stations commit or a program change asked for, which the next one replaces.
+    @State private var onNow: Task<Void, Never>?
 
     func body(content: Content) -> some View {
         let live = app.live
@@ -65,10 +68,10 @@ private struct HomeReload: ViewModifier {
                 if !away, owed { (owed, paced, asked) = (false, false, asked + 1) }
             }
             .onChange(of: home.rows.flatMap(\.stations), initial: true) { live.wake(after: $1) }
-            .onChange(of: [live.stations, live.onAir]) {
+            .onChange(of: [live.stations, live.onAir]) { old, new in
                 if away { owed = true }
-                guard !away, scenePhase != .background, let server = app.endpoint else { return }
-                Task { await home.reloadOnNow(catalog, server: server, live: live) }
+                guard !away, scenePhase != .background else { return }
+                reloadOnNow(paced: new[1] == old[1], live: live)
             }
             .task(id: asked) {
                 guard cause.inView, asked != answered, let server = app.endpoint else { return }
@@ -82,6 +85,20 @@ private struct HomeReload: ViewModifier {
                 guard scenePhase != .background, let server = app.endpoint else { return }
                 await home.reloadWatchRows(catalog, server: server)
             }
+    }
+}
+
+extension HomeReload {
+    /// A stations commit is one of a burst, whose next commit replaces this one's wait; a program change reads at
+    /// once.
+    private func reloadOnNow(paced: Bool, live: LiveFeed) {
+        guard let server = app.endpoint else { return }
+        onNow?.cancel()
+        onNow = Task {
+            if paced { try? await Task.sleep(for: .seconds(1)) }
+            guard !Task.isCancelled else { return }
+            await home.reloadOnNow(catalog, server: server, live: live)
+        }
     }
 }
 
