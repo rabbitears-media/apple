@@ -39,6 +39,11 @@ final class UIDTests: XCTestCase {
         XCTAssertNil(UID(id.description.replacingOccurrences(of: "-", with: "")))
         XCTAssertNil(UID("00000000-0000-7000-c000-000000000001"), "variant 110x")
         XCTAssertEqual(UID("00000000-0000-7000-8000-00000000002a"), UID.n(42))
+        let every = "0123abcd-ef45-7a6b-9c8d-0e1f2a3b4c5d"
+        XCTAssertEqual(UID(every)?.uuid, UUID(uuidString: every), "every digit, each nibble in place")
+        XCTAssertNil(UID("0000000g-0000-7000-8000-000000000001"))
+        XCTAssertNil(UID("000000000-000-7000-8000-000000000001"), "a dash out of place")
+        XCTAssertNil(UID("00000000-0000-7000-8000-0000000000é"), "36 bytes, 35 characters")
     }
 
     func testOrderIsBytewise() {

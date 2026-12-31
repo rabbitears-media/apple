@@ -10,18 +10,28 @@ public struct UID: Hashable, Comparable, Sendable, Codable, LosslessStringConver
     /// Only the spec's pattern: lowercase hex, dashes at 8, 13, 18 and 23,
     /// version 7, variant 10xx.
     public init?(_ text: String) {
-        let chars = Array(text.utf8)
-        guard chars.count == 36 else { return nil }
-        for (i, c) in chars.enumerated() {
-            switch i {
-            case 8, 13, 18, 23: guard c == UInt8(ascii: "-") else { return nil }
-            case 14: guard c == UInt8(ascii: "7") else { return nil }
-            case 19: guard Array("89ab".utf8).contains(c) else { return nil }
-            default: guard Array("0123456789abcdef".utf8).contains(c) else { return nil }
+        guard text.utf8.count == 36 else { return nil }
+        var bytes: uuid_t = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+        let parsed = withUnsafeMutableBytes(of: &bytes) { raw in
+            var nibble = 0
+            for (i, c) in text.utf8.enumerated() {
+                let value: UInt8
+                switch (i, c) {
+                case (8, _), (13, _), (18, _), (23, _):
+                    guard c == UInt8(ascii: "-") else { return false }
+                    continue
+                case (_, UInt8(ascii: "0")...UInt8(ascii: "9")): value = c - UInt8(ascii: "0")
+                case (_, UInt8(ascii: "a")...UInt8(ascii: "f")): value = c - UInt8(ascii: "a") + 10
+                default: return false
+                }
+                raw[nibble / 2] |= nibble % 2 == 0 ? value << 4 : value
+                nibble += 1
             }
+            // Version 7 at 14, variant 10xx at 19.
+            return raw[6] >> 4 == 7 && raw[8] >> 6 == 0b10
         }
-        guard let uuid = UUID(uuidString: text) else { return nil }
-        self.uuid = uuid
+        guard parsed else { return nil }
+        uuid = UUID(uuid: bytes)
     }
 
     public var description: String { uuid.uuidString.lowercased() }
