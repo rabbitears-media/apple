@@ -113,6 +113,7 @@ struct PlayableDetail: View {
                         }
                         .labelsHidden().fixedSize()
                     }
+                    if !sharing { AudioPicker(cuts: cuts).fixedSize() }
                     TogetherControl(together: together)
                 }
                 if let overview = item.metadata?.overview {

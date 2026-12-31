@@ -167,7 +167,7 @@ public struct FormatLineView: View {
     }
 }
 
-/// In a movie's or episode's More, with more than one audio track, the pick of the one play starts with.
+/// On a movie's or episode's details, with more than one audio track, the pick of the one play starts with.
 public struct AudioPicker: View {
     let cuts: EditionChoice
 
