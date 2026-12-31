@@ -99,7 +99,7 @@ struct PlaylistView: View {
                 HStack(alignment: .top, spacing: 80) {
                     summary(playlist, order).frame(width: 860, alignment: .leading)
                     ScrollView {
-                        VStack(spacing: 8) {
+                        LazyVStack(spacing: 8) {
                             ForEach(entries, id: \.id) { entry in
                                 row(entry, current: entry.id == current) { start(playlist, from: entry) }
                             }
