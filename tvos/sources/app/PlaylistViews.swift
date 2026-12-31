@@ -220,7 +220,9 @@ struct PlaylistView: View {
         switch entry {
         case .startOverProgress, .skipToNext, .clearProgress:
             let actions = catalog.progressRows(.playlist(playlist.id), place: place, items: order.ids) {
-                if let queue = await playlists.queue(playlist, at: 0) { browser.play(queue, from: 0) }
+                if let queue = await playlists.queue(playlist, at: 0, item: order.ids.first) {
+                    browser.play(queue, from: 0)
+                }
             }
             guard let action = actions[entry] else { return }
             Task {
