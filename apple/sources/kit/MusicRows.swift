@@ -165,12 +165,6 @@ enum MusicRows {
         try count(db, profile, filter, songsFrom(filter))
     }
 
-    /// The ids `songs` lists for `filter`, in no order and without building their rows.
-    static func songIds(_ db: Database, _ profile: UID, _ filter: Filter) throws -> Set<UID> {
-        let sql = "SELECT s.id \(songsFrom(filter))"
-        return try UID.fetchSet(db, sql: sql, arguments: filter.arguments(profile, for: sql))
-    }
-
     /// How many albums or artists (`kind`) the profile hears under each letter, A to Z then #.
     static func letters(_ db: Database, _ profile: UID, kind: String) throws -> [MusicLetterCount] {
         try Row.fetchAll(
@@ -365,7 +359,7 @@ enum MusicRows {
     }
 }
 
-/// Albums and artists for a list that shows only their names.
+/// Lean reads: albums and artists for a list that shows only their names, and song ids alone.
 extension MusicRows {
     /// An album or artist as a list that shows only its name reads it.
     struct Name: Sendable {
@@ -395,5 +389,11 @@ extension MusicRows {
         return try Row.fetchAll(db, sql: sql, arguments: filter.arguments(profile, for: sql)).map {
             Name(id: $0["id"], name: $0["parsed_title"], letter: $0["letter"], artistName: $0["artist_name"])
         }
+    }
+
+    /// The ids `songs` lists for `filter`, in no order and without building their rows.
+    static func songIds(_ db: Database, _ profile: UID, _ filter: Filter) throws -> Set<UID> {
+        let sql = "SELECT s.id \(songsFrom(filter))"
+        return try UID.fetchSet(db, sql: sql, arguments: filter.arguments(profile, for: sql))
     }
 }
