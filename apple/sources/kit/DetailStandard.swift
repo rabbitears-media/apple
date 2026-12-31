@@ -95,7 +95,7 @@ extension MediaSummary {
         }
         if let audio = defaultAudio {
             let atmos = audio.profile?.localizedCaseInsensitiveContains("atmos") == true ? " · Atmos" : ""
-            parts.append(FormatPart(icon: .volume2, text: label(audio) + atmos))
+            parts.append(FormatPart(icon: .volume2, text: Self.label(audio) + atmos))
         }
         let languages = Self.distinct(subtitles.map { Format.language($0.language) })
         if !languages.isEmpty {
@@ -177,7 +177,7 @@ public struct AudioPicker: View {
         if let file = cuts.file, !cuts.audioChoices.isEmpty {
             let media = MediaSummary(file)
             Picker("Audio", selection: Binding(get: { cuts.audio?.id }, set: { cuts.audioTrackId = $0 })) {
-                ForEach(cuts.audioChoices, id: \.id) { Text(media.label($0)).tag(Optional($0.id)) }
+                ForEach(cuts.audioChoices, id: \.id) { Text(MediaSummary.label($0)).tag(Optional($0.id)) }
             }
             .pickerStyle(.menu)
         }

@@ -203,7 +203,7 @@ struct PlayableDetail: View {
 
     @ViewBuilder
     private func mediaLines(_ media: MediaSummary, episode: Bool) -> some View {
-        if let audio = cuts.audio { KeyValue(key: "Audio", value: media.label(audio)) }
+        if let audio = cuts.audio { KeyValue(key: "Audio", value: MediaSummary.label(audio)) }
         if !media.subtitles.isEmpty { KeyValue(key: "Subtitles", value: media.subtitleLine) }
         if let video = media.videoLine {
             KeyValue(key: "Video") {

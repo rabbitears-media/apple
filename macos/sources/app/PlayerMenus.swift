@@ -76,22 +76,15 @@ struct SubtitlesMenu: View {
     let offersTracks: Bool
 
     var body: some View {
-        let tracks = offersTracks ? subtitleTracks : []
-        return Menu {
-            choice(.off, "Off")
-            choice(.forcedOnly, "Only for other languages")
-            ForEach(tracks, id: \.id) { track in choice(.track(track.id), track.label) }
+        Menu {
+            ForEach(model.subtitleOptions(offeringTracks: offersTracks), id: \.value) { option in
+                choice(option.value, option.title)
+            }
         } label: {
             LucideGlyph(.captions, size: 18).frame(width: 44, height: 44)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel("Subtitles")
-    }
-
-    private var subtitleTracks: [(id: UID, label: String)] {
-        model.subtitleTracks.map {
-            ($0.id, Format.language($0.language) + ($0.title.map { " \($0)" } ?? ""))
-        }
     }
 
     private func choice(_ value: PlayerModel.SubtitleChoice, _ label: String) -> some View {

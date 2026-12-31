@@ -66,8 +66,8 @@ final class MediaSummaryTests: XCTestCase {
         let summary = try XCTUnwrap(read)
         XCTAssertEqual(summary.id, 72)
         XCTAssertEqual(summary.videoLine, "4K HDR10 · HEVC · 38 Mb/s")
-        XCTAssertEqual(summary.audio.map(summary.label), ["English · 5.1"])
-        XCTAssertEqual(summary.subtitles.map(summary.label), ["English (forced)"])
+        XCTAssertEqual(summary.audio.map(MediaSummary.label), ["English · 5.1"])
+        XCTAssertEqual(summary.subtitles.map(MediaSummary.label), ["English (forced)"])
         XCTAssertEqual(summary.chapters.map(\.title), ["Opening", "End"])
         XCTAssertEqual(summary.fileLine, "24.1 GB", "the replica names no file")
         let kid = await catalog(3).media(of: 70)
@@ -83,9 +83,9 @@ final class MediaSummaryTests: XCTestCase {
 
     func testLabelsAudioAndSubtitleTracks() {
         let summary = MediaSummary(file)
-        XCTAssertEqual(summary.audio.map(summary.label), ["English · 7.1", "English · Stereo"])
+        XCTAssertEqual(summary.audio.map(MediaSummary.label), ["English · 7.1", "English · Stereo"])
         XCTAssertEqual(summary.defaultAudio?.id, 2)
-        XCTAssertEqual(summary.subtitles.map(summary.label), ["English (forced)", "English SDH"])
+        XCTAssertEqual(summary.subtitles.map(MediaSummary.label), ["English (forced)", "English SDH"])
         XCTAssertEqual(summary.subtitleLine, "English (forced), English SDH")
     }
 
@@ -102,7 +102,7 @@ final class MediaSummaryTests: XCTestCase {
                 + json.joined(separator: ",") + "]}",
             as: Components.Schemas.MediaFile.self)
         let summary = MediaSummary(file)
-        XCTAssertEqual(summary.audio.map(summary.label), ["Stereo", "5.1", "AAC"])
+        XCTAssertEqual(summary.audio.map(MediaSummary.label), ["Stereo", "5.1", "AAC"])
     }
 
     /// A file of only subtitle tracks, each `language[/title][/forced]`.

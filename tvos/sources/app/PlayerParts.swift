@@ -3,40 +3,12 @@ import RabbitEarsAPI
 import RabbitEarsKit
 import SwiftUI
 
-struct SubtitleOption {
-    let value: PlayerModel.SubtitleChoice
-    let title: String
-    var detail: String?
-
-    init(_ track: Track) {
-        value = .track(track.id)
-        title = Format.language(track.language) + (track.title.map { " \($0)" } ?? "")
-        detail = track.title?.localizedCaseInsensitiveContains("SDH") == true ? "Includes sound cues" : nil
-    }
-
-    init(value: PlayerModel.SubtitleChoice, title: String, detail: String? = nil) {
-        self.value = value
-        self.title = title
-        self.detail = detail
-    }
-
-    @MainActor
-    static func choices(_ model: PlayerModel) -> [SubtitleOption] {
-        [
-            SubtitleOption(value: .off, title: "Off"),
-            SubtitleOption(
-                value: .forcedOnly, title: "Only for non-English",
-                detail: "Shows the forced track when another language is spoken"),
-        ] + model.subtitleTracks.filter { !$0.forced }.map(SubtitleOption.init)
-    }
-}
-
 extension PlayerSurface.Popup {
     @MainActor
     func selected(in model: PlayerModel) -> Int {
         switch self {
         case .quality: model.qualityOptions.firstIndex(where: \.selected) ?? 0
-        case .subtitles: SubtitleOption.choices(model).firstIndex { $0.value == model.subtitleChoice } ?? 0
+        case .subtitles: model.subtitleOptions().firstIndex { $0.value == model.subtitleChoice } ?? 0
         }
     }
 }
@@ -99,7 +71,7 @@ struct SubtitlesMenu: View {
 
     var body: some View {
         PlayerMenu(heading: nil, width: 710) {
-            ForEach(Array(SubtitleOption.choices(model).enumerated()), id: \.offset) { index, choice in
+            ForEach(Array(model.subtitleOptions().enumerated()), id: \.offset) { index, choice in
                 MenuRow(title: choice.title, detail: choice.detail, selected: model.subtitleChoice == choice.value) {
                     done()
                     Task { await model.selectSubtitles(choice.value) }
@@ -140,10 +112,10 @@ struct AudioMenu: View {
             let media = MediaSummary(file)
             Menu {
                 Picker("Audio", selection: Binding(get: { cuts.audio?.id }, set: { cuts.audioTrackId = $0 })) {
-                    ForEach(cuts.audioChoices, id: \.id) { Text(media.label($0)).tag(Optional($0.id)) }
+                    ForEach(cuts.audioChoices, id: \.id) { Text(MediaSummary.label($0)).tag(Optional($0.id)) }
                 }
             } label: {
-                Label(cuts.audio.map(media.label) ?? "Audio", lucide: .volume2).lineLimit(1)
+                Label(cuts.audio.map(MediaSummary.label) ?? "Audio", lucide: .volume2).lineLimit(1)
             }
             .buttonStyle(TVButtonStyle())
             .accessibilityLabel("Audio")

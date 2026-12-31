@@ -126,7 +126,7 @@ struct PlayableDetail: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Details").font(.system(size: 15, weight: .bold))
                 Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-                    if let audio = cuts.audio { KeyValue(key: "Audio", value: media.label(audio)) }
+                    if let audio = cuts.audio { KeyValue(key: "Audio", value: MediaSummary.label(audio)) }
                     if !media.subtitles.isEmpty { KeyValue(key: "Subtitles", value: media.subtitleLine) }
                     if let video = media.videoLine { KeyValue(key: "Video", value: video) }
                     if !episode { KeyValue(key: "File", value: media.fileLine) }

@@ -58,14 +58,14 @@ public struct MediaSummary: Sendable {
     /// labels and a count of the other languages, or the count alone with no English
     /// unless that is one language.
     public var subtitleLine: String {
-        let labels = Self.distinct(subtitles.map(label))
+        let labels = Self.distinct(subtitles.map(Self.label))
         let english = subtitles.filter { Self.isEnglish($0.language) }
         let others = Set(subtitles.filter { !Self.isEnglish($0.language) }.map { Format.language($0.language) })
         guard subtitles.count > 3, !(english.isEmpty && others.count == 1) else {
             return labels.joined(separator: ", ")
         }
         if english.isEmpty { return "\(others.count) languages" }
-        var parts = Self.distinct(english.map(label))
+        var parts = Self.distinct(english.map(Self.label))
         if !others.isEmpty { parts.append("+\(others.count) other language" + (others.count == 1 ? "" : "s")) }
         return parts.joined(separator: ", ")
     }
@@ -76,7 +76,7 @@ public struct MediaSummary: Sendable {
     }
 
     /// `English · 5.1` for audio, or `5.1` with no language; `English SDH` or `English (forced)` for subtitles.
-    public func label(_ track: Track) -> String {
+    public static func label(_ track: Track) -> String {
         let language = Format.language(track.language)
         if track.kind == .audio {
             let channels = track.channels.map { Self.channelNames[$0] ?? "\($0) ch" } ?? track.codec.uppercased()

@@ -18,6 +18,22 @@ extension PlayerModelTests {
         XCTAssertEqual(model.cue(at: 2), "4.vtt")
     }
 
+    func testTheSubtitleMenuListsEveryTrackByItsLabelWithForcedOnesMarked() async throws {
+        try serveSubtitles()
+        try await replica?.seed {
+            try $0.execute(sql: "UPDATE track SET title = 'English SDH' WHERE id = ?", arguments: [UID.n(5)])
+        }
+        await model.start()
+        let options = model.subtitleOptions()
+        XCTAssertEqual(options.map(\.value), [.off, .forcedOnly, .track(4), .track(5), .track(6)])
+        XCTAssertEqual(
+            options.map(\.title), ["Off", "Only for non-English", "English (forced)", "English SDH", "English"])
+        XCTAssertEqual(
+            options.map(\.detail),
+            [nil, "Shows the forced track when another language is spoken", nil, "Includes sound cues", nil])
+        XCTAssertEqual(model.subtitleOptions(offeringTracks: false).map(\.value), [.off, .forcedOnly])
+    }
+
     func testAFullSidecarTheServerPickedShowsAsThatTrack() async throws {
         try serveSubtitles()
         transport.routes["POST /playback/sessions"] = (

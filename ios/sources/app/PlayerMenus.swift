@@ -134,23 +134,12 @@ struct SubtitlesPopup: View {
 
     var body: some View {
         PopupMenu(heading: nil, width: 300) {
-            choice(.off, "Off")
-            choice(
-                .forcedOnly, "Only for non-English", detail: "Shows the forced track when another language is spoken")
-            ForEach(offersTracks ? tracks : [], id: \.id) { track in choice(.track(track.id), track.label) }
-        }
-    }
-
-    private var tracks: [(id: UID, label: String)] {
-        model.subtitleTracks.map {
-            ($0.id, Format.language($0.language) + ($0.title.map { " \($0)" } ?? ""))
-        }
-    }
-
-    private func choice(_ value: PlayerModel.SubtitleChoice, _ label: String, detail: String? = nil) -> some View {
-        MenuRow(title: label, detail: detail, selected: model.subtitleChoice == value) {
-            close()
-            Task { await model.selectSubtitles(value) }
+            ForEach(model.subtitleOptions(offeringTracks: offersTracks), id: \.value) { option in
+                MenuRow(title: option.title, detail: option.detail, selected: model.subtitleChoice == option.value) {
+                    close()
+                    Task { await model.selectSubtitles(option.value) }
+                }
+            }
         }
     }
 }

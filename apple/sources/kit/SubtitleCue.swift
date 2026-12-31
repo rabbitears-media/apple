@@ -46,11 +46,33 @@ extension [SubtitleCue] {
     }
 }
 
+/// One row of the player's subtitle menu.
+public struct SubtitleOption: Sendable {
+    public let value: PlayerModel.SubtitleChoice
+    public let title: String
+    public var detail: String?
+}
+
 extension PlayerModel {
-    /// The choice after the current one, in the subtitle menu's order: Off,
-    /// Forced only, then each track, round again.
+    /// The subtitle menu, alike on every platform: Off, Forced only, then each track, forced ones included,
+    /// when `offeringTracks`.
+    public func subtitleOptions(offeringTracks: Bool = true) -> [SubtitleOption] {
+        [
+            SubtitleOption(value: .off, title: "Off"),
+            SubtitleOption(
+                value: .forcedOnly, title: "Only for non-English",
+                detail: "Shows the forced track when another language is spoken"),
+        ]
+            + (offeringTracks ? subtitleTracks : []).map { track in
+                SubtitleOption(
+                    value: .track(track.id), title: MediaSummary.label(track),
+                    detail: track.title?.localizedCaseInsensitiveContains("SDH") == true ? "Includes sound cues" : nil)
+            }
+    }
+
+    /// The choice after the current one, in the subtitle menu's order, round again.
     public func nextSubtitles(offeringTracks: Bool = true) async {
-        let order = [SubtitleChoice.off, .forcedOnly] + (offeringTracks ? subtitleTracks.map { .track($0.id) } : [])
+        let order = subtitleOptions(offeringTracks: offeringTracks).map(\.value)
         let at = order.firstIndex(of: subtitleChoice) ?? 0
         await selectSubtitles(order[(at + 1) % order.count])
     }
