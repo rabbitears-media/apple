@@ -62,9 +62,10 @@ extension DownloadStore {
     }
 
     /// What this device keeps for itself: the ledger and the kept answers, which hold enum values as
-    /// the server sent them.
+    /// the server sent them. Keys are sorted, as an unchanged ledger is told by its bytes.
     nonisolated static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
         encoder.userInfo[.keepsUnknownValues] = true
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()

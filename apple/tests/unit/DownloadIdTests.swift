@@ -1,6 +1,7 @@
 import Foundation
 import HTTPTypes
 import RabbitEarsAPI
+import Synchronization
 import XCTest
 
 @testable import RabbitEarsKit
@@ -31,6 +32,18 @@ extension DownloadStoreTests {
         XCTAssertTrue(
             FileManager.default.fileExists(atPath: landed.path(percentEncoded: false)),
             "a title still held keeps what landed for it before it names it")
+    }
+
+    /// An unchanged ledger is told by its bytes, so the same ledger encodes the same each time, as the writes
+    /// encode it on any thread.
+    func testTheSameLedgerEncodesTheSameEachTime() {
+        let ledger = DownloadLedger(wifiOnly: false)
+        let encoded = Mutex(Set<Data>())
+        DispatchQueue.concurrentPerform(iterations: 200) { _ in
+            let data = try? DownloadStore.encoder.encode(ledger)
+            encoded.withLock { _ = $0.insert(data ?? Data()) }
+        }
+        XCTAssertEqual(encoded.withLock(\.count), 1)
     }
 
     func testTheLedgerKeepsItsIdKeysAcrossLaunches() async throws {
