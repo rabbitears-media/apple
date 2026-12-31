@@ -381,7 +381,7 @@ private struct RouteDestination: View {
         case .playlist(let id): PlaylistScreen(id: id)
         case .collection(let id): CollectionScreen(id: id)
         case .occasion(let occasion): OccasionScreen(occasion: occasion)
-        case .preferences: PreferencesView()
+        case .preferences: PreferencesView().environment(capabilities)
         default: EmptyView()
         }
     }

@@ -5,7 +5,7 @@ import SwiftUI
 /// the server's admin, and what can be cleared, each confirmed first.
 struct TroubleshootingPane: View {
     @Environment(AppModel.self) private var model
-    @State private var capabilities = SystemCapabilities()
+    @Environment(SystemCapabilities.self) private var capabilities
     @State private var details: TroubleshootingDetails?
     @State private var status: String?
     @State private var sending = false

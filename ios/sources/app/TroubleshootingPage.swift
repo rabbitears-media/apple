@@ -5,7 +5,6 @@ import SwiftUI
 /// to the server's admin, and what can be cleared, each confirmed first.
 struct TroubleshootingPage: View {
     @Environment(AppModel.self) private var model
-    @State private var capabilities = SystemCapabilities()
     @State private var details: TroubleshootingDetails?
     @State private var status: String?
     @State private var sending = false
@@ -65,7 +64,7 @@ struct TroubleshootingPage: View {
             }
         }
         .preferencesPage("Troubleshooting")
-        .task { details = await model.troubleshooting(facts: capabilities.facts()) }
+        .task { details = await model.troubleshooting(facts: AppContext.shared.capabilities.facts()) }
         .confirmationDialog(
             confirming?.question(device: UIDevice.current.model) ?? "",
             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),

@@ -272,7 +272,8 @@ final class ProfileViewsTests: XCTestCase {
     }
 
     func show(_ view: some View, height: CGFloat, width: CGFloat = 900) async throws {
-        let controller = NSHostingController(rootView: AnyView(view.environment(model)))
+        let controller = NSHostingController(
+            rootView: AnyView(view.environment(model).environment(SystemCapabilities())))
         controller.sizingOptions = []
         let window = NSWindow(
             contentRect: .init(x: 0, y: 0, width: width, height: height),

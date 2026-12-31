@@ -6,7 +6,7 @@ import SwiftUI
 /// first. Each detail takes the remote's focus, so a swipe scrolls to the next.
 struct TroubleshootingList: View {
     @Environment(AppModel.self) private var model
-    @State private var capabilities = SystemCapabilities()
+    @Environment(SystemCapabilities.self) private var capabilities
     @State private var details: TroubleshootingDetails?
     @State private var status: String?
     @State private var sending = false

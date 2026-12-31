@@ -134,6 +134,7 @@ struct MainView: View {
                 }
                 .environment(catalog)
                 .environment(music)
+                .environment(capabilities)
                 .environment(playlists).environment(collections).environment(stations).environment(sections)
                 .fullScreenCover(item: $browser.playing) { request in
                     if let client = model.client, let endpoint = model.endpoint, let profile = model.activeProfile {
