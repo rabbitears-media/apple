@@ -233,12 +233,19 @@ struct MainView: View {
             Button("OK") {}
         }
         .onChange(of: browser.playing == nil && browser.tuning == nil) { _, free in
-            // Video and music share one speaker and the system's transport; a video or station takes both.
-            guard !free else { return services.player.attach(AppContext.shared.center) }
-            services.player.detach()
-            Task { await services.player.pause() }
+            // Video and music share one speaker, receiver and the system's transport; a video or station takes all.
+            if free {
+                services.player.attach(AppContext.shared.center)
+                Task { await services.followCast() }
+            } else {
+                services.player.detach()
+                Task { await services.player.pause() }
+            }
         }
-        .onChange(of: Casting.shared.receiver.map(ObjectIdentifier.init)) { Task { await services.followCast() } }
+        .onChange(of: Casting.shared.receiver.map(ObjectIdentifier.init)) {
+            guard browser.playing == nil && browser.tuning == nil else { return }
+            Task { await services.followCast() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .playNext)) { note in
             if let id = note.object as? Item.ID, let next = catalog.catalog.item(id) { browser.playNext(next) }
         }
