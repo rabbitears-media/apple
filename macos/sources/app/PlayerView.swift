@@ -229,6 +229,7 @@ struct PlayerSurface: View {
                 onCommit: { target in
                     seek(toMs: Int64(target * 1000))
                     scrubbing = nil
+                    visibility.poke()
                 }, chapters: chapters)
             Text("-" + Format.clock(seconds: total - (scrubbing ?? now))).monospacedDigit()
         }
