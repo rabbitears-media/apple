@@ -4,6 +4,13 @@ final class PlaybackUITests: XCTestCase {
     func testPlaysAFixture() throws {
         let demo = try DemoConfiguration()
         let (server, email, password) = (demo.server, demo.email, demo.password)
+        // A fresh machine asks before the app's first look for devices on the network.
+        addUIInterruptionMonitor(withDescription: "Local network") { alert in
+            let allow = alert.buttons["Allow"]
+            guard allow.exists else { return false }
+            allow.click()
+            return true
+        }
         let app = XCUIApplication()
         app.launchArguments = ["--signed-out"]
         app.launch()
