@@ -204,14 +204,14 @@ struct VideoMenu: View {
     private func act(_ entry: MenuEntry) {
         let stand = Item(video: video)
         switch entry {
-        case .play: if let play { play() } else { browser.play(stand, in: catalog.catalog) }
+        case .play: if let play { play() } else { browser.play(video) }
         case .markWatched(let watched):
             Task {
                 await catalog.setWatched(!watched, for: stand)
                 done()
             }
         case .favorite(let on): Task { await app.setFavorite(!on, video.id) }
-        case .startOver: browser.play(stand, in: catalog.catalog, from: 0)
+        case .startOver: browser.play(video, from: 0)
         case .dismiss:
             Task {
                 await catalog.dismiss(stand)
@@ -278,7 +278,7 @@ struct ChannelMenu: View {
             if let play { return play() }
             Task {
                 guard let video = try? await services.youtube.play(channel: channel.id) else { return }
-                browser.play(Item(video: video), in: catalog.catalog, alone: alone)
+                browser.play(video, alone: alone)
             }
         case .markWatched(let watched):
             Task {

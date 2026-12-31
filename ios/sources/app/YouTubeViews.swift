@@ -211,7 +211,7 @@ private struct VideoTileMenu: ViewModifier {
                 if selectable { SelectMenuItem(id: video.id) }
                 VideoMenu(
                     video: video, tile: true, here: here, audience: channelMark,
-                    play: alone ? { browser.play(Item(video: video), in: catalog.catalog, alone: true) } : nil)
+                    play: alone ? { browser.play(video, alone: true) } : nil)
             }
             .loading(on: "\(video.channelId)/\(browser.revision)") {
                 if app.activeProfile?.kind == .adult {

@@ -31,7 +31,7 @@ struct ChannelView: View {
         .refreshingOnWatch(of: Set(videos.pager?.items.map(\.id) ?? [])) { await load() }
         .together(on: detail?.play?.id, $together) { watch, ms in
             if let video = detail?.play {
-                browser.play(Item(video: video), in: catalog.catalog, from: ms, together: watch)
+                browser.play(video, from: ms, together: watch)
             }
         }
     }
@@ -95,7 +95,7 @@ struct ChannelView: View {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {
-                        browser.play(Item(video: video), in: catalog.catalog)
+                        browser.play(video)
                     }
                 }
             }
@@ -184,12 +184,12 @@ struct VideoView: View {
 
     private func watch() async {
         guard let model = app.watchTogether(itemId: id) else { return }
-        let (catalogModel, browser, services) = (catalog, browser, services)
+        let (browser, services) = (browser, services)
         model.onStart = { [weak model] ms in
             guard let model else { return }
             Task {
                 guard let video = try? await services.youtube.video(model.itemId).video else { return }
-                browser.play(Item(video: video), in: catalogModel.catalog, from: ms, together: model)
+                browser.play(video, from: ms, together: model)
             }
         }
         together = model
@@ -259,7 +259,7 @@ struct VideoView: View {
                     if let shared {
                         Task { await shared.playTogether() }
                     } else {
-                        browser.play(stand, in: catalog.catalog)
+                        browser.play(video)
                     }
                 }
             }

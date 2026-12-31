@@ -154,18 +154,20 @@ struct HeroTile: View {
 
     /// In the playlist or collection it was playing in, so finishing it moves the place there.
     private func resume(_ catalog: Catalog) {
-        let stand =
-            switch entry {
-            case .item(let item): item
-            case .video(let video): Item(video: video)
-            }
-        guard let home, home.containerLine != nil else { return browser.play(stand, in: catalog) }
+        guard let home, home.containerLine != nil else { return play(catalog) }
         Task {
             if let queue = await home.queue(playlists: services.playlists, collections: services.collections) {
                 browser.play(queue)
             } else {
-                browser.play(stand, in: catalog)
+                play(catalog)
             }
+        }
+    }
+
+    private func play(_ catalog: Catalog) {
+        switch entry {
+        case .item(let item): browser.play(item, in: catalog)
+        case .video(let video): browser.play(video)
         }
     }
 
