@@ -64,8 +64,4 @@ final class Browser: VideoBrowser {
         guard together == nil || !watchesTogether(video.id) else { return }
         playing = PlayRequest(item: Item(video: video), positionMs: positionMs, together: together, alone: alone)
     }
-
-    func play(_ queue: VideoQueue, from positionMs: Int64? = nil) {
-        playing = PlayRequest(item: queue.current, editionId: queue.editionId, positionMs: positionMs, queue: queue)
-    }
 }
