@@ -140,8 +140,7 @@ struct MainView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        // Hide kids' content changes what the server lists, so the catalog is read again.
-        .task(id: "\(model.activeProfile?.id.description ?? "")/\(model.activeProfile?.hideKidsContent == true)") {
+        .task(id: model.activeProfile?.id) {
             // CarPlay may have made this profile's services already; the context shares them.
             guard let client = model.client, let sync = model.sync, let profile = model.activeProfile,
                 let nextServices = await AppContext.shared.services(for: profile.id)
@@ -156,6 +155,14 @@ struct MainView: View {
             await nextServices.playlists.load()
             await load
             await collections
+        }
+        // Hide kids' content, changed here or on another device, changes what the server lists.
+        .onChange(of: model.activeProfile?.hideKidsContent == true) {
+            Task {
+                await catalog?.profileChanged(model.activeProfile)
+                await services?.collections.load()
+                await services?.playlists.load()
+            }
         }
         // The libraries a server has decide the tabs: asked on sign-in, a profile's change and return to the app.
         // The profile is read again then too, for a Hide kids' content changed on another device.
