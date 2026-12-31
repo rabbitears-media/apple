@@ -224,7 +224,9 @@ struct GroupDetail: View {
                     HStack(alignment: .top, spacing: 14) { ForEach(children) { SeasonTile(item: $0) } }
                 }
             } else {
-                ForEach(children) { EpisodeRow(item: $0, current: $0.id == play?.target.id) }
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(children) { EpisodeRow(item: $0, current: $0.id == play?.target.id) }
+                }
             }
         }
         .task(id: item.id) { if show { credits = await model.credits(item.id) } }

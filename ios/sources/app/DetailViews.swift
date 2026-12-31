@@ -260,7 +260,9 @@ struct GroupDetail: View {
                         HStack(alignment: .top, spacing: 14) { ForEach(children) { SeasonTile(item: $0) } }
                     }
                 } else {
-                    ForEach(children) { EpisodeRow(item: $0, current: $0.id == target?.id, here: [.season]) }
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(children) { EpisodeRow(item: $0, current: $0.id == target?.id, here: [.season]) }
+                    }
                 }
             }
             .task(id: item.id) { if show { credits = await model.credits(item.id) } }
