@@ -164,7 +164,7 @@ enum MusicRows {
 
     /// The ids `songs` lists for `filter`, in no order and without building their rows.
     static func songIds(_ db: Database, _ profile: UID, _ filter: Filter) throws -> Set<UID> {
-        let sql = "SELECT s.id \(songsFrom(filter))"
+        let sql = "SELECT s.id \(songsFrom())"
         return try UID.fetchSet(db, sql: sql, arguments: filter.arguments(profile, for: sql))
     }
 
