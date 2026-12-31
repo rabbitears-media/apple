@@ -58,21 +58,26 @@ jobs:
       - if: runner.environment == 'self-hosted'
         run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
       # The runner's work folder is on an external volume, where a simulator
-      # process blocks forever opening the test bundle (a privacy prompt
-      # nobody answers). Build products go on the internal disk.
-      - if: runner.environment == 'self-hosted'
+      # process blocks forever opening any file (a privacy prompt nobody
+      # answers): the test bundle, and sources a test reads by #filePath. So a
+      # self-hosted job builds and tests a copy on the internal disk.
+      - name: Choose the source root
         run: |
-          products="$HOME/Library/Caches/rabbit-ears-ci/${{ inputs.stack }}-build"
-          mkdir -p "$products"
-          ln -sfn "$products" "${{ inputs.stack }}/build"
+          root="$GITHUB_WORKSPACE"
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            root="$HOME/Library/Caches/rabbit-ears-ci/apple"
+            mkdir -p "$root"
+            rsync --archive --delete --exclude build/ --exclude .build/ "$GITHUB_WORKSPACE/" "$root/"
+          fi
+          echo "SOURCE_ROOT=$root" >> "$GITHUB_ENV"
       # The spec's generator takes minutes to compile.
       - if: inputs.stack == 'apple'
         uses: actions/cache@v6
         with:
-          path: apple/tools/.build
+          path: ${{ env.SOURCE_ROOT }}/apple/tools/.build
           key: openapi-generator-${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('apple/tools/Package.swift', 'apple/tools/Package.resolved') }}
-      - run: make -C ${{ inputs.stack }} deps
-      - run: make -C ${{ inputs.stack }} ${{ matrix.target }}
+      - run: make -C "$SOURCE_ROOT/${{ inputs.stack }}" deps
+      - run: make -C "$SOURCE_ROOT/${{ inputs.stack }}" ${{ matrix.target }}
       # The result bundles and crash reports say why a test process died.
       # Only a hosted runner's home folder holds nothing but this job's.
       - if: failure()
@@ -80,7 +85,7 @@ jobs:
         with:
           name: ${{ inputs.stack }}-${{ matrix.target }}-diagnostics
           path: |
-            ${{ inputs.stack }}/build/**/*.xcresult
+            ${{ env.SOURCE_ROOT }}/${{ inputs.stack }}/build/**/*.xcresult
             ${{ runner.environment == 'github-hosted' && '~/Library/Developer/Xcode/DerivedData/*/Logs/Test/*.xcresult' || '' }}
             ${{ runner.environment == 'github-hosted' && '~/Library/Logs/DiagnosticReports/' || '' }}
           if-no-files-found: ignore
