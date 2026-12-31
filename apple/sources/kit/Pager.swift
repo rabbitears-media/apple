@@ -93,7 +93,7 @@ public final class Pager<Element: Sendable> {
     }
 
     private func fail(_ error: any Error) {
-        self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
+        self.error = AppError.text(error)
     }
 
     /// Re-reads as many rows as are loaded, at least one page, and swaps them

@@ -58,7 +58,7 @@ extension AppModel {
                 try await sync.queue.deleteFavorite(item: id, as: profile)
             }
         } catch {
-            live.say(AppError.from(error, unauthorized: .signedOut).localizedDescription)
+            live.say(AppError.text(error))
         }
         await loadFavorites()
     }

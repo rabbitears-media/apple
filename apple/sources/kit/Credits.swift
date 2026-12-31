@@ -65,12 +65,9 @@ public final class CreditsModel {
 
     /// The server's sources; a failure leaves the licenses, which are the app's own, readable.
     public func load() async {
-        do {
+        error = await AppError.text {
             let client = try app.signedInClient()
             sources = try await client.getCredits().ok.body.json.sources
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
     }
 

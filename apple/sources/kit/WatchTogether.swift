@@ -263,12 +263,7 @@ public final class WatchTogetherModel {
     }
 
     private func act(_ request: () async throws -> WatchTogether) async {
-        do {
-            receive(try await request())
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
-        }
+        error = await AppError.text { receive(try await request()) }
     }
 
     /// Takes the server's clock as of the round trip's midpoint, from the

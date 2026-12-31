@@ -200,7 +200,7 @@ public final class CatalogModel {
         do {
             try await queue.putWatchState(watched, item: item.id, as: profileId)
         } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
+            self.error = AppError.text(error)
         }
         await heard(.watched([item.id], of: profileId))
         marks += 1
@@ -208,12 +208,7 @@ public final class CatalogModel {
 
     /// Takes a movie or episode out of progress, keeping whether it was watched.
     public func dismiss(_ item: Item) async {
-        do {
-            try await queue.dismissWatchState(item: item.id, as: profileId)
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
-        }
+        error = await AppError.text { try await queue.dismissWatchState(item: item.id, as: profileId) }
         await heard(.watched([item.id], of: profileId))
         marks += 1
     }
@@ -225,7 +220,7 @@ public final class CatalogModel {
             error = nil
             await heard(.watched(marked, of: profileId))
         } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
+            self.error = AppError.text(error)
             // Some of the selection may have been marked before the failure.
             await heard(Replica.Change(group: .watched, scope: .all))
         }
@@ -234,12 +229,7 @@ public final class CatalogModel {
 
     /// Marks whom a selection of movies and shows is for.
     public func setAudience(_ audience: Audience, for items: [Item]) async {
-        do {
-            try await queue.setAudiences(audience, for: items.map(\.id), as: profileId)
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
-        }
+        error = await AppError.text { try await queue.setAudiences(audience, for: items.map(\.id), as: profileId) }
         await heard(Replica.Change(group: .library, scope: .all))
     }
 
@@ -397,12 +387,7 @@ public final class CatalogModel {
 
     /// Marks whom a movie or show is for; nil leaves it to the rating again.
     public func setAudience(_ audience: Audience?, for item: Item) async {
-        do {
-            try await queue.setAudience(audience, for: item.id, as: profileId)
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
-        }
+        error = await AppError.text { try await queue.setAudience(audience, for: item.id, as: profileId) }
         await heard(Replica.Change(group: .library, scope: .all))
     }
 

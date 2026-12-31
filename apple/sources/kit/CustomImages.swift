@@ -179,7 +179,7 @@ public final class CustomImageModel {
         } catch {
             self.error =
                 APIError.from(error)?.fieldMessages.values.first
-                ?? AppError.from(error, unauthorized: .signedOut).localizedDescription
+                ?? AppError.text(error)
             return false
         }
     }

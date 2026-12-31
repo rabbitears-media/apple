@@ -129,7 +129,7 @@ public final class LinkTVModel {
                 "That code is unknown, has expired or was already used. Check the code on the TV or ask it for a "
                 + "new one."
         case 429: error = "Too many tries. Wait a few minutes and try again."
-        default: error = AppError.from(failure, unauthorized: .signedOut).localizedDescription
+        default: error = AppError.text(failure)
         }
     }
 }

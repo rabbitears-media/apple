@@ -190,12 +190,14 @@ extension CatalogModel {
 
     /// Start over: a new run from the first row, which `play` then plays.
     public func startOver(_ container: ProgressContainer, first itemId: UID) async {
-        await write { try await queue.moveProgress(container, to: 0, itemId: itemId, restart: true, as: profileId) }
+        error = await AppError.text {
+            try await queue.moveProgress(container, to: 0, itemId: itemId, restart: true, as: profileId)
+        }
     }
 
     /// Skip to next: moves the place past row `index`, to `next` or, after the last row, complete.
     public func skip(_ container: ProgressContainer, from index: Int, itemId: UID, next: UID?) async {
-        await write {
+        error = await AppError.text {
             try await queue.moveProgress(
                 container, to: index, itemId: itemId, skip: true, landing: next.map { (index + 1, $0) },
                 as: profileId)
@@ -203,15 +205,6 @@ extension CatalogModel {
     }
 
     public func clearProgress(_ container: ProgressContainer) async {
-        await write { try await queue.clearProgress(container, as: profileId) }
-    }
-
-    private func write(_ body: () async throws -> Void) async {
-        do {
-            try await body()
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
-        }
+        error = await AppError.text { try await queue.clearProgress(container, as: profileId) }
     }
 }

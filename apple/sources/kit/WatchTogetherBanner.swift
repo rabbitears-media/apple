@@ -57,7 +57,7 @@ public final class WatchTogetherBanner {
             error = nil
             return joined
         } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
+            self.error = AppError.text(error)
             return nil
         }
     }

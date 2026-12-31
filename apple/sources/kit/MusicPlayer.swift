@@ -392,7 +392,7 @@ extension MusicPlayer {
             load(started)
         } catch {
             guard mine == attempt else { return }
-            alert = AppError.from(error, unauthorized: .signedOut).localizedDescription
+            alert = AppError.text(error)
             await leaveStation()
         }
     }

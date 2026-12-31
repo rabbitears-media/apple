@@ -79,6 +79,24 @@ public enum AppError: Error, Equatable, LocalizedError {
     /// What a 401 means on a call made while signed in: the session ended.
     static let signedOut = AppError.server("Signed out.")
 
+    /// What a failed action taken while signed in shows.
+    static func text(_ error: any Error, file: String = #fileID, line: Int = #line) -> String {
+        from(error, unauthorized: signedOut, file: file, line: line).localizedDescription
+    }
+
+    /// Runs an action taken while signed in: nil once it succeeds, else what its failure shows.
+    @MainActor
+    static func text(
+        running body: () async throws -> Void, file: String = #fileID, line: Int = #line
+    ) async -> String? {
+        do {
+            try await body()
+            return nil
+        } catch {
+            return text(error, file: file, line: line)
+        }
+    }
+
     /// What any error not written for people says; its own text, such as SQL, goes only to the log.
     static let unexpected = AppError.server("Something went wrong.")
 

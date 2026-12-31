@@ -25,7 +25,7 @@ public final class CollectionsModel {
 
     /// Before the replica's first snapshot nothing is loaded.
     public func load() async {
-        await write {
+        error = await AppError.text {
             do {
                 try await reload()
             } catch Replica.Failure.empty {}
@@ -36,7 +36,7 @@ public final class CollectionsModel {
     /// A collection reached by a link is read too, as the list may not be loaded.
     public func movies(of collectionId: UID) async -> [Item]? {
         var movies: [Item]?
-        await write {
+        error = await AppError.text {
             let (collection, read) = try await replica.read { [profileId] db in
                 (
                     try CollectionRows.list(db, profile: profileId, only: collectionId).first,
@@ -59,15 +59,6 @@ public final class CollectionsModel {
     private func reload() async throws {
         (collections, movieIds) = try await replica.read { [profileId] in
             (try CollectionRows.list($0, profile: profileId), try CollectionRows.movieIds($0, profile: profileId))
-        }
-    }
-
-    private func write(_ body: () async throws -> Void) async {
-        do {
-            try await body()
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
         }
     }
 }

@@ -189,7 +189,7 @@ public final class SmartRulesEditor {
             error = nil
             ready = true
         } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
+            self.error = AppError.text(error)
         }
     }
 
@@ -277,7 +277,7 @@ public final class SmartRulesEditor {
     /// A 400's fields name rows as groups.i.conditions.j.text, .number, .field or .operator.
     private func refused(_ failure: any Error) {
         guard let api = APIError.from(failure), !api.fieldMessages.isEmpty else {
-            error = AppError.from(failure, unauthorized: .signedOut).localizedDescription
+            error = AppError.text(failure)
             return
         }
         var unplaced: [String] = []

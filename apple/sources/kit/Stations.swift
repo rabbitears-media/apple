@@ -172,14 +172,8 @@ public final class StationsModel {
 
     @discardableResult
     private func write(_ body: () async throws -> Void) async -> Bool {
-        do {
-            try await body()
-            error = nil
-            return true
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
-            return false
-        }
+        error = await AppError.text(running: body)
+        return error == nil
     }
 }
 

@@ -265,7 +265,7 @@ public final class FriendsModel {
                 gone.insert(id)
                 notice = noLongerAdded
                 self.error = nil
-            default: self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
+            default: self.error = AppError.text(error)
             }
         }
         await load()
@@ -293,12 +293,7 @@ public final class FriendsModel {
 
     private func queued(_ action: (ActionQueue, UID) async throws -> Void) async {
         guard let me, let queue = app.sync?.queue else { return }
-        do {
-            try await action(queue, me)
-            error = nil
-        } catch {
-            self.error = AppError.from(error, unauthorized: .signedOut).localizedDescription
-        }
+        error = await AppError.text { try await action(queue, me) }
         await load()
     }
 }
