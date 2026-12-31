@@ -5509,6 +5509,20 @@ public struct Client: APIProtocol {
                     name: "parentId",
                     value: input.query.parentId
                 )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "itemIds",
+                    value: input.query.itemIds
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "kind",
+                    value: input.query.kind
+                )
                 converter.setAcceptHeader(
                     in: &request.headerFields,
                     contentTypes: input.headers.accept
@@ -8177,6 +8191,13 @@ public struct Client: APIProtocol {
                     in: &request.headerFields,
                     name: "If-None-Match",
                     value: input.headers.ifNoneMatch
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "width",
+                    value: input.query.width
                 )
                 converter.setAcceptHeader(
                     in: &request.headerFields,
@@ -11675,6 +11696,20 @@ public struct Client: APIProtocol {
                     in: &request,
                     style: .form,
                     explode: true,
+                    name: "order",
+                    value: input.query.order
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "favorite",
+                    value: input.query.favorite
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
                     name: "limit",
                     value: input.query.limit
                 )
@@ -11840,6 +11875,20 @@ public struct Client: APIProtocol {
                     in: &request,
                     style: .form,
                     explode: true,
+                    name: "order",
+                    value: input.query.order
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "favorite",
+                    value: input.query.favorite
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
                     name: "limit",
                     value: input.query.limit
                 )
@@ -11982,6 +12031,13 @@ public struct Client: APIProtocol {
                     explode: true,
                     name: "sort",
                     value: input.query.sort
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "order",
+                    value: input.query.order
                 )
                 try converter.setQueryItemAsURI(
                     in: &request,
@@ -12149,6 +12205,20 @@ public struct Client: APIProtocol {
                     explode: true,
                     name: "sort",
                     value: input.query.sort
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "order",
+                    value: input.query.order
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "favorite",
+                    value: input.query.favorite
                 )
                 try converter.setQueryItemAsURI(
                     in: &request,
@@ -19832,15 +19902,17 @@ public struct Client: APIProtocol {
     /// decide what its profile may see, and refreshes what it shows
     /// without a spinner or a scroll jump. Events are scoped: a profile
     /// hears of its own watch state and playback sessions, of the
-    /// playlists it owns or is shared, of the stations it may see and of
-    /// the Watch togethers listWatchTogethers finds. An event naming an item the
+    /// playlists it owns or is shared, of the stations it may see, of
+    /// the Watch togethers listWatchTogethers finds and of the requests
+    /// it made. An event naming an item the
     /// profile's kid filter hides is never sent to it.
     ///
     /// A client hears the kinds watch_state, playback, station,
     /// watch_together and playlist, and of the later kinds only those it
     /// names in `kinds`: a kind added to EventKind is only ever sent to a
-    /// client that asks for it. The cursor moves past events of a kind
-    /// not asked for as past those of another profile.
+    /// client that asks for it. With `exact`, it hears only the kinds it
+    /// names. The cursor moves past events of a kind not asked for as past
+    /// those of another profile.
     ///
     /// The server keeps the last 512 events in memory. `resync` is true
     /// when `after` cannot be continued, being from before a restart or
@@ -19881,6 +19953,13 @@ public struct Client: APIProtocol {
                     explode: true,
                     name: "kinds",
                     value: input.query.kinds
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "exact",
+                    value: input.query.exact
                 )
                 converter.setAcceptHeader(
                     in: &request.headerFields,

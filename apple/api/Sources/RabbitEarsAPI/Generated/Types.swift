@@ -1390,15 +1390,17 @@ public protocol APIProtocol: Sendable {
     /// decide what its profile may see, and refreshes what it shows
     /// without a spinner or a scroll jump. Events are scoped: a profile
     /// hears of its own watch state and playback sessions, of the
-    /// playlists it owns or is shared, of the stations it may see and of
-    /// the Watch togethers listWatchTogethers finds. An event naming an item the
+    /// playlists it owns or is shared, of the stations it may see, of
+    /// the Watch togethers listWatchTogethers finds and of the requests
+    /// it made. An event naming an item the
     /// profile's kid filter hides is never sent to it.
     ///
     /// A client hears the kinds watch_state, playback, station,
     /// watch_together and playlist, and of the later kinds only those it
     /// names in `kinds`: a kind added to EventKind is only ever sent to a
-    /// client that asks for it. The cursor moves past events of a kind
-    /// not asked for as past those of another profile.
+    /// client that asks for it. With `exact`, it hears only the kinds it
+    /// names. The cursor moves past events of a kind not asked for as past
+    /// those of another profile.
     ///
     /// The server keeps the last 512 events in memory. `resync` is true
     /// when `after` cannot be continued, being from before a restart or
@@ -2509,10 +2511,12 @@ extension APIProtocol {
     /// - Remark: Generated from `#/paths//artwork/{store}/{name}/get(getArtwork)`.
     public func getArtwork(
         path: Operations.GetArtwork.Input.Path,
+        query: Operations.GetArtwork.Input.Query = .init(),
         headers: Operations.GetArtwork.Input.Headers = .init()
     ) async throws -> Operations.GetArtwork.Output {
         try await getArtwork(Operations.GetArtwork.Input(
             path: path,
+            query: query,
             headers: headers
         ))
     }
@@ -4135,15 +4139,17 @@ extension APIProtocol {
     /// decide what its profile may see, and refreshes what it shows
     /// without a spinner or a scroll jump. Events are scoped: a profile
     /// hears of its own watch state and playback sessions, of the
-    /// playlists it owns or is shared, of the stations it may see and of
-    /// the Watch togethers listWatchTogethers finds. An event naming an item the
+    /// playlists it owns or is shared, of the stations it may see, of
+    /// the Watch togethers listWatchTogethers finds and of the requests
+    /// it made. An event naming an item the
     /// profile's kid filter hides is never sent to it.
     ///
     /// A client hears the kinds watch_state, playback, station,
     /// watch_together and playlist, and of the later kinds only those it
     /// names in `kinds`: a kind added to EventKind is only ever sent to a
-    /// client that asks for it. The cursor moves past events of a kind
-    /// not asked for as past those of another profile.
+    /// client that asks for it. With `exact`, it hears only the kinds it
+    /// names. The cursor moves past events of a kind not asked for as past
+    /// those of another profile.
     ///
     /// The server keeps the last 512 events in memory. `resync` is true
     /// when `after` cannot be continued, being from before a restart or

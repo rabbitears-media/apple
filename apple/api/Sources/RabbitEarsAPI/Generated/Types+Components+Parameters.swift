@@ -102,5 +102,36 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/parameters/MusicLetter`.
         public typealias MusicLetter = Swift.String
+        /// Only what the active profile starred itself, as listFavorites with the kind lists it; a song is not kept for its album or artist being starred. Total and paging count only those. Named favorites-filter in Health.features.
+        ///
+        /// - Remark: Generated from `#/components/parameters/FavoriteOnly`.
+        public typealias FavoriteOnly = Swift.Bool
+        /// The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+        ///
+        /// - Remark: Generated from `#/components/parameters/ListOrder`.
+        @frozen public enum ListOrder: OpenEnum {
+            case asc
+            case desc
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.asc, .desc]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "asc": self = .asc
+                case "desc": self = .desc
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .asc: "asc"
+                case .desc: "desc"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+        }
     }
 }

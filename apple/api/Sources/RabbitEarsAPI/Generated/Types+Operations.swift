@@ -8068,20 +8068,34 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/profiles/{profileId}/watch-state/GET/query/parentId`.
                 public var parentId: Components.Schemas.Id?
+                /// Only the states of these items, as `itemIds=<id>`; repeated for more than one. An item with no state, or one the profile may not see, is left out. Health.features lists watch-state-filters.
+                ///
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/watch-state/GET/query/itemIds`.
+                public var itemIds: [Components.Schemas.Id]?
+                /// Only the states of items of this kind. Health.features lists watch-state-filters.
+                ///
+                /// - Remark: Generated from `#/paths/profiles/{profileId}/watch-state/GET/query/kind`.
+                public var kind: Components.Schemas.AnyItemKind?
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
                 ///   - limit:
                 ///   - offset:
                 ///   - parentId: Only the states of items under this one: a show's seasons and episodes, or a season's episodes.
+                ///   - itemIds: Only the states of these items, as `itemIds=<id>`; repeated for more than one. An item with no state, or one the profile may not see, is left out. Health.features lists watch-state-filters.
+                ///   - kind: Only the states of items of this kind. Health.features lists watch-state-filters.
                 public init(
                     limit: Components.Parameters.Limit? = nil,
                     offset: Components.Parameters.Offset? = nil,
-                    parentId: Components.Schemas.Id? = nil
+                    parentId: Components.Schemas.Id? = nil,
+                    itemIds: [Components.Schemas.Id]? = nil,
+                    kind: Components.Schemas.AnyItemKind? = nil
                 ) {
                     self.limit = limit
                     self.offset = offset
                     self.parentId = parentId
+                    self.itemIds = itemIds
+                    self.kind = kind
                 }
             }
             public var query: Operations.ListWatchStates.Input.Query
@@ -12297,6 +12311,27 @@ public enum Operations {
                 }
             }
             public var path: Operations.GetArtwork.Input.Path
+            /// - Remark: Generated from `#/paths/artwork/{store}/{name}/GET/query`.
+            public struct Query: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/artwork/{store}/{name}/GET/query/width`.
+                @frozen public enum WidthPayload: Int, Codable, Hashable, Sendable, CaseIterable {
+                    case _185 = 185
+                    case _342 = 342
+                    case _780 = 780
+                }
+                /// The smallest copy of the image the server makes at least this many pixels wide: a smaller TMDB size, or a scaled JPEG of an image of its own; the image itself when it is no wider or no such copy is made. Listed in Health.features as artwork-width.
+                ///
+                /// - Remark: Generated from `#/paths/artwork/{store}/{name}/GET/query/width`.
+                public var width: Operations.GetArtwork.Input.Query.WidthPayload?
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - width: The smallest copy of the image the server makes at least this many pixels wide: a smaller TMDB size, or a scaled JPEG of an image of its own; the image itself when it is no wider or no such copy is made. Listed in Health.features as artwork-width.
+                public init(width: Operations.GetArtwork.Input.Query.WidthPayload? = nil) {
+                    self.width = width
+                }
+            }
+            public var query: Operations.GetArtwork.Input.Query
             /// - Remark: Generated from `#/paths/artwork/{store}/{name}/GET/header`.
             public struct Headers: Sendable, Hashable {
                 /// - Remark: Generated from `#/paths/artwork/{store}/{name}/GET/header/If-None-Match`.
@@ -12320,12 +12355,15 @@ public enum Operations {
             ///
             /// - Parameters:
             ///   - path:
+            ///   - query:
             ///   - headers:
             public init(
                 path: Operations.GetArtwork.Input.Path,
+                query: Operations.GetArtwork.Input.Query = .init(),
                 headers: Operations.GetArtwork.Input.Headers = .init()
             ) {
                 self.path = path
+                self.query = query
                 self.headers = headers
             }
         }
@@ -17281,6 +17319,39 @@ public enum Operations {
                 public var q: Swift.String?
                 /// - Remark: Generated from `#/paths/music/albums/GET/query/sort`.
                 public var sort: Components.Schemas.MusicAlbumSort?
+                /// - Remark: Generated from `#/components/parameters/ListOrder`.
+                @frozen public enum ListOrder: OpenEnum {
+                    case asc
+                    case desc
+                    /// A value this client does not know, as the server sent it.
+                    case unknown(String)
+                    public static let allCases: [Self] = [.asc, .desc]
+                    public init?(rawValue: String) {
+                        switch rawValue {
+                        case "asc": self = .asc
+                        case "desc": self = .desc
+                        default: return nil
+                        }
+                    }
+                    public var rawValue: String {
+                        switch self {
+                        case .asc: "asc"
+                        case .desc: "desc"
+                        case .unknown(let value): value
+                        }
+                    }
+                    public var isKnown: Bool { if case .unknown = self { false } else { true } }
+                    public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                    public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+                }
+                /// The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+                ///
+                /// - Remark: Generated from `#/paths/music/albums/GET/query/order`.
+                public var order: Components.Parameters.ListOrder?
+                /// Only what the active profile starred itself, as listFavorites with the kind lists it; a song is not kept for its album or artist being starred. Total and paging count only those. Named favorites-filter in Health.features.
+                ///
+                /// - Remark: Generated from `#/paths/music/albums/GET/query/favorite`.
+                public var favorite: Components.Parameters.FavoriteOnly?
                 /// - Remark: Generated from `#/paths/music/albums/GET/query/limit`.
                 public var limit: Components.Parameters.Limit?
                 /// - Remark: Generated from `#/paths/music/albums/GET/query/offset`.
@@ -17294,6 +17365,8 @@ public enum Operations {
                 ///   - letter: Only those whose sort name, a leading "The " ignored, starts with this letter, or with anything but A to Z for `#`.
                 ///   - q: Case-insensitive substring of the title.
                 ///   - sort:
+                ///   - order: The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+                ///   - favorite: Only what the active profile starred itself, as listFavorites with the kind lists it; a song is not kept for its album or artist being starred. Total and paging count only those. Named favorites-filter in Health.features.
                 ///   - limit:
                 ///   - offset:
                 public init(
@@ -17303,6 +17376,8 @@ public enum Operations {
                     letter: Components.Parameters.MusicLetter? = nil,
                     q: Swift.String? = nil,
                     sort: Components.Schemas.MusicAlbumSort? = nil,
+                    order: Components.Parameters.ListOrder? = nil,
+                    favorite: Components.Parameters.FavoriteOnly? = nil,
                     limit: Components.Parameters.Limit? = nil,
                     offset: Components.Parameters.Offset? = nil
                 ) {
@@ -17312,6 +17387,8 @@ public enum Operations {
                     self.letter = letter
                     self.q = q
                     self.sort = sort
+                    self.order = order
+                    self.favorite = favorite
                     self.limit = limit
                     self.offset = offset
                 }
@@ -17503,6 +17580,39 @@ public enum Operations {
                 public var q: Swift.String?
                 /// - Remark: Generated from `#/paths/music/songs/GET/query/sort`.
                 public var sort: Components.Schemas.MusicSongSort?
+                /// - Remark: Generated from `#/components/parameters/ListOrder`.
+                @frozen public enum ListOrder: OpenEnum {
+                    case asc
+                    case desc
+                    /// A value this client does not know, as the server sent it.
+                    case unknown(String)
+                    public static let allCases: [Self] = [.asc, .desc]
+                    public init?(rawValue: String) {
+                        switch rawValue {
+                        case "asc": self = .asc
+                        case "desc": self = .desc
+                        default: return nil
+                        }
+                    }
+                    public var rawValue: String {
+                        switch self {
+                        case .asc: "asc"
+                        case .desc: "desc"
+                        case .unknown(let value): value
+                        }
+                    }
+                    public var isKnown: Bool { if case .unknown = self { false } else { true } }
+                    public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                    public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+                }
+                /// The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+                ///
+                /// - Remark: Generated from `#/paths/music/songs/GET/query/order`.
+                public var order: Components.Parameters.ListOrder?
+                /// Only what the active profile starred itself, as listFavorites with the kind lists it; a song is not kept for its album or artist being starred. Total and paging count only those. Named favorites-filter in Health.features.
+                ///
+                /// - Remark: Generated from `#/paths/music/songs/GET/query/favorite`.
+                public var favorite: Components.Parameters.FavoriteOnly?
                 /// - Remark: Generated from `#/paths/music/songs/GET/query/limit`.
                 public var limit: Components.Parameters.Limit?
                 /// - Remark: Generated from `#/paths/music/songs/GET/query/offset`.
@@ -17516,6 +17626,8 @@ public enum Operations {
                 ///   - genreId:
                 ///   - q: Case-insensitive substring of the title.
                 ///   - sort:
+                ///   - order: The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+                ///   - favorite: Only what the active profile starred itself, as listFavorites with the kind lists it; a song is not kept for its album or artist being starred. Total and paging count only those. Named favorites-filter in Health.features.
                 ///   - limit:
                 ///   - offset:
                 public init(
@@ -17525,6 +17637,8 @@ public enum Operations {
                     genreId: Components.Schemas.Id? = nil,
                     q: Swift.String? = nil,
                     sort: Components.Schemas.MusicSongSort? = nil,
+                    order: Components.Parameters.ListOrder? = nil,
+                    favorite: Components.Parameters.FavoriteOnly? = nil,
                     limit: Components.Parameters.Limit? = nil,
                     offset: Components.Parameters.Offset? = nil
                 ) {
@@ -17534,6 +17648,8 @@ public enum Operations {
                     self.genreId = genreId
                     self.q = q
                     self.sort = sort
+                    self.order = order
+                    self.favorite = favorite
                     self.limit = limit
                     self.offset = offset
                 }
@@ -17720,6 +17836,35 @@ public enum Operations {
                 public var q: Swift.String?
                 /// - Remark: Generated from `#/paths/youtube/channels/GET/query/sort`.
                 public var sort: Components.Schemas.YouTubeChannelSort?
+                /// - Remark: Generated from `#/components/parameters/ListOrder`.
+                @frozen public enum ListOrder: OpenEnum {
+                    case asc
+                    case desc
+                    /// A value this client does not know, as the server sent it.
+                    case unknown(String)
+                    public static let allCases: [Self] = [.asc, .desc]
+                    public init?(rawValue: String) {
+                        switch rawValue {
+                        case "asc": self = .asc
+                        case "desc": self = .desc
+                        default: return nil
+                        }
+                    }
+                    public var rawValue: String {
+                        switch self {
+                        case .asc: "asc"
+                        case .desc: "desc"
+                        case .unknown(let value): value
+                        }
+                    }
+                    public var isKnown: Bool { if case .unknown = self { false } else { true } }
+                    public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                    public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+                }
+                /// The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+                ///
+                /// - Remark: Generated from `#/paths/youtube/channels/GET/query/order`.
+                public var order: Components.Parameters.ListOrder?
                 /// - Remark: Generated from `#/paths/youtube/channels/GET/query/limit`.
                 public var limit: Components.Parameters.Limit?
                 /// - Remark: Generated from `#/paths/youtube/channels/GET/query/offset`.
@@ -17730,18 +17875,21 @@ public enum Operations {
                 ///   - libraryId: One YouTube library; absent spans every YouTube library.
                 ///   - q: Case-insensitive substring of the title.
                 ///   - sort:
+                ///   - order: The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
                 ///   - limit:
                 ///   - offset:
                 public init(
                     libraryId: Components.Schemas.Id? = nil,
                     q: Swift.String? = nil,
                     sort: Components.Schemas.YouTubeChannelSort? = nil,
+                    order: Components.Parameters.ListOrder? = nil,
                     limit: Components.Parameters.Limit? = nil,
                     offset: Components.Parameters.Offset? = nil
                 ) {
                     self.libraryId = libraryId
                     self.q = q
                     self.sort = sort
+                    self.order = order
                     self.limit = limit
                     self.offset = offset
                 }
@@ -17937,6 +18085,39 @@ public enum Operations {
                 public var q: Swift.String?
                 /// - Remark: Generated from `#/paths/youtube/videos/GET/query/sort`.
                 public var sort: Components.Schemas.YouTubeVideoSort?
+                /// - Remark: Generated from `#/components/parameters/ListOrder`.
+                @frozen public enum ListOrder: OpenEnum {
+                    case asc
+                    case desc
+                    /// A value this client does not know, as the server sent it.
+                    case unknown(String)
+                    public static let allCases: [Self] = [.asc, .desc]
+                    public init?(rawValue: String) {
+                        switch rawValue {
+                        case "asc": self = .asc
+                        case "desc": self = .desc
+                        default: return nil
+                        }
+                    }
+                    public var rawValue: String {
+                        switch self {
+                        case .asc: "asc"
+                        case .desc: "desc"
+                        case .unknown(let value): value
+                        }
+                    }
+                    public var isKnown: Bool { if case .unknown = self { false } else { true } }
+                    public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+                    public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+                }
+                /// The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+                ///
+                /// - Remark: Generated from `#/paths/youtube/videos/GET/query/order`.
+                public var order: Components.Parameters.ListOrder?
+                /// Only what the active profile starred itself, as listFavorites with the kind lists it; a song is not kept for its album or artist being starred. Total and paging count only those. Named favorites-filter in Health.features.
+                ///
+                /// - Remark: Generated from `#/paths/youtube/videos/GET/query/favorite`.
+                public var favorite: Components.Parameters.FavoriteOnly?
                 /// - Remark: Generated from `#/paths/youtube/videos/GET/query/limit`.
                 public var limit: Components.Parameters.Limit?
                 /// - Remark: Generated from `#/paths/youtube/videos/GET/query/offset`.
@@ -17950,6 +18131,8 @@ public enum Operations {
                 ///   - inProgress: Only videos with a resume position, watched or not.
                 ///   - q: Case-insensitive substring of the title.
                 ///   - sort:
+                ///   - order: The direction of the sort's key: asc is smallest first (A to Z, oldest first), desc largest first. Absent keeps the sort's own direction: desc for album sorts year and added, song sorts added and popular, channel sort latest, and video sorts newest (the default), length and played; asc for every other sort. The other direction is its exact reverse, rows without the key included, and a q search still lists its title prefix matches first. Named list-order in Health.features.
+                ///   - favorite: Only what the active profile starred itself, as listFavorites with the kind lists it; a song is not kept for its album or artist being starred. Total and paging count only those. Named favorites-filter in Health.features.
                 ///   - limit:
                 ///   - offset:
                 public init(
@@ -17959,6 +18142,8 @@ public enum Operations {
                     inProgress: Swift.Bool? = nil,
                     q: Swift.String? = nil,
                     sort: Components.Schemas.YouTubeVideoSort? = nil,
+                    order: Components.Parameters.ListOrder? = nil,
+                    favorite: Components.Parameters.FavoriteOnly? = nil,
                     limit: Components.Parameters.Limit? = nil,
                     offset: Components.Parameters.Offset? = nil
                 ) {
@@ -17968,6 +18153,8 @@ public enum Operations {
                     self.inProgress = inProgress
                     self.q = q
                     self.sort = sort
+                    self.order = order
+                    self.favorite = favorite
                     self.limit = limit
                     self.offset = offset
                 }
@@ -29281,15 +29468,17 @@ public enum Operations {
     /// decide what its profile may see, and refreshes what it shows
     /// without a spinner or a scroll jump. Events are scoped: a profile
     /// hears of its own watch state and playback sessions, of the
-    /// playlists it owns or is shared, of the stations it may see and of
-    /// the Watch togethers listWatchTogethers finds. An event naming an item the
+    /// playlists it owns or is shared, of the stations it may see, of
+    /// the Watch togethers listWatchTogethers finds and of the requests
+    /// it made. An event naming an item the
     /// profile's kid filter hides is never sent to it.
     ///
     /// A client hears the kinds watch_state, playback, station,
     /// watch_together and playlist, and of the later kinds only those it
     /// names in `kinds`: a kind added to EventKind is only ever sent to a
-    /// client that asks for it. The cursor moves past events of a kind
-    /// not asked for as past those of another profile.
+    /// client that asks for it. With `exact`, it hears only the kinds it
+    /// names. The cursor moves past events of a kind not asked for as past
+    /// those of another profile.
     ///
     /// The server keeps the last 512 events in memory. `resync` is true
     /// when `after` cannot be continued, being from before a restart or
@@ -29312,21 +29501,28 @@ public enum Operations {
                 ///
                 /// - Remark: Generated from `#/paths/events/GET/query/after`.
                 public var after: Swift.String?
-                /// The later kinds the client follows besides the first five, as `kinds=library`; repeated for more than one.
+                /// The later kinds the client follows besides the first five, as `kinds=library`; repeated for more than one. With `exact`, every kind it follows.
                 ///
                 /// - Remark: Generated from `#/paths/events/GET/query/kinds`.
                 public var kinds: [Components.Schemas.EventKind]?
+                /// True: the client hears only the kinds `kinds` names, none of the first five unless named. Health.features lists `events-exact-kinds` on a server that takes it.
+                ///
+                /// - Remark: Generated from `#/paths/events/GET/query/exact`.
+                public var exact: Swift.Bool?
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
                 ///   - after: The `cursor` of the last answer; opaque.
-                ///   - kinds: The later kinds the client follows besides the first five, as `kinds=library`; repeated for more than one.
+                ///   - kinds: The later kinds the client follows besides the first five, as `kinds=library`; repeated for more than one. With `exact`, every kind it follows.
+                ///   - exact: True: the client hears only the kinds `kinds` names, none of the first five unless named. Health.features lists `events-exact-kinds` on a server that takes it.
                 public init(
                     after: Swift.String? = nil,
-                    kinds: [Components.Schemas.EventKind]? = nil
+                    kinds: [Components.Schemas.EventKind]? = nil,
+                    exact: Swift.Bool? = nil
                 ) {
                     self.after = after
                     self.kinds = kinds
+                    self.exact = exact
                 }
             }
             public var query: Operations.ListEvents.Input.Query

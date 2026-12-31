@@ -38,9 +38,10 @@ extension Components {
                 case badManifest
                 case extensionRefused
                 case extensionUnreachable
+                case clientTooOld
                 /// A value this client does not know, as the server sent it.
                 case unknown(String)
-                public static let allCases: [Self] = [.badRequest, .unauthorized, .forbidden, .notFound, .conflict, .pinRequired, .pinLocked, .deviceLocked, .tooManyRequests, .payloadTooLarge, .notImplemented, ._internal, .offAir, .requestsOff, .available, .requestDeclined, .upstreamUnavailable, .managed, .manifestChanged, .badManifest, .extensionRefused, .extensionUnreachable]
+                public static let allCases: [Self] = [.badRequest, .unauthorized, .forbidden, .notFound, .conflict, .pinRequired, .pinLocked, .deviceLocked, .tooManyRequests, .payloadTooLarge, .notImplemented, ._internal, .offAir, .requestsOff, .available, .requestDeclined, .upstreamUnavailable, .managed, .manifestChanged, .badManifest, .extensionRefused, .extensionUnreachable, .clientTooOld]
                 public init?(rawValue: String) {
                     switch rawValue {
                     case "bad_request": self = .badRequest
@@ -65,6 +66,7 @@ extension Components {
                     case "bad_manifest": self = .badManifest
                     case "extension_refused": self = .extensionRefused
                     case "extension_unreachable": self = .extensionUnreachable
+                    case "client_too_old": self = .clientTooOld
                     default: return nil
                     }
                 }
@@ -92,6 +94,7 @@ extension Components {
                     case .badManifest: "bad_manifest"
                     case .extensionRefused: "extension_refused"
                     case .extensionUnreachable: "extension_unreachable"
+                    case .clientTooOld: "client_too_old"
                     case .unknown(let value): value
                     }
                 }
@@ -221,6 +224,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Health/serverId`.
             public var serverId: Components.Schemas.Id?
+            /// Sorted names of the endpoints, parameters and behaviors this server has that were added after 0.60.0; absent means none. A client turns on a feature that depends on one only when its name is listed. A new response field needs no name: its presence is the signal.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Health/features`.
+            public var features: [Swift.String]?
             /// Creates a new `Health`.
             ///
             /// - Parameters:
@@ -234,6 +241,7 @@ extension Components {
             ///   - publicUrl: The address the server is reached at from outside its network: a scheme and host, with a port unless it is the scheme's own, and no path. RABBIT_EARS_URL sets it at start-up; absent when that is unset.
             ///   - timeZone: The IANA name of the time zone the server keeps local time in: station schedules and days, and scan hours. A client draws those, from the API or its replica, in this zone rather than the device's. Absent when the server's zone has no name, as when /etc/localtime is a copy rather than a link.
             ///   - serverId: This server, the same across restarts, upgrades, renames and address changes; absent before first run.
+            ///   - features: Sorted names of the endpoints, parameters and behaviors this server has that were added after 0.60.0; absent means none. A client turns on a feature that depends on one only when its name is listed. A new response field needs no name: its presence is the signal.
             public init(
                 status: Components.Schemas.Health.StatusPayload,
                 version: Swift.String,
@@ -244,7 +252,8 @@ extension Components {
                 passwordReset: Swift.Bool,
                 publicUrl: Swift.String? = nil,
                 timeZone: Swift.String? = nil,
-                serverId: Components.Schemas.Id? = nil
+                serverId: Components.Schemas.Id? = nil,
+                features: [Swift.String]? = nil
             ) {
                 self.status = status
                 self.version = version
@@ -256,6 +265,7 @@ extension Components {
                 self.publicUrl = publicUrl
                 self.timeZone = timeZone
                 self.serverId = serverId
+                self.features = features
             }
             public enum CodingKeys: String, CodingKey {
                 case status
@@ -268,6 +278,7 @@ extension Components {
                 case publicUrl
                 case timeZone
                 case serverId
+                case features
             }
         }
         /// - Remark: Generated from `#/components/schemas/Credits`.
@@ -2944,6 +2955,54 @@ extension Components {
                 case modifiedBy
             }
         }
+        /// Any item's kind.
+        ///
+        /// - Remark: Generated from `#/components/schemas/AnyItemKind`.
+        @frozen public enum AnyItemKind: OpenEnum {
+            case movie
+            case show
+            case season
+            case episode
+            case artist
+            case album
+            case song
+            case channel
+            case video
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movie, .show, .season, .episode, .artist, .album, .song, .channel, .video]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movie": self = .movie
+                case "show": self = .show
+                case "season": self = .season
+                case "episode": self = .episode
+                case "artist": self = .artist
+                case "album": self = .album
+                case "song": self = .song
+                case "channel": self = .channel
+                case "video": self = .video
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movie: "movie"
+                case .show: "show"
+                case .season: "season"
+                case .episode: "episode"
+                case .artist: "artist"
+                case .album: "album"
+                case .song: "song"
+                case .channel: "channel"
+                case .video: "video"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+        }
         /// - Remark: Generated from `#/components/schemas/ItemKind`.
         @frozen public enum ItemKind: OpenEnum {
             case movie
@@ -3051,6 +3110,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Item/showTitle`.
             public var showTitle: Swift.String?
+            /// A season's, in every response that returns one: the year of the metadata.releaseDate of its first episode by episode number; absent on other items and when that episode has no releaseDate.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Item/firstEpisodeYear`.
+            public var firstEpisodeYear: Swift.Int?
             /// - Remark: Generated from `#/components/schemas/Item/kind`.
             public var kind: Components.Schemas.ItemKind
             /// The base name unless the caller is an admin.
@@ -3170,6 +3233,7 @@ extension Components {
             ///   - parentId:
             ///   - showId: A season's or episode's show, in every response that returns one; absent on other items.
             ///   - showTitle: The show's title as its own item shows it, metadata.title else parsedTitle; present with showId.
+            ///   - firstEpisodeYear: A season's, in every response that returns one: the year of the metadata.releaseDate of its first episode by episode number; absent on other items and when that episode has no releaseDate.
             ///   - kind:
             ///   - path: The base name unless the caller is an admin.
             ///   - parsedTitle: Title parsed from the file or folder name.
@@ -3197,6 +3261,7 @@ extension Components {
                 parentId: Components.Schemas.Id? = nil,
                 showId: Components.Schemas.Id? = nil,
                 showTitle: Swift.String? = nil,
+                firstEpisodeYear: Swift.Int? = nil,
                 kind: Components.Schemas.ItemKind,
                 path: Swift.String? = nil,
                 parsedTitle: Swift.String,
@@ -3224,6 +3289,7 @@ extension Components {
                 self.parentId = parentId
                 self.showId = showId
                 self.showTitle = showTitle
+                self.firstEpisodeYear = firstEpisodeYear
                 self.kind = kind
                 self.path = path
                 self.parsedTitle = parsedTitle
@@ -3252,6 +3318,7 @@ extension Components {
                 case parentId
                 case showId
                 case showTitle
+                case firstEpisodeYear
                 case kind
                 case path
                 case parsedTitle
@@ -11944,17 +12011,20 @@ extension Components {
         /// playback: a video session of the profile `started`, `ended` or was
         /// `moved` to another device; any session of it an admin stopped
         /// `ended`. station: `stationId`'s settings,
-        /// schedule or program on air changed; without `stationId`, the
-        /// stations the profile sees. watch_together: one it finds was
+        /// schedule or program on air changed, the last `aired`; without
+        /// `stationId`, the stations the profile sees. watch_together: one it finds was
         /// `opened`, `joined` or `ended`. playlist: `playlistId` or its
         /// entries or shares changed; without `playlistId`, the profile's
         /// playlists. library: a scan of `libraryId` finished having added,
-        /// updated or removed something in it, once per scan. household: the
+        /// updated or removed something in it, once per scan; or `libraryId`
+        /// was created, changed or deleted. household: the
         /// device household's profiles, a profile's preferences or profile
         /// offers changed, or the offers made to the profile. progress: the
         /// profile's progress through `playlistId` or `collectionId` moved or
-        /// was cleared. request: the status of `requestId` changed, heard
-        /// only by an admin who names the kind.
+        /// was cleared. request: the status of `requestId` changed, heard by
+        /// an admin and by the profiles that requested it, who name the kind;
+        /// a server that tells requesters lists
+        /// `request-events-to-requesters` in Health.features.
         ///
         ///
         /// - Remark: Generated from `#/components/schemas/EventKind`.
@@ -12007,7 +12077,7 @@ extension Components {
         public struct Event: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/Event/kind`.
             public var kind: Components.Schemas.EventKind
-            /// What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended. Not a closed set: a client ignores a change it does not know.
+            /// What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended. On a station event: aired when only its program on air started or ended; absent for any other change to it. Not a closed set: a client ignores a change it does not know.
             ///
             /// - Remark: Generated from `#/components/schemas/Event/change`.
             public var change: Swift.String?
@@ -12039,7 +12109,7 @@ extension Components {
             ///
             /// - Parameters:
             ///   - kind:
-            ///   - change: What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended. Not a closed set: a client ignores a change it does not know.
+            ///   - change: What happened. On a playback event: started, moved or ended. On a watch_together event: opened, joined, left or ended. On a station event: aired when only its program on air started or ended; absent for any other change to it. Not a closed set: a client ignores a change it does not know.
             ///   - itemId:
             ///   - sessionId: The playback session of a playback event. On a watch_together `opened`, the session it was opened from: the device playing that session joins at once and plays, as Watch together in "Playing on" asks.
             ///   - deviceId: The device of a playback event's session.
