@@ -57,6 +57,14 @@ jobs:
       # A self-hosted runner's launchd PATH is bare.
       - if: runner.environment == 'self-hosted'
         run: echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+      # The runner's work folder is on an external volume, where a simulator
+      # process blocks forever opening the test bundle (a privacy prompt
+      # nobody answers). Build products go on the internal disk.
+      - if: runner.environment == 'self-hosted'
+        run: |
+          products="$HOME/Library/Caches/rabbit-ears-ci/${{ inputs.stack }}-build"
+          mkdir -p "$products"
+          ln -sfn "$products" "${{ inputs.stack }}/build"
       # The spec's generator takes minutes to compile.
       - if: inputs.stack == 'apple'
         uses: actions/cache@v6
