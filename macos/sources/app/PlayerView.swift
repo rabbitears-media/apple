@@ -123,7 +123,10 @@ struct PlayerSurface: View {
                 nowPlayingInfo, output: output, toggle: togglePlay, seek: { seek(toMs: $0) }, skip: skip)
         }
         .task(id: visibility.activity) {
-            await visibility.fade(output.player, after: ControlsFade.delay, reduceMotion: reduceMotion) { false }
+            // A scrub held still sends no activity, so it holds the controls.
+            await visibility.fade(output.player, after: ControlsFade.delay, reduceMotion: reduceMotion) {
+                scrubbing != nil
+            }
         }
     }
 
