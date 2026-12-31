@@ -26,8 +26,7 @@ struct ChannelView: View {
         .background(Theme.ground)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BrowseToolbar() }
-        // Again when a player closes, since what was watched has changed.
-        .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
+        .loading(on: id) { await load() }
         .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
         .together(on: detail?.play?.id, $together) { watch, ms in
             if let video = detail?.play {
@@ -148,8 +147,7 @@ struct VideoView: View {
         .toolbar {
             BrowseToolbar()
         }
-        // Again when a player closes, since the position and watched mark have changed.
-        .task(id: "\(id)/\(browser.playing?.id.uuidString ?? "")") { await load() }
+        .loading(on: id) { await load() }
         .refreshingOnWatch(of: detail?.videoIds ?? []) { await load() }
         .task(id: id) { await watch() }
         .loading(on: id) { await probe() }

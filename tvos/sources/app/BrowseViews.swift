@@ -36,15 +36,11 @@ final class Browser: VideoBrowser {
     var path: [Route] = []
     /// The view tab TV and Movies were left on, which each shows again on its return.
     var gridTabs: [ItemKind: GridTab] = [:]
-    var playing: PlayRequest? {
-        didSet { if playing == nil { returns += 1 } }
-    }
+    var playing: PlayRequest?
     /// The movies or tv station in the station player, which a tile tunes in to directly.
-    var tuning: Station? {
-        didSet { if tuning == nil { returns += 1 } }
-    }
-    /// Counts the players' closings and this device's own changes, so a
-    /// screen showing watch state or what changed reads it again.
+    var tuning: Station?
+    /// Counts this device's own changes, so a screen showing what changed
+    /// reads it again; its watch followers catch up after a player closes.
     private(set) var returns = 0
 
     func changed() { returns += 1 }

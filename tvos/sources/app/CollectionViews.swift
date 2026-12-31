@@ -128,7 +128,7 @@ struct CollectionView: View {
             movies = await collections.movies(of: id)
             await loadPlace()
         }
-        // A play here that moved the place, or a watch change naming the collection or one of its movies.
+        // A change made here, or a watch change naming the collection or one of its movies, as a play here.
         .loading(on: browser.returns) { if movies != nil { await loadPlace() } }
         .refreshingOnWatch(of: Set((movies ?? []).map(\.id)).union([id])) { if movies != nil { await loadPlace() } }
         .modifier(ContainerTogether(item: playing(shown), together: $together))

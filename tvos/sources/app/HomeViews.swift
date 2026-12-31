@@ -42,7 +42,6 @@ struct HomeView: View {
             }
         }
         .scrollClipDisabled()
-        // Again when a player closes, so a video just finished leaves.
         .reloadingHome(home, with: model, also: browser.returns)
         .onChange(of: home.settled, initial: true) { _, ready in
             if ready { app.launching.handOff() }

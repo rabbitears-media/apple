@@ -133,7 +133,7 @@ final class PlayerCoverTests: XCTestCase {
         XCTAssertEqual(loads(), start + 1, "back from the background behind the player, its cause as it was")
     }
 
-    /// As on iOS and tvOS, where closing the player is itself a cause of Home's.
+    /// A cause changing in the same update as the player closes.
     func testUncoveredAsACauseChangesHomeLoadsOnce() async throws {
         let stage = try await stage(home: HomeModel())
         let start = loads()

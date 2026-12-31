@@ -58,7 +58,7 @@ struct YouTubeScreen: View {
             await board.load(tab, sort: sort, reversed: reversed, filters: filters)
             if !Task.isCancelled { sections.listed[.youTube] = listing }
         }
-        // Returning from the player refreshes the rows in place; the focused tile stays.
+        // A change made here or the library's refreshes the rows in place; the focused tile stays.
         .task(id: "\(cause)/\(shown)") {
             if sections.fresh(.youTube, shown: shown, cause: cause) {
                 await sections.youTube.refresh(tab, sort: sort, reversed: reversed)
