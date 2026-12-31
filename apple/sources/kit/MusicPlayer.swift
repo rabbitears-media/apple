@@ -353,8 +353,9 @@ extension MusicPlayer {
         station?.cancel()
         station = tuner
         tuner.onWake = { [weak self, weak tuner] in
-            // A Cast receiver retunes its station itself.
-            guard let self, let tuner, self.cast == nil || self.stream == nil else { return }
+            // A Cast receiver retunes its station itself, and one the system paused waits for resume.
+            guard let self, let tuner, self.stream == nil || (self.cast == nil && self.playing && !self.output.isPaused)
+            else { return }
             await self.retune(tuner)
         }
         await retune(tuner)

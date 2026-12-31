@@ -1,3 +1,4 @@
+import RabbitEarsAPI
 import XCTest
 
 @testable import RabbitEarsKit
@@ -76,5 +77,39 @@ extension MusicPlayerTests {
         let shown = center.shown.count
         output.onPlayingChange?()
         XCTAssertEqual(center.shown.count, shown)
+    }
+}
+
+extension MusicStationTests {
+    func testAStationTheSystemPausedWaitsAtTheProgramsEndForPlay() async {
+        await player.tune(tuner)
+        await tuner.onWake?()
+        XCTAssertEqual(asks, 2, "a playing station asks again at the program's end")
+        output.pause()
+        await player.interrupted(.began)
+        await player.interrupted(.ended(shouldResume: false))
+        await tuner.onWake?()
+        XCTAssertEqual(asks, 2, "another app's audio keeps the speaker")
+        XCTAssertFalse(player.playing)
+        XCTAssertTrue(output.isPaused)
+        await player.toggle()
+        XCTAssertEqual(asks, 3, "play tunes in to what is on now")
+        XCTAssertTrue(player.playing)
+        output.pause()
+        await tuner.onWake?()
+        XCTAssertEqual(asks, 3, "nor does an output the system paused unannounced")
+    }
+
+    func testAStationOffTheAirComesBackAtItsWake() async {
+        let (onAir, offAir) = (transport.respond, StationTunerTests.offAir)
+        transport.respond = { sent in
+            sent.path == "/stations/\(UID.n(6))/playback" ? (.conflict, offAir) : onAir?(sent)
+        }
+        await player.tune(tuner)
+        XCTAssertFalse(player.playing)
+        transport.respond = onAir
+        await tuner.onWake?()
+        XCTAssertEqual(asks, 2)
+        XCTAssertTrue(player.playing)
     }
 }
