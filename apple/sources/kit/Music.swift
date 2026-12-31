@@ -20,13 +20,6 @@ public struct MusicLetterCount: Hashable, Sendable {
     public let count: Int
 }
 
-/// Artists, albums and songs matching a search, best first.
-public struct MusicSearchResult: Hashable, Sendable {
-    public let artists: [MusicArtist]
-    public let albums: [MusicAlbum]
-    public let songs: [MusicSong]
-}
-
 /// The Music screen's tabs, in tab order.
 /// Its raw value is what `SavedTab.music` keeps.
 public enum MusicTab: String, CaseIterable, Sendable {
@@ -213,17 +206,6 @@ public final class MusicModel {
     /// Letters A to Z then #, each with how many albums or artists it files.
     public func letters(of group: MusicLetterGroup) async throws -> [MusicLetterCount] {
         try await read { db, me in try MusicRows.letters(db, me, kind: group == .artists ? "artist" : "album") }
-    }
-
-    public func search(_ query: String, limit: Int = 20) async throws -> MusicSearchResult {
-        let query = query.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return MusicSearchResult(artists: [], albums: [], songs: []) }
-        let filter = MusicRows.Filter(query: String(query.prefix(200)), limit: limit)
-        return try await read { db, me in
-            MusicSearchResult(
-                artists: try MusicRows.artists(db, me, filter).0, albums: try MusicRows.albums(db, me, filter).0,
-                songs: try MusicRows.songs(db, me, filter).0)
-        }
     }
 
     func read<T: Sendable>(_ body: @escaping @Sendable (Database, UID) throws -> T) async throws -> T {

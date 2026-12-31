@@ -317,15 +317,16 @@ final class MusicModelTests: XCTestCase {
         XCTAssertEqual(kids.map(\.letter), ["A", "I", "O", "U"], "Rude holds only an explicit song")
     }
 
-    func testSearchFindsPrefixMatchesFirst() async throws {
+    func testCatalogSearchFindsMusicPrefixMatchesFirst() async throws {
         let replica = try library { db in try db.album(55, "Rainbow Road", artist: 41, year: 2020) }
-        let found = try await model(replica).search(" rainbow ")
-        XCTAssertEqual(found.albums.map(\.id), [55, 50])
-        XCTAssertEqual(found.artists, [])
-        let songs = try await model(replica).search("e", limit: 2)
-        XCTAssertEqual(songs.songs.map(\.id), [1, 5], "none starts with e; by title, to the limit")
-        let none = try await model(replica).search("  ")
-        XCTAssertTrue(none.songs.isEmpty && none.artists.isEmpty)
+        let catalog = CatalogModel(
+            client: ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: transport),
+            replica: replica, profileId: 1)
+        let rainbow = await catalog.search(" rainbow ")
+        XCTAssertEqual(rainbow?.albums.map(\.id), [55, 50])
+        XCTAssertEqual(rainbow?.artists, [])
+        let songs = await catalog.search("e", limit: 2)
+        XCTAssertEqual(songs?.songs.map(\.id), [1, 5], "none starts with e; by title, to the limit")
         XCTAssertTrue(transport.sent.isEmpty)
     }
 
