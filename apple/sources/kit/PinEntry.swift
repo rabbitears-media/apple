@@ -7,7 +7,7 @@ public struct PinEntry: Equatable, Sendable {
 
     /// Adds a digit; true once the PIN is complete and ready to submit.
     public mutating func type(_ character: Character) -> Bool {
-        guard character.isASCII, character.isNumber, digits.count < Self.length else { return false }
+        guard Self.isDigit(character), digits.count < Self.length else { return false }
         digits.append(character)
         return digits.count == Self.length
     }
@@ -19,6 +19,8 @@ public struct PinEntry: Equatable, Sendable {
     public mutating func clear() { digits = "" }
 
     public var accessibilityLabel: String { "PIN, \(digits.count) of \(Self.length) digits entered" }
+
+    static func isDigit(_ character: Character) -> Bool { character.isASCII && character.isNumber }
 }
 
 /// A PIN being set with its confirmation, as the Set PIN screens check it before the server does.
@@ -37,6 +39,6 @@ public struct NewPin {
     }
 
     public var isValid: Bool {
-        pin.count == PinEntry.length && pin.allSatisfy { $0.isASCII && $0.isNumber } && confirmation == pin
+        pin.count == PinEntry.length && pin.allSatisfy(PinEntry.isDigit) && confirmation == pin
     }
 }
