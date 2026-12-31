@@ -266,9 +266,4 @@ struct StationSurface: View {
         focus = button
         visibility.poke()
     }
-
-    private func controlsGone() {
-        popup = nil
-        focus = .surface
-    }
 }

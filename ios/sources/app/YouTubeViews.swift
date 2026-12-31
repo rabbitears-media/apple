@@ -198,7 +198,6 @@ private struct VideoTileMenu: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     @Environment(Browser.self) private var browser
-    @Environment(CatalogModel.self) private var catalog
     let video: YouTubeVideo
     let here: Set<MenuGoTo>
     let selectable: Bool
