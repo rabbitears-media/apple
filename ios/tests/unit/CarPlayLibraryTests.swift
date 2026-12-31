@@ -102,24 +102,19 @@ final class CarPlayLibraryTests: XCTestCase {
         XCTAssertNil(CarPlayGate.loading.message)
     }
 
-    func testLettersIgnoreALeadingTheAndAccentsAndFileTheRestUnderHash() {
-        XCTAssertEqual(CarPlayLibrary.letter("The Beatles"), "B")
-        XCTAssertEqual(CarPlayLibrary.letter("\u{C9}dith Piaf"), "E")
-        XCTAssertEqual(CarPlayLibrary.letter("4 Non Blondes"), "#")
-        XCTAssertEqual(CarPlayLibrary.letter("Theory"), "T")
-    }
-
     func testAlbumsThatFitAreOneListAToZWithIndexLetters() async throws {
         library = try carPlay(transport) { db in
             try db.album(1, "1999", artist: 40)
             try db.album(2, "Abbey Road", artist: 40)
             try db.album(3, "Blue", artist: 40)
             try db.album(4, "The Blue Train", artist: 40, sort: "Blue Train")
+            try db.album(5, "\u{C9}l\u{E9}gie", artist: 40)
         }
         let list = try await library.albums(roomy)
         XCTAssertEqual(list.sections.map(\.index), ["A", "B", "#"])
         XCTAssertEqual(list.sections.map(\.header), ["A", "B", "#"])
         XCTAssertEqual(list.sections[1].rows.map(\.text), ["Blue", "The Blue Train"])
+        XCTAssertEqual(list.sections[2].rows.map(\.text), ["1999", "\u{C9}l\u{E9}gie"], "accents under #")
         let row = list.sections[0].rows[0]
         XCTAssertEqual(row.detail, "Radiohead")
         XCTAssertEqual(row.art, .square(2))

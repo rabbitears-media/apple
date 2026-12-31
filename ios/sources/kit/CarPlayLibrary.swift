@@ -53,8 +53,8 @@ public final class CarPlayLibrary {
     public func letter(
         _ group: MusicLetterGroup, _ letter: String, _ limits: CarPlayLimits
     ) async throws -> CarPlayList {
-        let rows = try await everything(group, letter: letter).prefix(limits.maxItems)
-        return CarPlayList(title: letter, sections: [CarPlaySection(header: nil, index: nil, rows: Array(rows))])
+        let rows = try await everything(group, letter: letter).prefix(limits.maxItems).map(\.row)
+        return CarPlayList(title: letter, sections: [CarPlaySection(header: nil, index: nil, rows: rows)])
     }
 
     /// Albums only, newest first, as Artist reads them; Play replaces Popular, which the car never waits on.
@@ -134,15 +134,6 @@ public final class CarPlayLibrary {
     /// CarPlay allows five templates; Up next would be a sixth after a fifth Now Playing.
     public static func upNextEnabled(depth: Int) -> Bool { depth < 5 }
 
-    /// A to Z by the first letter, a leading "The" and accents ignored; anything else is #.
-    public static func letter(_ name: String) -> String {
-        var name = Substring(name)
-        if name.lowercased().hasPrefix("the ") { name = name.dropFirst(4) }
-        let folded = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).uppercased()
-        guard let first = folded.first, first.isASCII, first.isLetter else { return "#" }
-        return String(first)
-    }
-
     /// Albums and Artists: one list A to Z while it fits, else a row per
     /// letter; a car that limits lists gets the most recently played.
     private func index(_ group: MusicLetterGroup, _ limits: CarPlayLimits) async throws -> CarPlayList {
@@ -163,29 +154,34 @@ public final class CarPlayLibrary {
             }
             return CarPlayList(sections: [CarPlaySection(header: nil, index: nil, rows: rows)])
         }
-        let rows = try await everything(group, letter: nil)
-        let filed = Dictionary(grouping: rows) { Self.letter($0.text) }
+        let filed = Dictionary(grouping: try await everything(group, letter: nil), by: \.letter)
         let order = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#".map(String.init)
         return CarPlayList(
             sections: order.compactMap { letter in
-                filed[letter].map { CarPlaySection(header: letter, index: letter, rows: $0) }
+                filed[letter].map { CarPlaySection(header: letter, index: letter, rows: $0.map(\.row)) }
             })
     }
 
-    /// The rows show only a name, so the read builds no album's or artist's counts.
-    private func everything(_ group: MusicLetterGroup, letter: String?) async throws -> [CarPlayRow] {
+    /// The rows show only a name, so the read builds no album's or artist's counts; each comes with the
+    /// letter the server files it under.
+    private func everything(_ group: MusicLetterGroup, letter: String?) async throws -> [(
+        letter: String, row: CarPlayRow
+    )] {
         let filter = MusicRows.Filter(letter: letter, albumSort: .title, limit: MusicRows.Filter.all)
         switch group {
         case .albums:
             let albums = try await music.read { db, me in try MusicRows.albumNames(db, me, filter) }
             return albums.map {
-                CarPlayRow(
-                    text: $0.name, detail: $0.artistName, art: .square($0.id), action: .open(.album($0.id)),
-                    marker: .album($0.id))
+                (
+                    $0.letter,
+                    CarPlayRow(
+                        text: $0.name, detail: $0.artistName, art: .square($0.id), action: .open(.album($0.id)),
+                        marker: .album($0.id))
+                )
             }
         case .artists:
             let artists = try await music.read { db, me in try MusicRows.artistNames(db, me, filter) }
-            return artists.map { Self.artistRow(id: $0.id, name: $0.name) }
+            return artists.map { ($0.letter, Self.artistRow(id: $0.id, name: $0.name)) }
         }
     }
 

@@ -28,6 +28,24 @@ extension MusicModelTests {
         }
     }
 
+    func testTheNameListsFileEachNameUnderTheServersLetter() async throws {
+        let replica = try library { db in
+            try db.artist(43, "\u{C9}dith Piaf")
+            try db.album(55, "\u{C9}l\u{E9}gie", artist: 43)
+            try db.song(8, "Hymne", album: 55, track: 1)
+        }
+        let filter = MusicRows.Filter(albumSort: .title, limit: MusicRows.Filter.all)
+        let (albums, artists) = try await replica.read { db in
+            (try MusicRows.albumNames(db, 1, filter), try MusicRows.artistNames(db, 1, filter))
+        }
+        let letters = Dictionary(uniqueKeysWithValues: (albums + artists).map { ($0.name, $0.letter) })
+        XCTAssertEqual(letters["\u{C9}dith Piaf"], "#")
+        XCTAssertEqual(letters["\u{C9}l\u{E9}gie"], "#")
+        XCTAssertEqual(letters["The Beatles"], "B")
+        XCTAssertEqual(letters["Radiohead"], "R")
+        XCTAssertEqual(letters["In Rainbows"], "I")
+    }
+
     func testPopularIsReadAgainOnlyOnceTheProfilesPlaysOfTheArtistMove() async throws {
         let replica = try played()
         transport.routes["GET /music/songs"] = (.ok, Fixtures.page([Fixtures.song(7, "Undated Song")]))

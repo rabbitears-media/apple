@@ -371,25 +371,29 @@ extension MusicRows {
     struct Name: Sendable {
         let id: UID
         let name: String
+        /// The letter `Filter.letter` files it under, as the server does.
+        let letter: String
         /// An album's artist.
         var artistName: String?
     }
 
     /// Every artist `artists` lists for `filter`, without their counts and extras.
     static func artistNames(_ db: Database, _ profile: UID, _ filter: Filter) throws -> [Name] {
-        let sql = "SELECT a.id, a.parsed_title \(artistsFrom(filter)) ORDER BY \(order(filter, "a", artistOrder))"
+        let sql =
+            "SELECT a.id, a.parsed_title, \(letterOf("a")) AS letter \(artistsFrom(filter))"
+            + " ORDER BY \(order(filter, "a", artistOrder))"
         return try Row.fetchAll(db, sql: sql, arguments: filter.arguments(profile, for: sql)).map {
-            Name(id: $0["id"], name: $0["parsed_title"])
+            Name(id: $0["id"], name: $0["parsed_title"], letter: $0["letter"])
         }
     }
 
     /// Every album `albums` lists for `filter`, without their counts and extras.
     static func albumNames(_ db: Database, _ profile: UID, _ filter: Filter) throws -> [Name] {
         let sql =
-            "SELECT al.id, al.parsed_title, m.artist_name \(albumsFrom(filter))"
+            "SELECT al.id, al.parsed_title, \(letterOf("al")) AS letter, m.artist_name \(albumsFrom(filter))"
             + " ORDER BY \(order(filter, "al", albumOrder(filter)))"
         return try Row.fetchAll(db, sql: sql, arguments: filter.arguments(profile, for: sql)).map {
-            Name(id: $0["id"], name: $0["parsed_title"], artistName: $0["artist_name"])
+            Name(id: $0["id"], name: $0["parsed_title"], letter: $0["letter"], artistName: $0["artist_name"])
         }
     }
 }
