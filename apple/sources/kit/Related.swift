@@ -36,8 +36,8 @@ extension CatalogModel {
         guard
             let kind = try String.fetchOne(
                 db,
-                sql: "SELECT kind FROM item WHERE id = ? AND kind IN ('movie', 'show', 'season', 'episode') AND id "
-                    + ReplicaRows.seenBy, arguments: [id, profile])
+                sql: "SELECT kind FROM item WHERE id = ? AND kind IN ('movie', 'show', 'season', 'episode') AND "
+                    + ReplicaRows.seen("id"), arguments: [id, profile])
         else { return nil }
         var around: (previous: UID?, next: UID?) = (nil, nil)
         var collections: [(Components.Schemas.Collection, [UID])] = []
@@ -91,7 +91,7 @@ extension CatalogModel {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT item.id, item.id IN (SELECT item_id FROM profile_item WHERE account_id = ?2) AS seen
+                SELECT item.id, \(ReplicaRows.browsed("item.id", profile: "?2")) AS seen
                 FROM collection_movie cm JOIN item ON item.id = cm.item_id WHERE cm.collection_id = ?1
                 ORDER BY \(CollectionRows.order)
                 """, arguments: [collection, profile])

@@ -57,7 +57,7 @@ enum OccasionsModel {
         try ReplicaRows.items(
             db,
             "i.id IN (SELECT item_id FROM \(OccasionsModel.memberTable) WHERE occasion_id = ?)"
-                + " AND i.id \(ReplicaRows.browsedBy)"
+                + " AND \(ReplicaRows.browsed("i.id"))"
                 + " ORDER BY \(ReplicaRows.titleOrder) LIMIT ? OFFSET ?", [occasion, profile, limit, offset],
             for: profile)
     }
@@ -89,9 +89,9 @@ enum OccasionsModel {
                 try Bool.fetchOne(
                     db,
                     sql: """
-                        SELECT 1 FROM \(OccasionsModel.memberTable)
-                        WHERE occasion_id = ? AND (?2 IS NULL OR item_id = ?2)
-                            AND item_id \(ReplicaRows.browsedBy) LIMIT 1
+                        SELECT 1 FROM \(OccasionsModel.memberTable) m
+                        WHERE m.occasion_id = ? AND (?2 IS NULL OR m.item_id = ?2)
+                            AND \(ReplicaRows.browsed("m.item_id")) LIMIT 1
                         """, arguments: [id, itemId, profile]) == true
             else { continue }
             let colors = (row["color1"] as String?).map {

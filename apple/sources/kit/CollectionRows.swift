@@ -22,7 +22,7 @@ enum CollectionRows {
     /// `unwatched_count` and `in_progress` of collection `c` for the profile `me`, over the movies it may see:
     /// those not marked watched, and whether one has a resume position.
     static func progress(_ me: String) -> String {
-        let seen = "cm.item_id IN (SELECT item_id FROM profile_item WHERE account_id = \(me))"
+        let seen = ReplicaRows.browsed("cm.item_id", profile: me)
         return """
             (SELECT COUNT(*) FROM collection_movie cm WHERE cm.collection_id = c.id AND \(seen)
                 AND NOT EXISTS (SELECT 1 FROM watch_state w WHERE w.account_id = \(me) AND w.item_id = cm.item_id
@@ -89,7 +89,7 @@ enum CollectionRows {
             db,
             sql: """
                 SELECT item.id FROM collection_movie cm JOIN item ON item.id = cm.item_id WHERE cm.collection_id = ?
-                    AND item.id IN (SELECT item_id FROM profile_item WHERE account_id = ?)
+                    AND \(ReplicaRows.browsed("item.id"))
                 ORDER BY \(order)
                 """, arguments: [id, profile])
         let items = Dictionary(

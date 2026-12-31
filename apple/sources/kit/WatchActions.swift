@@ -178,12 +178,12 @@ extension ActionQueue {
 
     /// The leaf items a putWatchStates selection marks, each once, in order.
     static func targets(of ids: [UID], _ profile: UID, _ db: Database) throws -> [UID] {
-        let seen = "IN (SELECT item_id FROM profile_item_open WHERE account_id = ?2)"
+        func seen(_ id: String) -> String { ReplicaRows.seen(id, profile: "?2") }
         var targets: [UID] = []
         for id in ids {
             guard
                 let kind = try String.fetchOne(
-                    db, sql: "SELECT kind FROM item WHERE id = ?1 AND id \(seen)", arguments: [id, profile])
+                    db, sql: "SELECT kind FROM item WHERE id = ?1 AND \(seen("id"))", arguments: [id, profile])
             else { throw WatchRefusal.notFound }
             switch FavoriteKind(rawValue: kind) {
             case .movie?, .episode?, .video?:
@@ -193,14 +193,14 @@ extension ActionQueue {
                     db,
                     sql: """
                         SELECT e.id FROM item e JOIN item s ON s.id = e.parent_id
-                        WHERE s.parent_id = ?1 AND e.kind = 'episode' AND e.id \(seen)
+                        WHERE s.parent_id = ?1 AND e.kind = 'episode' AND \(seen("e.id"))
                         ORDER BY s.season_number, e.episode_number
                         """, arguments: [id, profile])
             case .season?:
                 targets += try UID.fetchAll(
                     db,
                     sql: """
-                        SELECT i.id FROM item i WHERE i.parent_id = ?1 AND i.kind = 'episode' AND i.id \(seen)
+                        SELECT i.id FROM item i WHERE i.parent_id = ?1 AND i.kind = 'episode' AND \(seen("i.id"))
                         ORDER BY \(ReplicaRows.titleOrder)
                         """, arguments: [id, profile])
             case .channel?:

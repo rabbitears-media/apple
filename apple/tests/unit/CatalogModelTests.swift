@@ -434,6 +434,29 @@ extension CatalogModelTests {
             XCTAssertTrue(plan.contains("SEARCH item USING INDEX sqlite_autoindex_item_1 (id=?)"), shown)
         }
     }
+
+    func testAVisibilityCheckOfOneItemLooksItUpRatherThanPassingOverTheLibrary() async throws {
+        let replica = try household()
+        let plans = try await replica.read { db in
+            let queries: [(String, StatementArguments)] = [
+                ("SELECT 1 FROM item i WHERE i.id = ? AND \(ReplicaRows.seen("i.id"))", [20, 3]),
+                ("SELECT 1 FROM item i WHERE i.id = ? AND \(ReplicaRows.browsed("i.id"))", [20, 3]),
+                (
+                    "SELECT 1 FROM item i WHERE i.id = :item AND \(PlaylistRows.seen("i.id"))",
+                    ["item": 20, "profile": 3]
+                ),
+            ]
+            return try queries.map { sql, arguments in
+                try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN " + sql, arguments: arguments)
+                    .map { $0["detail"] as String }
+            }
+        }
+        for plan in plans {
+            let shown = plan.joined(separator: "\n")
+            XCTAssertFalse(plan.contains("SCAN item"), shown)
+            XCTAssertTrue(plan.contains("SEARCH item USING INDEX sqlite_autoindex_item_1 (id=?)"), shown)
+        }
+    }
 }
 
 /// A commit reads the catalog again only when it changed what the catalog reads.

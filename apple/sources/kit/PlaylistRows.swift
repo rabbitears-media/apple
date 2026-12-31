@@ -8,7 +8,7 @@ import RabbitEarsAPI
 enum PlaylistRows {
     /// Whether the item in `column` is one the profile bound at :profile may see.
     static func seen(_ column: String) -> String {
-        "\(column) IN (SELECT item_id FROM profile_item WHERE account_id = :profile)"
+        ReplicaRows.browsed(column, profile: ":profile")
     }
 
     /// Every playlist's play order to everyone, before any profile's visibility, as columns `playlist_id`,

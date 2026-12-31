@@ -112,7 +112,7 @@ public final class CatalogModel {
     }
 
     private nonisolated static func catalog(_ profile: UID, _ db: Database) throws -> Catalog {
-        let browsed = "i.id IN (SELECT item_id FROM profile_item WHERE account_id = ?)"
+        let browsed = "i.id \(ReplicaRows.browsedBy)"
         var catalog = Catalog(
             items: try ReplicaRows.items(db, browsed, [profile], for: profile), watch: try watch(profile, db),
             members: try members(profile, db), editions: try editions(db))
@@ -327,8 +327,8 @@ public final class CatalogModel {
         (try? await replica.read { [profileId] db -> Credits? in
             guard
                 try Bool.fetchOne(
-                    db, sql: "SELECT 1 FROM item WHERE id = ? AND id " + ReplicaRows.seenBy, arguments: [id, profileId])
-                    == true
+                    db, sql: "SELECT 1 FROM item WHERE id = ? AND " + ReplicaRows.seen("id"),
+                    arguments: [id, profileId]) == true
             else { return nil }
             var credits = Credits(cast: [], crew: [])
             for row in try Row.fetchAll(
@@ -422,7 +422,7 @@ public final class CatalogModel {
             let items = try ReplicaRows.items(
                 db,
                 "EXISTS (SELECT 1 FROM \(ReplicaRows.shownCredits) c WHERE c.item_id = i.id AND c.person_id = ?)"
-                    + " AND i.id \(ReplicaRows.browsedBy) ORDER BY \(ReplicaRows.titleOrder)", [id, profileId],
+                    + " AND \(ReplicaRows.browsed("i.id")) ORDER BY \(ReplicaRows.titleOrder)", [id, profileId],
                 for: profileId)
             return (ReplicaRows.person(person), items)
         }) ?? nil

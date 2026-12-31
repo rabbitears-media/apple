@@ -5,11 +5,26 @@ import RabbitEarsAPI
 /// The server's catalog orders and neighbor rules over the replica, as
 /// item.Repo, collection.Repo and youtube.Repo write them.
 extension ReplicaRows {
-    /// A profile may see an item the way the server's AudienceFor decides,
-    /// which Hide kids' content does not narrow.
-    static let seenBy = "IN (SELECT item_id FROM profile_item_open WHERE account_id = ?)"
-    /// A profile browses an item the way the server's BrowseAudienceFor decides.
+    /// Whether the profile bound at `profile` may see the item `id` names, the way the server's AudienceFor
+    /// decides, which Hide kids' content does not narrow. Correlated, so the view decides that item alone, not
+    /// the whole library: for a lookup of a few items, not a read of every one. Qualify `id` by its table alias: a
+    /// bare `item_id` binds to the view's own column.
+    static func seen(_ id: String, profile: String = "?") -> String {
+        visible(id, in: "profile_item_open", profile: profile)
+    }
+
+    /// Every item a profile browses, the way the server's BrowseAudienceFor decides: for a read of the whole
+    /// library, where one pass over it beats a lookup per item.
     static let browsedBy = "IN (SELECT item_id FROM profile_item WHERE account_id = ?)"
+
+    /// Whether the profile browses the item, the way the server's BrowseAudienceFor decides; correlated as `seen`.
+    static func browsed(_ id: String, profile: String = "?") -> String {
+        visible(id, in: "profile_item", profile: profile)
+    }
+
+    static func visible(_ id: String, in view: String, profile: String) -> String {
+        "EXISTS (SELECT 1 FROM \(view) vis WHERE vis.account_id = \(profile) AND vis.item_id = \(id))"
+    }
 
     /// listItems' order over `item i`.
     static let titleOrder = "\(sortTitle("i")) COLLATE NOCASE, i.season_number, i.episode_number, i.id"
@@ -64,7 +79,7 @@ extension ReplicaRows {
             db,
             sql: """
                 WITH o AS (SELECT item.id, LAG(item.id) OVER w AS prev, LEAD(item.id) OVER w AS next \(from)
-                    AND (item.id = ?1 OR item.id IN (SELECT item_id FROM profile_item WHERE account_id = ?2))
+                    AND (item.id = ?1 OR \(browsed("item.id", profile: "?2")))
                     WINDOW w AS (ORDER BY \(order)))
                 SELECT prev, next FROM o WHERE id = ?1
                 """, arguments: [id, profile])
@@ -80,7 +95,7 @@ extension ReplicaRows {
             db,
             sql: """
                 WITH o AS (SELECT item.id, ROW_NUMBER() OVER (ORDER BY \(order)) AS pos \(from)
-                    AND (item.id = ?1 OR item.id IN (SELECT item_id FROM profile_item_open WHERE account_id = ?2)
+                    AND (item.id = ?1 OR \(seen("item.id", profile: "?2"))
                         AND NOT \(unavailable("item.id"))))
                 SELECT id FROM o WHERE pos > (SELECT pos FROM o WHERE id = ?1) ORDER BY pos LIMIT 1
                 """, arguments: [id, profile])

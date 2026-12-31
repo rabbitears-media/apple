@@ -119,8 +119,8 @@ extension CatalogModel {
             guard
                 try Bool.fetchOne(
                     db,
-                    sql: "SELECT 1 FROM item WHERE id = ? AND kind IN ('movie', 'episode') AND id "
-                        + ReplicaRows.seenBy,
+                    sql: "SELECT 1 FROM item WHERE id = ? AND kind IN ('movie', 'episode') AND "
+                        + ReplicaRows.seen("id"),
                     arguments: [id, profileId]) == true
             else { return [] }
             return try Editions.of(id, db)

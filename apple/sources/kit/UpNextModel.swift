@@ -57,7 +57,7 @@ public final class UpNextModel {
     ) throws -> Next? {
         guard
             try Bool.fetchOne(
-                db, sql: "SELECT 1 FROM item WHERE id = ? AND id " + ReplicaRows.seenBy,
+                db, sql: "SELECT 1 FROM item WHERE id = ? AND " + ReplicaRows.seen("id"),
                 arguments: [id, profile]) == true
         else { return nil }
         guard let queue else {
@@ -85,8 +85,8 @@ public final class UpNextModel {
             guard
                 try Bool.fetchOne(
                     db,
-                    sql: "SELECT NOT \(ReplicaRows.unavailable("i.id")) FROM item i WHERE i.id = ? AND i.id "
-                        + ReplicaRows.seenBy, arguments: [id, profile]) == true,
+                    sql: "SELECT NOT \(ReplicaRows.unavailable("i.id")) FROM item i WHERE i.id = ? AND "
+                        + ReplicaRows.seen("i.id"), arguments: [id, profile]) == true,
                 var next = try titled(id, profile, db)
             else { continue }
             next.index = index
@@ -113,7 +113,7 @@ public final class UpNextModel {
             sql: """
                 SELECT r.item_id, r.edition_id, \(ReplicaRows.unavailable("r.item_id")) AS gone
                 FROM \(PlaylistRows.orderTable) r
-                WHERE r.playlist_id = ? AND r.item_id \(ReplicaRows.seenBy) ORDER BY r.seq
+                WHERE r.playlist_id = ? AND \(ReplicaRows.seen("r.item_id")) ORDER BY r.seq
                 """, arguments: [queue.playlistId, profile])
         let ids = rows.map { $0["item_id"] as UID }
         guard

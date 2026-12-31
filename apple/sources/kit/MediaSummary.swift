@@ -158,7 +158,7 @@ extension CatalogModel {
                 db,
                 sql: """
                     SELECT f.id FROM \(ReplicaRows.itemFile) x JOIN media_file f ON f.id = x.media_file_id
-                    WHERE x.item_id = ? AND x.item_id \(ReplicaRows.seenBy)
+                    WHERE x.item_id = ? AND \(ReplicaRows.seen("x.item_id"))
                     ORDER BY f.size_bytes DESC, f.id LIMIT 1
                     """, arguments: [item, profileId])
             return try first.flatMap { try MediaSummary.read($0, db) }

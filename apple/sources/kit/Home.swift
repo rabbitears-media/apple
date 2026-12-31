@@ -239,8 +239,8 @@ public final class HomeModel {
                 let list = ReplicaRows.json(ids)
                 let seen = try UID.fetchSet(
                     db,
-                    sql: "SELECT id FROM item WHERE id IN (SELECT unhex(value, '-') FROM json_each(?)) AND id "
-                        + ReplicaRows.seenBy, arguments: [list, profile])
+                    sql: "SELECT id FROM item WHERE id IN (SELECT unhex(value, '-') FROM json_each(?)) AND "
+                        + ReplicaRows.seen("id"), arguments: [list, profile])
                 let states = try Row.fetchAll(
                     db,
                     sql: """
