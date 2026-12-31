@@ -1,5 +1,6 @@
 import Foundation
 import RabbitEarsAPI
+import Synchronization
 
 /// The short strings shown for times, rates and qualities.
 public enum Format {
@@ -127,8 +128,16 @@ public enum Format {
 
     public static func language(_ code: String?) -> String {
         guard let code, hasLanguage(code) else { return "Unknown" }
-        return Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code.uppercased()
+        return languageNames.withLock { names in
+            if let name = names[code] { return name }
+            let name = Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code.uppercased()
+            names[code] = name
+            return name
+        }
     }
+
+    /// Each code is named once: lists such as Apple TV's Settings name every library language on each render.
+    private static let languageNames = Mutex<[String: String]>([:])
 
     static func hasLanguage(_ code: String?) -> Bool { code.map { !$0.isEmpty && $0 != "und" } ?? false }
 }
