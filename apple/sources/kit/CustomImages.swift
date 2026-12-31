@@ -96,6 +96,13 @@ public enum CustomImage {
         CGImageDestinationAddImage(jpeg, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
         return CGImageDestinationFinalize(jpeg) ? out as Data : nil
     }
+
+    /// A picked file's bytes, which are readable only inside its security scope; nil when unreadable.
+    public static func read(_ url: URL) -> Data? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try? Data(contentsOf: url)
+    }
 }
 
 /// Sets and removes a playlist's or station's custom image; the server allows its owner only.
@@ -113,7 +120,10 @@ public final class CustomImageModel {
         let body: Operations.ReplacePlaylistImage.Input.Body
         switch source {
         case .file(let data):
-            guard let jpeg = CustomImage.uploadable(data) else {
+            busy = true
+            let jpeg = await Task.detached { CustomImage.uploadable(data) }.value
+            busy = false
+            guard let jpeg else {
                 error = "That file is not an image."
                 return false
             }

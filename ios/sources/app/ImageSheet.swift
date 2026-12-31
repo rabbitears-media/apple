@@ -76,11 +76,10 @@ struct ImageSheet: View {
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.image]) { result in
             guard case .success(let url) = result else { return }
-            // A picked file is readable only inside its security scope.
-            let scoped = url.startAccessingSecurityScopedResource()
-            let data = try? Data(contentsOf: url)
-            if scoped { url.stopAccessingSecurityScopedResource() }
-            run { await model.set(.file(data ?? Data()), on: request.target) }
+            run {
+                let data = await Task.detached { CustomImage.read(url) }.value
+                return await model.set(.file(data ?? Data()), on: request.target)
+            }
         }
         .task { choices = await playlists.artChoices(of: request.playlistId) }
     }
