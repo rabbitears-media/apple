@@ -9,6 +9,7 @@ struct ChannelScreen: View {
     let id: UID
     @State private var sort = YouTubeVideoSort.newest
     @State private var detail: ChannelDetail?
+    @State private var videos = ChannelVideos()
     @State private var failed = false
     @State private var together: WatchTogetherModel?
 
@@ -29,8 +30,12 @@ struct ChannelScreen: View {
                         LazyVGrid(
                             columns: [GridItem(.adaptive(minimum: 220), spacing: 16, alignment: .top)], spacing: 18
                         ) {
-                            ForEach(detail.videos, id: \.id) {
-                                VideoTile(video: $0, showsChannel: false, here: [.channel])
+                            let loaded = videos.pager?.items ?? []
+                            ForEach(loaded, id: \.id) { video in
+                                VideoTile(video: video, showsChannel: false, here: [.channel])
+                                    .onAppear {
+                                        if video.id == loaded.last?.id { Task { await videos.pager?.loadMore() } }
+                                    }
                             }
                         }
                     }
@@ -46,7 +51,7 @@ struct ChannelScreen: View {
         }
         .loading(on: "\(id)/\(sort.rawValue)/\(browser.revision)/\(app.live.library)") { await load() }
         // Sorted by plays, the order follows watch state.
-        .rereadingOnWatch(sort == .played, naming: sort == .played ? [] : Set(detail?.videos.map(\.id) ?? [])) {
+        .rereadingOnWatch(sort == .played, naming: sort == .played ? [] : Set(videos.pager?.items.map(\.id) ?? [])) {
             await load()
         }
         // Watch together plays what Play does.
@@ -56,8 +61,11 @@ struct ChannelScreen: View {
     }
 
     private func load() async {
-        detail = try? await app.youtubeModel?.channel(id, sort: sort)
-        failed = detail == nil
+        let header = try? await app.youtubeModel?.channel(id)
+        // The page shows once its first screenful has.
+        if header != nil, let youTube = app.youtubeModel { await videos.load(id, sort: sort, from: youTube) }
+        detail = header
+        failed = header == nil
     }
 
     private func header(_ detail: ChannelDetail) -> some View {
@@ -79,7 +87,7 @@ struct ChannelScreen: View {
                     ContainerPlayButtons(
                         label: (video?.positionMs ?? 0) > 0 ? "Resume" : "Play", playId: video?.id,
                         play: { if let video { browser.play(video) } },
-                        shuffle: detail.videos.isEmpty ? nil : { shuffle(detail.videos) }, together: together)
+                        shuffle: videos.pager?.items.isEmpty == false ? { shuffle() } : nil, together: together)
                     WatchedButton(step: step) {
                         Task {
                             do {
@@ -104,8 +112,11 @@ struct ChannelScreen: View {
         }
     }
 
-    private func shuffle(_ videos: [YouTubeVideo]) {
+    private func shuffle() {
         guard let profile = app.activeProfile?.id else { return }
-        browser.shuffle(videos.map(Item.init(video:)), downloads: app.downloads, profile: profile)
+        Task {
+            let all = await videos.all()
+            browser.shuffle(all.map(Item.init(video:)), downloads: app.downloads, profile: profile)
+        }
     }
 }

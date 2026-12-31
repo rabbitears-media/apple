@@ -172,15 +172,15 @@ final class YouTubeModelTests: XCTestCase {
         XCTAssertEqual(all.matching(.init()).count, 3)
     }
 
-    func testChannelHasItsVideosInTheChosenOrderAndAnEmptyOneIsFound() async throws {
+    func testChannelHasItsHeaderAndWhatPlayPlaysAndAnEmptyOneIsFound() async throws {
         let youTube = model(try library())
         let detail = try await youTube.channel(60)
         XCTAssertEqual(detail.channel.title, "Workbench Weekly")
-        XCTAssertEqual(detail.videos.map(\.id), [70, 71, 72])
-        let oldest = try await youTube.channel(60, sort: .oldest)
-        XCTAssertEqual(oldest.videos.map(\.id), [71, 70, 72])
+        XCTAssertEqual(detail.channel.videoCount, 3)
+        XCTAssertEqual(detail.play?.id, 70, "in progress")
         let empty = try await youTube.channel(62)
-        XCTAssertEqual([empty.channel.videoCount, empty.videos.count], [0, 0])
+        XCTAssertEqual(empty.channel.videoCount, 0)
+        XCTAssertNil(empty.play)
     }
 
     func testVideoHasMoreFromItsChannelWithoutItself() async throws {

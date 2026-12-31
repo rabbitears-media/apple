@@ -74,12 +74,11 @@ extension [YouTubeChannel] {
     }
 }
 
-/// Channel: the header and every video in the chosen order.
+/// Channel: the header, whose videos `ChannelVideos` pages.
 public struct ChannelDetail: Equatable, Sendable {
     public let channel: YouTubeChannel
-    public let videos: [YouTubeVideo]
-    /// What Play plays, whatever order `videos` is in: the video in progress, else the newest, newest-first
-    /// being a channel's sequence.
+    /// What Play plays, whatever order the videos are listed in: the video in progress, else the newest,
+    /// newest-first being a channel's sequence.
     public let play: YouTubeVideo?
 
     /// Whether Play resumes `play`, which the channel's Play button and its menus' Play read as Resume.
@@ -143,11 +142,10 @@ public final class YouTubeModel {
         try await read { db, me in try YouTubeRows.channels(db, me, sort: sort, reversed: reversed) }
     }
 
-    public func channel(_ id: UID, sort: YouTubeVideoSort = .newest) async throws -> ChannelDetail {
+    public func channel(_ id: UID) async throws -> ChannelDetail {
         try await read { db, me in
             let channel = try found(YouTubeRows.channels(db, me, id: id, audience: .open))
-            let videos = try YouTubeRows.videos(db, me, .init(channelId: id, sort: sort, limit: .max - 1)).0
-            return ChannelDetail(channel: channel, videos: videos, play: try Self.play(db, me, channel: id))
+            return ChannelDetail(channel: channel, play: try Self.play(db, me, channel: id))
         }
     }
 

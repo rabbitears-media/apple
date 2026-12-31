@@ -9,6 +9,7 @@ struct ChannelView: View {
     @Environment(AppModel.self) private var app
     let id: UID
     @State private var detail: ChannelDetail?
+    @State private var videos = ChannelVideos()
     @State private var failure: String?
     @State private var together: WatchTogetherModel?
 
@@ -27,7 +28,7 @@ struct ChannelView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { BrowseToolbar() }
         .loading(on: id) { await load() }
-        .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
+        .refreshingOnWatch(of: Set(videos.pager?.items.map(\.id) ?? [])) { await load() }
         .together(on: detail?.play?.id, $together) { watch, ms in
             if let video = detail?.play {
                 browser.play(Item(video: video), in: catalog.catalog, from: ms, together: watch)
@@ -37,7 +38,10 @@ struct ChannelView: View {
 
     private func load() async {
         do {
-            detail = try await services.youtube.channel(id)
+            let header = try await services.youtube.channel(id)
+            // The page shows once its first screenful has.
+            await videos.load(id, sort: .newest, from: services.youtube)
+            detail = header
             failure = nil
         } catch {
             failure = AppError.from(error).localizedDescription
@@ -67,9 +71,14 @@ struct ChannelView: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Videos").font(.system(size: 17, weight: .bold))
+                let pager = videos.pager
                 ColumnGrid(.videos) {
-                    ForEach(detail.videos, id: \.id) { VideoTile(video: $0, caption: .age, here: [.channel]) }
+                    ForEach(pager?.items ?? [], id: \.id) { video in
+                        VideoTile(video: video, caption: .age, here: [.channel])
+                            .onAppear { if video.id == pager?.items.last?.id { Task { await pager?.loadMore() } } }
+                    }
                 }
+                if let error = pager?.error { ErrorNote(text: error) { Task { await pager?.loadMore() } } }
             }
         }
         .padding(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
@@ -91,9 +100,13 @@ struct ChannelView: View {
                 }
             }
         } icons: {
-            let videos = detail.videos.map(Item.init(video:))
-            if videos.contains(where: VideoQueue.shuffles) {
-                ShuffleButton { browser.shuffle(videos, downloads: app.downloads, profile: catalog.profileId) }
+            if videos.canShuffle {
+                ShuffleButton {
+                    Task {
+                        let all = await videos.all().map(Item.init(video:))
+                        browser.shuffle(all, downloads: app.downloads, profile: catalog.profileId)
+                    }
+                }
             }
             WatchedButton(step: status) {
                 Task {

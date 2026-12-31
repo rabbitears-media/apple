@@ -220,6 +220,7 @@ struct ChannelView: View {
     @Environment(CatalogModel.self) private var catalog
     let id: UID
     @State private var detail: ChannelDetail?
+    @State private var videos = ChannelVideos()
     @State private var loaded = false
     @State private var together: WatchTogetherModel?
 
@@ -228,7 +229,9 @@ struct ChannelView: View {
             VStack(alignment: .leading, spacing: 50) {
                 if let detail {
                     header(detail)
-                    VideoGrid(title: "Videos", videos: detail.videos, showsChannel: false)
+                    VideoGrid(
+                        title: "Videos", videos: videos.pager?.items ?? [], showsChannel: false,
+                        more: { await videos.pager?.loadMore() })
                 } else if loaded {
                     Text("Not available").font(.system(size: 34)).foregroundStyle(Theme.secondary)
                         .frame(maxWidth: .infinity).padding(80)
@@ -244,12 +247,15 @@ struct ChannelView: View {
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
         .loading(on: "\(id)/\(browser.returns)/\(app.live.library)") { await load() }
-        .refreshingOnWatch(of: Set(detail?.videos.map(\.id) ?? [])) { await load() }
+        .refreshingOnWatch(of: Set(videos.pager?.items.map(\.id) ?? [])) { await load() }
         .modifier(ContainerTogether(item: detail?.play.map(Item.init(video:)), together: $together))
     }
 
     private func load() async {
-        detail = try? await app.youTubeModel?.channel(id)
+        let header = try? await app.youTubeModel?.channel(id)
+        // The page shows once its first screenful has.
+        if header != nil, let youTube = app.youTubeModel { await videos.load(id, sort: .newest, from: youTube) }
+        detail = header
         loaded = true
     }
 
@@ -295,8 +301,12 @@ extension ChannelView {
                 .playsOnPlayKey { browser.play(video) }
                 .buttonStyle(TVButtonStyle(primary: true))
             }
-            ShuffleButton(
-                items: detail.videos.map(Item.init(video:)), browser: browser, app: app, profile: catalog.profileId)
+            ShuffleButton(enabled: videos.canShuffle) {
+                Task {
+                    let all = await videos.all().map(Item.init(video:))
+                    browser.shuffle(all, downloads: app.downloads, profile: catalog.profileId)
+                }
+            }
             let step = catalog.catalog.watchStep(channel: channel.id)
             WatchedButton(step: step) {
                 Task {
@@ -305,7 +315,7 @@ extension ChannelView {
                     } catch {
                         app.live.say(error.localizedDescription)
                     }
-                    self.detail = try? await app.youTubeModel?.channel(id)
+                    await load()
                 }
             }
             FavoriteButton(id: channel.id)
@@ -321,7 +331,7 @@ extension ChannelView {
                     do { try await app.youTubeModel?.setAudience(audience, channel: channel.id) } catch {
                         app.live.say(error.localizedDescription)
                     }
-                    self.detail = try? await app.youTubeModel?.channel(id)
+                    await load()
                 }
             } perform: { entry in
                 if entry == .watchTogether { Task { await together?.open() } }
@@ -334,12 +344,17 @@ struct VideoGrid: View {
     let title: String
     let videos: [YouTubeVideo]
     var showsChannel = true
+    /// Reads more of the videos, as the grid nears its end.
+    var more: (() async -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             Text(title).font(.system(size: 34, weight: .bold))
             LazyVGrid(columns: videoColumns, alignment: .leading, spacing: 50) {
-                ForEach(videos, id: \.id) { VideoTile(video: $0, showsChannel: showsChannel) }
+                ForEach(Array(videos.enumerated()), id: \.element.id) { index, video in
+                    VideoTile(video: video, showsChannel: showsChannel)
+                        .onAppear { if let more, index >= videos.count - 8 { Task { await more() } } }
+                }
             }
         }
         .focusSection()

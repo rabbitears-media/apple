@@ -50,7 +50,10 @@ final class ChannelPlayTests: XCTestCase {
     func testPlayResumesTheVideoInProgress() async throws {
         let youTube = try model(1)
         for sort in [YouTubeVideoSort.newest, .oldest, .title] {
-            let detail = try await youTube.channel(60, sort: sort)
+            let videos = ChannelVideos()
+            await videos.load(60, sort: sort, from: youTube)
+            XCTAssertEqual(videos.pager?.items.count, 3, "\(sort)")
+            let detail = try await youTube.channel(60)
             XCTAssertEqual(detail.play?.id, 71, "\(sort)")
             XCTAssertTrue(detail.resumes, "\(sort)")
         }
@@ -62,7 +65,10 @@ final class ChannelPlayTests: XCTestCase {
     func testPlayIsTheNewestVideoWithNoneInProgress() async throws {
         let youTube = try model(2)
         for sort in [YouTubeVideoSort.newest, .oldest, .title] {
-            let detail = try await youTube.channel(60, sort: sort)
+            let videos = ChannelVideos()
+            await videos.load(60, sort: sort, from: youTube)
+            XCTAssertEqual(videos.pager?.items.count, 3, "\(sort)")
+            let detail = try await youTube.channel(60)
             XCTAssertEqual(detail.play?.id, 72, "\(sort)")
             XCTAssertFalse(detail.resumes, "\(sort)")
         }

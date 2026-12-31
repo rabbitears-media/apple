@@ -9,6 +9,7 @@ import XCTest
 final class YouTubeBoardTests: XCTestCase {
     var fixture: ReplicaFixture!
     var replica: Replica!
+    var youTube: YouTubeModel!
     var board: YouTubeBoard!
 
     /// Workbench Weekly (60) with 101 videos, one more than a page, the
@@ -28,10 +29,9 @@ final class YouTubeBoardTests: XCTestCase {
             try db.watch(300, for: 1, watched: true)
         }
         let client = ServerEndpoint(userInput: "192.168.1.9")!.client(token: "t", transport: RoutingTransport())
-        board = YouTubeBoard(
-            youTube: YouTubeModel(
-                client: client, replica: replica, queue: ActionQueue(replica: replica, client: client),
-                profileId: 1))
+        youTube = YouTubeModel(
+            client: client, replica: replica, queue: ActionQueue(replica: replica, client: client), profileId: 1)
+        board = YouTubeBoard(youTube: youTube)
     }
 
     override func tearDown() async throws { fixture.remove() }
@@ -72,6 +72,63 @@ final class YouTubeBoardTests: XCTestCase {
         await board.load(.channels, sort: .title, filters: .init())
         XCTAssertEqual(board.caption(.channels, filters: .init()), "2 channels")
         XCTAssertEqual(board.caption(.channels, filters: .init(on: [.unwatched])), "1 of 2 channels")
+    }
+
+    func testAChannelsVideosComeInTheChosenOrderUnderEachSort() async throws {
+        try await replica.seed { db in
+            try db.channel(62, "Mixed")
+            try db.video(400, "Bravo", channel: 62, published: "2026-03-01T00:00:00Z", durationMs: 2000)
+            try db.video(401, "Alpha", channel: 62, published: "2026-01-01T00:00:00Z", durationMs: 1000)
+            try db.video(402, "Charlie", channel: 62, published: "2026-02-01T00:00:00Z", durationMs: 3000)
+        }
+        let expected: [(YouTubeVideoSort, [UID])] = [
+            (.newest, [400, 402, 401]), (.oldest, [401, 402, 400]), (.title, [401, 400, 402]),
+            (.length, [402, 400, 401]),
+        ]
+        for (sort, order) in expected {
+            let videos = ChannelVideos()
+            await videos.load(62, sort: sort, from: youTube)
+            XCTAssertEqual(videos.pager?.items.map(\.id), order, "\(sort)")
+            XCTAssertEqual(videos.pager?.done, true)
+        }
+    }
+
+    func testAChannelsVideosPageAHundredAtATime() async throws {
+        let videos = ChannelVideos()
+        await videos.load(60, sort: .newest, from: youTube)
+        let pager = try XCTUnwrap(videos.pager)
+        XCTAssertEqual(pager.items.map(\.id), (101...200).reversed().map(UID.n))
+        XCTAssertEqual(pager.total, 101, "counted, not read")
+        XCTAssertFalse(pager.done)
+        await pager.loadMore()
+        XCTAssertEqual(pager.items.last?.id, 100)
+        XCTAssertTrue(pager.done)
+    }
+
+    func testAChannelsVideosStayInPlaceOnAWatchChangeButNewSortOrChannelStartsOver() async throws {
+        let videos = ChannelVideos()
+        await videos.load(60, sort: .length, from: youTube)
+        await videos.pager?.loadMore()
+        let pager = try XCTUnwrap(videos.pager)
+        XCTAssertEqual(pager.items.count, 101)
+        try await replica.seed { try $0.watch(200, for: 1, watched: true) }
+        await videos.load(60, sort: .length, from: youTube)
+        XCTAssertTrue(videos.pager === pager, "re-read in place")
+        XCTAssertEqual(pager.items.count, 101, "every page loaded is read again")
+        XCTAssertEqual(pager.items.first?.watched, true)
+        await videos.load(60, sort: .oldest, from: youTube)
+        XCTAssertFalse(videos.pager === pager)
+        XCTAssertEqual(videos.pager?.items.count, 100, "a new sort starts at the first page")
+        await videos.load(61, sort: .oldest, from: youTube)
+        XCTAssertEqual(videos.pager?.items.map(\.id), [300])
+    }
+
+    func testShuffleReadsEveryVideoOfTheChannel() async throws {
+        let videos = ChannelVideos()
+        await videos.load(60, sort: .newest, from: youTube)
+        XCTAssertEqual(videos.pager?.items.count, 100)
+        let all = await videos.all()
+        XCTAssertEqual(Set(all.map(\.id)), Set((100...200).map(UID.n)))
     }
 
     func testRefreshRereadsTheLoadedPagesInPlace() async throws {

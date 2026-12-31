@@ -58,3 +58,37 @@ public final class YouTubeBoard {
         await videos?.refresh()
     }
 }
+
+/// A channel's videos in the chosen order, a page at a time as its grid scrolls (`loadMore`).
+@MainActor
+@Observable
+public final class ChannelVideos {
+    public private(set) var pager: Pager<YouTubeVideo>?
+    private var channel: UID?
+    private var sort: YouTubeVideoSort?
+
+    public init() {}
+
+    /// Lists the first page for a channel or sort not listed yet, keeping what shows until it arrives; else
+    /// re-reads the pages loaded in place, so a watch change or a return from the player keeps the scroll position.
+    public func load(_ id: UID, sort: YouTubeVideoSort, from youTube: YouTubeModel) async {
+        if channel == id, self.sort == sort, let pager { return await pager.refresh() }
+        if channel != id { pager = nil }
+        let next = Pager(counted: { offset in try await youTube.videos(sort: sort, channelId: id, offset: offset) })
+        await next.loadMore()
+        pager = next
+        (channel, self.sort) = (id, sort)
+    }
+
+    /// Whether Shuffle has anything to play: a video listed the server has a file for, or pages not yet read.
+    public var canShuffle: Bool {
+        guard let pager else { return false }
+        return !pager.done || pager.items.contains { VideoQueue.shuffles(Item(video: $0)) }
+    }
+
+    /// Every video of the channel, for Shuffle: the pages not yet read are read first.
+    public func all() async -> [YouTubeVideo] {
+        await pager?.loadAll()
+        return pager?.items ?? []
+    }
+}
