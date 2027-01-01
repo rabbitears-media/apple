@@ -146,8 +146,8 @@ extension View {
         modifier(NeedsServer(action: action, id: id))
     }
 
-    /// Fades a title's tile while offline when nothing of it plays from this
-    /// device; it still opens, as its details read from the replica.
+    /// Fades a title's tile while `AppModel.dimmed`; it still opens, as its
+    /// details read from the replica.
     public func dimmedOffline(_ id: UID) -> some View { modifier(DimmedOffline(id: id)) }
 
     /// Hosts what Download asks: This is a lot for a big request, and why one could not start.
@@ -194,12 +194,7 @@ private struct DimmedOffline: ViewModifier {
     let id: UID
 
     func body(content: Content) -> some View {
-        let dim =
-            if let store = app.downloads, store.offline, let profile = app.activeProfile?.id {
-                !store.isPlayable(id, profile: profile)
-            } else {
-                false
-            }
+        let dim = app.dimmed(id)
         content.opacity(dim ? 0.35 : 1).saturation(dim ? 0 : 1)
     }
 }

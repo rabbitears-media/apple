@@ -135,11 +135,7 @@ extension AppModel {
                 library: AppModel.bytes(in: replicaDirectory), artwork: Int64(URLCache.shared.currentDiskUsage),
                 downloads: downloadsDirectory.map(AppModel.bytes(in:)))
         }.value
-        let replica = sync?.replica
-        let version: Int64? =
-            replica?.isEmpty == false
-            ? (try? await replica?.read { try Int64.fetchOne($0, sql: "SELECT version FROM sync_state") }) ?? nil
-            : nil
+        let held = await sync?.replica.held()
         let connection = await Self.connection()
         let engine = sync?.engine
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
@@ -150,10 +146,10 @@ extension AppModel {
             ("Server version", serverVersion ?? "Unknown"),
             ("Built for API", ActionQueue.apiVersion),
             ("Sync schema", Self.schemas(engine?.ranges)),
-            ("Last sync", Self.lastSync(engine, online: details.online)),
+            ("Last sync", Self.lastSync(held, engine, online: details.online)),
             (
                 "Library replica",
-                "Version \(version.map(String.init) ?? "none") · \(Format.bytes(details.sizes.library))"
+                "Version \(held.map { String($0.version) } ?? "none") · \(Format.bytes(details.sizes.library))"
             ),
             ("Device", me.map { "\($0.device.name) · \($0.device.id)" }),
             ("Household", me?.household?.name),
@@ -232,6 +228,7 @@ extension AppModel {
         store.serverKey = nil
         store.insecureServers = []
         store.serverName = nil
+        store.serverVersion = nil
         store.profileMemories = [:]
         keepTimeZone(nil)
         for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
@@ -280,7 +277,8 @@ extension AppModel {
         return mine + " · server \(span(Int64(ranges.schemaMin), Int64(ranges.schemaMax)))"
     }
 
-    private static func lastSync(_ engine: SyncEngine?, online: Bool) -> String {
+    /// Never without what a sync brings; Unknown for a replica kept from before it recorded when.
+    private static func lastSync(_ held: Replica.Held?, _ engine: SyncEngine?, online: Bool) -> String {
         let state: String
         if engine?.unsupported == true || engine?.serverBehind == true {
             state = "Needs update"
@@ -291,7 +289,7 @@ extension AppModel {
         } else {
             state = "Synced"
         }
-        let at = engine?.lastSynced?.formatted(date: .abbreviated, time: .standard) ?? "Never"
+        let at = held.map { $0.at?.formatted(date: .abbreviated, time: .standard) ?? "Unknown" } ?? "Never"
         return "\(at) · \(state)"
     }
 
@@ -339,6 +337,26 @@ extension AppModel {
             }
             monitor.start(queue: .global(qos: .userInitiated))
         }
+    }
+}
+
+extension Replica {
+    /// The server's version this holds, and when it last caught up, where it says.
+    fileprivate struct Held {
+        let version: Int64
+        let at: Date?
+    }
+
+    /// Nil without a replica, or once one is to be replaced.
+    fileprivate func held() async -> Held? {
+        guard !isEmpty else { return nil }
+        let held = try? await read { db in
+            try Row.fetchOne(db, sql: "SELECT version, synced_at FROM sync_state").map { row in
+                let ms: Int64? = row["synced_at"]
+                return Held(version: row["version"], at: ms.map { Date(timeIntervalSince1970: Double($0) / 1000) })
+            }
+        }
+        return held ?? nil
     }
 }
 

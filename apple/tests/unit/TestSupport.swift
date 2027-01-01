@@ -57,6 +57,7 @@ final class MemoryCredentialStore: CredentialStore {
     var serverKey: ServerPin?
     var insecureServers: Set<URL> = []
     var serverName: String?
+    var serverVersion: String?
     var serverTimeZone: String?
     var profileMemories: [String: ProfileMemory] = [:]
     /// Each read counts: in the app each is a keychain query.

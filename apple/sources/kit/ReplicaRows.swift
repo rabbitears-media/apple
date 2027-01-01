@@ -31,7 +31,8 @@ enum ReplicaRows {
     }
 
     /// Each credit the server shows, with the columns of `credit`: a table to read FROM under an alias.
-    static let shownCredits = "(SELECT c.* FROM credit c JOIN shown_credit sc ON sc.credit_id = c.id)"
+    /// TMDB alone names credits, so all of them show while its metadata does.
+    static let shownCredits = "(SELECT c.* FROM credit c WHERE \(usesRemote))"
 
     /// When the metadata shown for item `key` was fetched: TMDB's while the server shows it, else the
     /// local one's.

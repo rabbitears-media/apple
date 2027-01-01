@@ -22,20 +22,20 @@ extension DownloadStore {
     public func isPlayable(_ id: UID, profile: UID) -> Bool { playable(profile: profile).contains(id) }
 
     /// Since a call found no server, until one reaches it.
-    public var offline: Bool { offlineFilter.offline }
+    public var offline: Bool { offlineFilter.reached == false }
 
     /// The library grids' Downloaded filter, one for every grid. Going
     /// offline switches it on and the server's return off again, unless it
     /// was switched by hand in between.
     public var downloadedOnly: Bool {
         get { offlineFilter.on }
-        set { offlineFilter = OfflineFilter(offline: offline, on: newValue, automatic: false) }
+        set { offlineFilter = OfflineFilter(reached: offlineFilter.reached, on: newValue, automatic: false) }
     }
 
     /// Writes only a change, as every call that reaches the server says so.
     func setOffline(_ offline: Bool) {
-        guard offline != self.offline else { return }
-        offlineFilter.offline = offline
+        guard offlineFilter.reached != !offline else { return }
+        offlineFilter.reached = !offline
         if offline, !offlineFilter.on {
             (offlineFilter.on, offlineFilter.automatic) = (true, true)
         } else if !offline, offlineFilter.automatic {
@@ -54,7 +54,8 @@ extension DownloadStore {
 }
 
 struct OfflineFilter {
-    var offline = false
+    /// Whether the server answered the last call to end; nil until one has.
+    var reached: Bool?
     var on = false
     /// Switched on by going offline, so the server's return switches it off.
     var automatic = false
@@ -76,6 +77,15 @@ extension AppModel {
     /// Whether `action` is certain to fail now for the active profile.
     public func needsServer(_ action: ServerAction, _ id: UID? = nil) -> Bool {
         downloads?.blocks(action, id, profile: activeProfile?.id) == true
+    }
+
+    /// Whether a title's tile fades: nothing of it plays from this device, and the server has yet to answer
+    /// this launch or no longer does. Unlike `needsServer`, it does not wait for a call to fail.
+    public func dimmed(_ id: UID) -> Bool {
+        guard let downloads, downloads.offlineFilter.reached != true, let profile = activeProfile?.id else {
+            return false
+        }
+        return !downloads.isPlayable(id, profile: profile)
     }
 
     /// What the Downloaded filter keeps while it is on; nil while it is off, as where nothing downloads.

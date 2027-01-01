@@ -141,4 +141,97 @@ final class OfflineModeTests: XCTestCase {
             "a downloaded title still plays")
         XCTAssertTrue(store.blocks(.play, 20, profile: 2), "only for the profile whose download it is")
     }
+
+    // MARK: A launch
+
+    /// The app's next launch on this device, Avery remembered and `downloads` its store.
+    private func relaunch(_ downloads: DownloadStore?, serverKey: ServerPin? = nil) throws -> AppModel {
+        try harness.keep(me: Fixtures.me)
+        harness.objects["GET /me"] = Fixtures.me
+        let credentials = MemoryCredentialStore()
+        credentials.server = harness.endpoint.baseURL
+        credentials.token = "tok-1"
+        credentials.serverKey = serverKey
+        credentials.profileMemories["\(harness.endpoint.baseURL.absoluteString) \(UID.n(1))"] =
+            ProfileMemory(remember: true, skipPin: true, lastProfileId: 1)
+        return AppModel(
+            store: credentials, deviceName: "iPhone", transport: harness.transport, downloads: downloads,
+            replicaDirectory: harness.fixture.directory)
+    }
+
+    /// What a launch reads of the downloads the last one kept.
+    private func keptDownloads() -> DownloadStore {
+        DownloadStore(directory: harness.directory, downloader: harness.downloader, facts: { DeviceFacts.decoder })
+    }
+
+    func testALaunchDimsWhatIsNotHereUntilTheServerAnswersAndDisablesNothing() async throws {
+        let gate = Gate()
+        defer { gate.open() }
+        let downloads = keptDownloads()
+        let app = try relaunch(downloads)
+        harness.transport.hold = { _ in try await gate.wait() }
+        let launch = Task { await app.restore() }
+        try await until { app.phase == .browsing }
+
+        XCTAssertTrue(app.dimmed(30))
+        XCTAssertFalse(app.dimmed(20), "a downloaded title plays either way")
+        XCTAssertFalse(downloads.offline)
+        XCTAssertFalse(downloads.downloadedOnly)
+        XCTAssertEqual(ServerAction.allCases.filter { app.needsServer($0, 30) }, [])
+
+        gate.open()
+        await launch.value
+        XCTAssertFalse(app.dimmed(30))
+    }
+
+    func testALaunchWithNoServerStaysDimmedAndIsOffline() async throws {
+        let downloads = keptDownloads()
+        let app = try relaunch(downloads)
+        harness.goOffline()
+        await app.restore()
+        XCTAssertEqual(app.phase, .browsing)
+        XCTAssertTrue(app.dimmed(30))
+        XCTAssertFalse(app.dimmed(20))
+        XCTAssertTrue(downloads.offline)
+        XCTAssertTrue(downloads.downloadedOnly)
+        XCTAssertTrue(app.needsServer(.play, 30))
+    }
+
+    /// Me goes unanswered as the launch asks it, and nothing else asks the server but sync.
+    func testSyncReachingTheServerAloneEndsOffline() async throws {
+        let downloads = keptDownloads()
+        let app = try relaunch(downloads)
+        harness.goOffline()
+        await app.restore()
+        harness.objects["GET /sync/changes"] = SyncFixture.diff(version: 1)
+        harness.transport.failure = nil
+        let engine = try XCTUnwrap(app.sync).engine
+        // The launch's own pass, which a call joins, may be one that failed.
+        try await until { (try? await engine.catchUp()) != nil }
+        XCTAssertFalse(app.dimmed(30))
+        XCTAssertFalse(downloads.offline)
+        XCTAssertFalse(downloads.downloadedOnly)
+    }
+
+    func testAServerAnsweringALaunchWithErrorsAloneIsReached() async throws {
+        let app = try relaunch(
+            keptDownloads(),
+            serverKey: ServerPin(
+                serverId: KeyFixture.serverId, spkiSha256: KeyFixture.pin, address: harness.endpoint.baseURL))
+        harness.transport.respond = { sent in
+            sent.path == "/health"
+                ? (.ok, KeyFixture.health(KeyFixture.serverId)) : (.internalServerError, Fixtures.error("internal"))
+        }
+        await app.restore()
+        XCTAssertEqual(app.phase, .browsing)
+        XCTAssertFalse(app.dimmed(30))
+    }
+
+    func testWhereNothingDownloadsNothingDims() async throws {
+        let app = try relaunch(nil)
+        harness.goOffline()
+        await app.restore()
+        XCTAssertEqual(app.phase, .browsing)
+        XCTAssertFalse(app.dimmed(30))
+    }
 }

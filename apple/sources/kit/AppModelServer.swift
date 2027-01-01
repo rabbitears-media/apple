@@ -23,14 +23,16 @@ extension AppModel {
         return store.server?.scheme != "http" || store.serverKey != nil
     }
 
-    /// The signed-in server's version, as its Health last said this launch.
-    public var serverVersion: String? { endpoint.flatMap { serverVersions[$0.baseURL] } }
+    /// The signed-in server's version, as its Health last said, from the store until it answers.
+    public var serverVersion: String? {
+        endpoint.flatMap { serverVersions[$0.baseURL] ?? ($0.baseURL == store.server ? store.serverVersion : nil) }
+    }
 
     /// The name of a server checked or picked before signing in.
     public func serverName(at server: ServerEndpoint?) -> String { name(of: server?.baseURL) }
 
     /// Asks the server its name; no answer, or one without a name, keeps
-    /// what is known. Only the stored server's name is kept between launches.
+    /// what is known. Only the stored server's name and version are kept between launches.
     public func learnName(_ server: ServerEndpoint) async { try? await health(server) }
 
     /// Whether the signed-in server answers now, asked past every kept and
@@ -179,6 +181,7 @@ extension AppModel {
         let health = try await ServerRoute.within(checkTimeout) { try await client.getHealth().ok.body.json }
         if server.baseURL == store.server { keepTimeZone(health.timeZone) }
         serverVersions[server.baseURL] = health.version
+        if server.baseURL == store.server { store.serverVersion = health.version }
         publicURLs[server.baseURL] = health.publicUrl.flatMap(URL.init(string:)).flatMap {
             ["http", "https"].contains($0.scheme) && $0.host() != nil ? $0 : nil
         }

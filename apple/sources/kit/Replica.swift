@@ -132,14 +132,18 @@ public final class Replica: Sendable {
             return (words[0], Set(words.dropFirst()))
         })
 
-    /// Closes and deletes a replica that lacks a table or view of `shipped`,
-    /// or a column of one, keeping the queue, so the store is empty until a
-    /// snapshot; a view that no longer prepares counts as lacking. True when
-    /// it did. For between `open` and the first read.
+    /// Names of `shipped` that nothing here reads: a replica may lack one,
+    /// and a page's rows for one it holds as a view are passed over.
+    static let retired: Set<String> = ["shown_credit"]
+
+    /// Closes and deletes a replica that lacks a table or view of `shipped`
+    /// not `retired`, or a column of one, keeping the queue, so the store is
+    /// empty until a snapshot; a view that no longer prepares counts as
+    /// lacking. True when it did. For between `open` and the first read.
     public func dropOutdated() -> Bool {
         guard let pool = state.withLock({ $0.pool }) else { return false }
         let holds = try? pool.read { db in
-            try Self.shipped.allSatisfy { name, columns in
+            try Self.shipped.filter { !Self.retired.contains($0.key) }.allSatisfy { name, columns in
                 let held = try String.fetchAll(
                     db, sql: "SELECT name FROM pragma_table_info(?, 'main')", arguments: [name])
                 return columns.isSubset(of: held)
@@ -166,8 +170,11 @@ public final class Replica: Sendable {
         var configuration = Configuration()
         configuration.prepareDatabase { [shownTo] db in ReplicaPeople.register(db) { shownTo.id.withLock { $0 } } }
         try DatabaseQueue(path: path, configuration: configuration).write { db in
-            try db.execute(sql: "CREATE TABLE sync_state (version INTEGER NOT NULL, cursor TEXT)")
-            try db.execute(sql: "INSERT INTO sync_state VALUES (?, NULL)", arguments: [version])
+            try db.execute(
+                sql: "CREATE TABLE sync_state (version INTEGER NOT NULL, cursor TEXT, \(Self.syncedAt))")
+            try db.execute(
+                sql: "INSERT INTO sync_state VALUES (?, NULL, ?)",
+                arguments: [version, Int64(Date().timeIntervalSince1970 * 1000)])
             try Self.installOwn(db)
             try prepare(db)
         }

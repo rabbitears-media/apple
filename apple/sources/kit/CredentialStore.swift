@@ -2,7 +2,7 @@ import Foundation
 import RabbitEarsAPI
 import Security
 
-/// Where the device token, the last server and its name and key, the
+/// Where the device token, the last server and its name, version and key, the
 /// servers agreed to without encryption, and each adult's profile memory
 /// live between launches.
 public protocol CredentialStore: AnyObject {
@@ -14,6 +14,8 @@ public protocol CredentialStore: AnyObject {
     var insecureServers: Set<URL> { get set }
     /// What `server` last said it is called.
     var serverName: String? { get set }
+    /// The version `server` last said it runs.
+    var serverVersion: String? { get set }
     /// The IANA zone `server` last said it keeps local time in.
     var serverTimeZone: String? { get set }
     var token: String? { get set }
@@ -63,6 +65,11 @@ public final class KeychainCredentialStore: CredentialStore {
     public var serverName: String? {
         get { defaults.string(forKey: "serverName") }
         set { defaults.set(newValue, forKey: "serverName") }
+    }
+
+    public var serverVersion: String? {
+        get { defaults.string(forKey: "serverVersion") }
+        set { defaults.set(newValue, forKey: "serverVersion") }
     }
 
     public var serverTimeZone: String? {

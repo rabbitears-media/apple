@@ -72,6 +72,7 @@ final class TroubleshootingTests: XCTestCase {
         XCTAssertNil(app.store.token)
         XCTAssertNil(app.store.server, "back to the first run")
         XCTAssertNil(app.store.serverName)
+        XCTAssertNil(app.store.serverVersion)
         XCTAssertEqual(app.store.profileMemories, [:])
         XCTAssertNil(defaults.object(forKey: "sort.movies"))
         XCTAssertFalse(app.fixture.exists(app.fixture.directory))
@@ -91,6 +92,93 @@ final class TroubleshootingTests: XCTestCase {
         XCTAssertTrue(details.online)
         XCTAssertFalse(details.text.contains("Robin"), "no other person is shown")
         XCTAssertTrue(details.text.contains("Household: Avery"))
+    }
+
+    private func rows(_ model: AppModel) async -> [String: String] {
+        let details = await model.troubleshooting(facts: .decoder)
+        let rows = Dictionary(details.rows.map { ($0.label, $0.value) }, uniquingKeysWith: { $1 })
+        for text in [details.text, details.report] {
+            XCTAssertTrue(text.contains("Last sync: \(rows["Last sync"] ?? "?")"), "copied and sent alike")
+        }
+        return rows
+    }
+
+    /// The sync row's time, its state taken off.
+    private func syncedAt(_ rows: [String: String]) -> String? {
+        rows["Last sync"]?.components(separatedBy: " · ").first
+    }
+
+    func testALaunchOfflineStillKnowsTheLastSyncAndTheServersVersion() async throws {
+        _ = try await browsing()
+        try await until { app.store.serverName != nil || app.model.serverVersion != nil }
+        let before = await rows(app.model)
+        XCTAssertTrue(before["Last sync"]?.hasSuffix(" · Synced") == true, before["Last sync"] ?? "")
+        XCTAssertNotEqual(syncedAt(before), "Never")
+
+        app.routes.failure = URLError(.cannotConnectToHost)
+        let next = app.relaunch()
+        await next.restore()
+        let after = await rows(next)
+        XCTAssertEqual(after["Server version"], "1.0.0")
+        XCTAssertEqual(after["Last sync"], syncedAt(before).map { "\($0) · Offline" })
+    }
+
+    func testAPassThatCatchesUpMovesTheLastSyncAndOneThatDoesNotLeavesIt() async throws {
+        let sync = try await browsing()
+        try await sync.replica.seed {
+            try $0.execute(sql: "DELETE FROM queue.action")
+            try $0.execute(sql: "UPDATE sync_state SET synced_at = 0")
+        }
+        let epoch = Date(timeIntervalSince1970: 0).formatted(date: .abbreviated, time: .standard)
+        app.routes.failure = URLError(.cannotConnectToHost)
+        try? await sync.engine.catchUp()
+        let offline = await rows(app.model)
+        XCTAssertEqual(offline["Last sync"], "\(epoch) · Offline")
+
+        app.routes.failure = nil
+        try await sync.engine.catchUp()
+        let online = await rows(app.model)
+        XCTAssertNotEqual(syncedAt(online), epoch)
+    }
+
+    /// A replica a build without the time left is upgraded in place, and says so until it next catches up.
+    func testAReplicaKeptWithoutItsTimeIsUnknownAndNeverNever() async throws {
+        let sync = try await browsing()
+        try await sync.replica.seed { db in
+            if try db.columns(in: "sync_state").contains(where: { $0.name == "synced_at" }) {
+                try db.execute(sql: "ALTER TABLE sync_state DROP COLUMN synced_at")
+            }
+        }
+        sync.replica.close()
+        app.routes.failure = URLError(.cannotConnectToHost)
+        let next = app.relaunch()
+        await next.restore()
+        let after = await rows(next)
+        XCTAssertEqual(after["Last sync"], "Unknown · Offline")
+        XCTAssertEqual(after["Library replica"]?.hasPrefix("Version 1 "), true)
+
+        app.routes.failure = nil
+        try await XCTUnwrap(next.sync).replica.seed { try $0.execute(sql: "DELETE FROM queue.action") }
+        try await XCTUnwrap(next.sync).engine.catchUp()
+        let caughtUp = await rows(next)
+        XCTAssertNotEqual(syncedAt(caughtUp), "Unknown")
+    }
+
+    func testTheLastSyncGoesWithItsReplicaAndTheVersionWithItsServer() async throws {
+        _ = try await browsing()
+        _ = await rows(app.model)
+        await app.model.signOut()
+        // The next sign-in's snapshot does not come, so nothing has synced for it.
+        let respond = app.routes.respond
+        app.routes.respond = { $0.path.hasPrefix("/sync/") ? (.internalServerError, "") : respond?($0) }
+        app.routes.routes["GET /health"] = (
+            .ok, Fixtures.health.replacingOccurrences(of: "1.0.0", with: "2.0.0")
+        )
+        try await app.model.signIn(server: "127.0.0.1", email: "a@example.test", password: "x")
+        let other = await rows(app.model)
+        XCTAssertEqual(syncedAt(other), "Never")
+        XCTAssertEqual(other["Server version"], "2.0.0")
+        XCTAssertEqual(app.store.serverVersion, "2.0.0")
     }
 
     func testTheReportGoesToTheServerLogAsOneEntryWithTheCapabilitiesCut() async throws {

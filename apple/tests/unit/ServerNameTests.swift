@@ -116,11 +116,32 @@ final class ServerNameTests: XCTestCase {
         XCTAssertEqual(model.serverName(at: ServerEndpoint(userInput: "rabbit.local")), "The Den")
     }
 
+    func testALaunchNamesTheStoredServersVersionAndNoOthers() async throws {
+        store.server = URL(string: "http://rabbit.local:8477")
+        store.token = "tok-1"
+        store.serverVersion = "0.9.0"
+        transport.failure = URLError(.cannotConnectToHost)
+        model = AppModel(
+            store: store, deviceName: "Test Mac", transport: transport, replicaDirectory: Fixtures.replicas)
+        await model.restore()
+        XCTAssertEqual(model.phase, .unreachable)
+        XCTAssertEqual(store.serverVersion, "0.9.0", "silence keeps what is known")
+
+        transport.failure = nil
+        await model.learnName(ServerEndpoint(userInput: "other.local")!)
+        XCTAssertEqual(store.serverVersion, "0.9.0", "another server’s is not kept")
+        try await model.signIn(server: "other.local", email: "a@example.test", password: "x")
+        XCTAssertEqual(model.serverVersion, "1.0.0")
+        XCTAssertEqual(store.serverVersion, "1.0.0")
+    }
+
     func testTheNameOutlivesTheStoreThatWroteIt() throws {
         let suite = "server-name-\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         KeychainCredentialStore(defaults: defaults).serverName = "The Den"
+        KeychainCredentialStore(defaults: defaults).serverVersion = "1.0.0"
         XCTAssertEqual(KeychainCredentialStore(defaults: defaults).serverName, "The Den")
+        XCTAssertEqual(KeychainCredentialStore(defaults: defaults).serverVersion, "1.0.0")
     }
 }

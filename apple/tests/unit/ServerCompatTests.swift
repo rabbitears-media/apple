@@ -154,7 +154,118 @@ final class ServerCompatTests: XCTestCase {
             try String.fetchAll(
                 $0, sql: "SELECT type FROM sqlite_schema WHERE name LIKE 'shown\\_%' ESCAPE '\\' AND type <> 'index'")
         }
-        XCTAssertEqual(back, ["view", "view", "view", "view"])
+        XCTAssertEqual(back, ["view", "view", "view"], "shown_credit, which nothing reads, needs no stand-in")
+    }
+
+    /// How a server names the credits it shows: in a table; in the view that stands for it once retired; or not at
+    /// all.
+    private static let shownCredit = [
+        "table": "",
+        "view": "DROP TABLE shown_credit; CREATE VIEW shown_credit AS SELECT id AS credit_id FROM credit_shown;",
+        "absent": "DROP TABLE shown_credit;",
+    ]
+
+    /// A replica of one film crediting Ana Ortiz, whose server names shown credits as `shape` says.
+    private func crediting(_ shape: String, in fixture: ReplicaFixture) throws -> Replica {
+        try fixture.v1 { db in
+            // The triggers stand for the server's own writes to the table.
+            for op in ["INSERT", "DELETE", "UPDATE"] {
+                try db.execute(sql: "DROP TRIGGER shows_credit_\(op); DROP TRIGGER shows_server_info_\(op)")
+            }
+            try db.account(1, "Avery")
+            try db.item(20, "movie", "Dune")
+            try db.execute(
+                sql: """
+                    INSERT INTO person(id, name) VALUES (\(sqlID(30)), 'Ana Ortiz');
+                    INSERT INTO credit(id, item_id, person_id, kind, character, job, department, position)
+                        VALUES (\(sqlID(31)), \(sqlID(20)), \(sqlID(30)), 'cast', 'Chani', '', '', 0);
+                    INSERT INTO shown_credit VALUES (\(sqlID(31)));
+                    \(Self.shownCredit[shape] ?? "")
+                    """)
+        }
+    }
+
+    @MainActor
+    func testCreditsFollowTheMetadataSettingHoweverTheServerNamesShownCredits() async throws {
+        for shape in Self.shownCredit.keys.sorted() {
+            let fixture = ReplicaFixture()
+            addTeardownBlock { fixture.remove() }
+            let replica = try crediting(shape, in: fixture)
+            replica.viewer = 1
+            XCTAssertFalse(replica.dropOutdated(), shape)
+            let held = try await replica.read {
+                try String.fetchOne($0, sql: "SELECT type FROM sqlite_schema WHERE name = 'shown_credit'")
+            }
+            XCTAssertEqual(held ?? "absent", shape, "the kit adds no stand-in")
+            let transport = SyncTransport()
+            let catalog = CatalogModel(
+                client: ServerEndpoint.default.client(token: "t", transport: transport), replica: replica,
+                profileId: 1)
+            let engine = SyncEngine(
+                replica: replica, endpoint: .default, token: "t", transport: transport, flush: {}, signOut: {})
+            func expectShown(_ shown: Bool, _ message: String) async {
+                let cast = await catalog.credits(20)?.cast.map(\.name)
+                XCTAssertEqual(cast, shown ? ["Ana Ortiz"] : [], "\(shape): \(message)")
+                let person = await catalog.person(30)
+                XCTAssertEqual(person?.1.map(\.id) ?? [], shown ? [20] : [], "\(shape): \(message)")
+            }
+            await expectShown(true, "remote metadata")
+
+            // A server that still keeps the table sends its rows, whatever this replica holds under the name.
+            let settings = [("local", "only"), ("local", "preferred"), ("local", "only"), ("remote", "only")]
+            for (index, (source, mode)) in settings.enumerated() {
+                let (version, shown) = (Int64(index + 2), (source, mode) != ("local", "only"))
+                let key = "[[\(SyncFixture.id(31))]]"
+                transport.routes.respond = { _ in
+                    (
+                        .ok,
+                        SyncFixture.diff(
+                            version: version,
+                            tables: [
+                                .init(
+                                    "server_info", #"["id","name","metadata_source","metadata_mode"]"#,
+                                    #"[[1,"Home","\#(source)","\#(mode)"]]"#)
+                            ] + (shown ? [.init("shown_credit", #"["credit_id"]"#, key)] : []),
+                            tombstones: shown ? [] : [("shown_credit", key)])
+                    )
+                }
+                try await engine.catchUp()
+                let at = try await replica.read { try Int64.fetchOne($0, sql: "SELECT version FROM sync_state") }
+                XCTAssertEqual(at, version, shape)
+                await expectShown(shown, "\(source) \(mode)")
+            }
+
+            try await replica.seed { try $0.execute(sql: "DELETE FROM server_info") }
+            await expectShown(false, "a server that names no setting")
+            replica.close()
+            let relaunched = try fixture.open()
+            XCTAssertFalse(relaunched.dropOutdated(), "\(shape): kept by the next launch")
+        }
+    }
+
+    /// What is on screen reads the credits again when the server shows others.
+    @MainActor
+    func testAChangeOfTheMetadataSettingReloadsTheCatalog() {
+        let setting = Replica.Changes(rows: ["server_info": [[1.databaseValue]]])
+        XCTAssertTrue(setting.perGroup.contains { CatalogModel.reads($0) })
+    }
+
+    func testTitlesOfAPersonAreFoundByThePersonsCredits() async throws {
+        let replica = try fixture.v1(sample: true)
+        let plans = try await replica.read { db in
+            try [
+                "SELECT c.id FROM \(ReplicaRows.shownCredits) c WHERE c.person_id = ?",
+                "SELECT c.id FROM \(ReplicaRows.shownCredits) c JOIN profile_item v ON v.item_id = c.item_id"
+                    + " WHERE c.person_id = ?",
+            ].map { sql in
+                try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN \(sql)", arguments: [UID.n(1)])
+                    .map { $0["detail"] as String }
+            }
+        }
+        for plan in plans {
+            XCTAssertTrue(plan.contains { $0.contains("credit_person (person_id=?)") }, "\(plan)")
+            XCTAssertFalse(plan.contains { $0.hasPrefix("SCAN c") || $0.contains("MATERIALIZE") }, "\(plan)")
+        }
     }
 
     /// The older server's diff names the metadata rows, not shown_metadata, when a title changes.

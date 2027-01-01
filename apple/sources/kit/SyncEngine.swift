@@ -29,8 +29,6 @@ public final class SyncEngine {
     var serverBehind: Bool {
         ranges.map { VersionMismatch.precedes($0.apiMax, ActionQueue.replayVersion) } ?? false
     }
-    /// When the last pass caught up.
-    public private(set) var lastSynced: Date?
     /// A pass is under way.
     public var syncing: Bool { pass != nil }
 
@@ -46,13 +44,15 @@ public final class SyncEngine {
     /// unsent, so a pass never waits on a queue that cannot empty; it
     /// returns when the server refuses this build's version, whose ranges
     /// then stop the pass. `signOut` runs when the server no longer knows
-    /// the device.
+    /// the device. `downloads` hears that the server is reached, as sync
+    /// may be the first or only thing to reach it.
     public init(
         replica: Replica, endpoint: ServerEndpoint, token: String, transport: (any ClientTransport)? = nil,
-        flush: @escaping @Sendable () async throws -> Void, signOut: @escaping @MainActor () async -> Void
+        downloads: DownloadStore? = nil, flush: @escaping @Sendable () async throws -> Void,
+        signOut: @escaping @MainActor () async -> Void
     ) {
         self.replica = replica
-        client = endpoint.client(token: token, transport: transport)
+        client = endpoint.client(token: token, transport: transport, telling: downloads)
         route = endpoint.route
         self.flush = flush
         self.signOut = signOut
@@ -67,7 +67,6 @@ public final class SyncEngine {
         let task = Task {
             defer { pass = nil }
             try await run()
-            lastSynced = Date()
         }
         pass = task
         try await task.value
@@ -249,6 +248,11 @@ public final class SyncEngine {
         }
         try ReplicaSearch.update(in: db, changed: changes.rows.mapValues { $0.map { $0[0] } })
         try db.execute(sql: "UPDATE sync_state SET version = ?, cursor = ?", arguments: [version, page.cursor])
+        // The last page of a pass is caught up.
+        if page.cursor == nil {
+            try db.execute(
+                sql: "UPDATE sync_state SET synced_at = ?", arguments: [Int64(Date().timeIntervalSince1970 * 1000)])
+        }
         return (true, changes)
     }
 
@@ -300,9 +304,10 @@ public final class SyncEngine {
 
     /// A synced table's columns with their declared types, and its primary
     /// key in key order, as the replica file declares them, a people
-    /// table's under its private name; nil for a table it lacks. Views and
-    /// the replica's own bookkeeping have no key here, so a page cannot
-    /// write them; the queue's tables are not the replica file's.
+    /// table's under its private name; nil for a table it lacks or a
+    /// `retired` one it holds as a view. Other views and the replica's own
+    /// bookkeeping have no key here, so a page cannot write them; the
+    /// queue's tables are not the replica file's.
     nonisolated private static func shape(_ table: String, in db: Database) throws -> ([String: String], [String])? {
         let columns = try Row.fetchAll(
             db, sql: "SELECT name, pk, type FROM pragma_table_info(?, 'main')",
@@ -310,7 +315,10 @@ public final class SyncEngine {
         ).map { (name: $0["name"] as String, pk: $0["pk"] as Int, type: $0["type"] as String) }
         guard !columns.isEmpty else { return nil }
         let key = columns.filter { $0.pk > 0 }.sorted { $0.pk < $1.pk }.map(\.name)
-        guard !key.isEmpty else { throw Failure.malformed("table \(table)") }
+        guard !key.isEmpty else {
+            if Replica.retired.contains(table) { return nil }
+            throw Failure.malformed("table \(table)")
+        }
         return (Dictionary(uniqueKeysWithValues: columns.map { ($0.name, $0.type) }), key)
     }
 

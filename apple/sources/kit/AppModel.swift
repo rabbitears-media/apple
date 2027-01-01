@@ -323,6 +323,7 @@ public final class AppModel {
         try await verifyKey(endpoint, result)
         if store.server != endpoint.baseURL {
             store.serverName = serverNames[endpoint.baseURL]
+            store.serverVersion = serverVersions[endpoint.baseURL]
             keepTimeZone(nil)
         }
         store.server = endpoint.baseURL

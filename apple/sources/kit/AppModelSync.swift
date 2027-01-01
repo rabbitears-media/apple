@@ -49,8 +49,9 @@ public final class SyncSession {
 
     /// Catches up off the way in. Each commit to the replica moves `live`'s count for it.
     init(
-        _ opened: Opened, endpoint: ServerEndpoint, token: String, transport: (any ClientTransport)?, live: LiveFeed,
-        acting: @escaping @MainActor @Sendable () -> UID?, signOut: @escaping @MainActor () async -> Void
+        _ opened: Opened, endpoint: ServerEndpoint, token: String, transport: (any ClientTransport)?,
+        downloads: DownloadStore?, live: LiveFeed, acting: @escaping @MainActor @Sendable () -> UID?,
+        signOut: @escaping @MainActor () async -> Void
     ) {
         let (replica, unopened) = (opened.replica, opened.unopened)
         outdated = opened.outdated
@@ -69,7 +70,7 @@ public final class SyncSession {
         if let unopened { reporter.report("The replica failed to open.", context: "launch.replica", detail: unopened) }
         self.reporter = reporter
         engine = SyncEngine(
-            replica: replica, endpoint: endpoint, token: token, transport: transport,
+            replica: replica, endpoint: endpoint, token: token, transport: transport, downloads: downloads,
             flush: {
                 // No replica yet to send against: the snapshot comes first.
                 guard !replica.isEmpty else { return }
@@ -183,7 +184,8 @@ extension AppModel {
         await ending?.value
         if fresh { try? Replica(directory: replicaDirectory).wipe() }
         sync = SyncSession(
-            await .opening(replicaDirectory), endpoint: endpoint, token: token, transport: transport, live: live,
+            await .opening(replicaDirectory), endpoint: endpoint, token: token, transport: transport,
+            downloads: downloads, live: live,
             acting: { [weak self] in self?.activeProfile?.id ?? self?.me?.account.id },
             signOut: { [weak self] in await self?.signOut() })
         let changes = live.changes()
