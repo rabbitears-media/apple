@@ -121,9 +121,10 @@ struct PinPad: View {
                 .buttonStyle(KeyButtonStyle())
                 .disabled(error == .pinLocked)
                 .padding(.top, 44)
-                Text(error?.localizedDescription ?? "Forgot it? An adult in your household can reset it.")
-                    .font(.system(size: 26)).foregroundStyle(error == nil ? Theme.secondary : Theme.amber)
+                // The space holds an error's line, so the pad keeps its height when one comes.
+                Text(error?.localizedDescription ?? " ").font(.system(size: 26)).foregroundStyle(Theme.amber)
                     .padding(.top, 52)
+                    .accessibilityHidden(error == nil)
             }
             .padding(.vertical, 52)
             .frame(width: 1192)
