@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-31",
+    "changes": [
+      "At launch, titles not on this device stay gray until your server answers.",
+      "Troubleshooting shows the last sync and server version while offline."
+    ]
+  },
+  {
     "date": "2026-12-27",
     "changes": [
       "When this app and your server can’t work together, it says which one to update.",

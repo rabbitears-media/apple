@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-31",
+    "changes": [
+      "Troubleshooting shows the last sync and server version while offline.",
+      "The PIN screen no longer says how to reset a forgotten PIN."
+    ]
+  },
+  {
     "date": "2026-12-27",
     "changes": [
       "When this app and your server can’t work together, it says which one to update.",
