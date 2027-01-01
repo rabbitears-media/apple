@@ -16,6 +16,8 @@ enum Route: Hashable {
     case video(UID)
     case preferences
     case preferencesSection(PreferencesSection)
+    case requests
+    case requestTitle(RequestKey)
 }
 
 extension Route {
@@ -76,6 +78,10 @@ struct LiveUpdates: ViewModifier {
         .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
             await model.followWatchTogethers(inView: scenePhase != .background)
         }
+        // Requests goes on and off by a household event, which a replica change does not carry.
+        .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+            await model.followHousehold(inView: scenePhase != .background)
+        }
         // A playlist's tile and page show how much of it is watched.
         .rereadingOnWatch { await playlists?.load() }
         // Each screen follows the changes of what it shows; this holds behind a player and catches up once.
@@ -126,6 +132,8 @@ struct MainView: View {
                                 case .video(let id): VideoDetailView(id: id, capabilities: capabilities).id(id)
                                 case .preferences: PreferencesView()
                                 case .preferencesSection(let section): PreferencesSectionView(section: section)
+                                case .requests: RequestsView()
+                                case .requestTitle(let key): RequestTitleView(key: key).id(key)
                                 }
                             }
                             // The player is its own.
@@ -302,6 +310,7 @@ struct ShellView: View {
         .confirmationDialog(model.activeProfile?.name ?? "", isPresented: $profileMenu) {
             Button("Switch profile") { Task { await model.switchProfile() } }
             Button("Settings") { browser.open(.preferences) }
+            if model.requestsOffered { Button("Requests") { browser.open(.requests) }.needsServer(.requests) }
             Button("Sign out", role: .destructive) { Task { await model.signOut() } }
         }
         .toolbar(.hidden, for: .navigationBar)
