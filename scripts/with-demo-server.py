@@ -187,6 +187,9 @@ def main(command):
         # A clean environment prevents production metadata keys and storage paths leaking in.
         env = {key: value for key, value in os.environ.items() if not key.startswith("RABBIT_EARS_")}
         env.update(RABBIT_EARS_PORT=str(port), RABBIT_EARS_DB=str(folder / "demo.db"), RABBIT_EARS_DATA=str(folder))
+        # Requests turn on only with a saved TMDB key, which the server checks against TMDB while it answers.
+        # Nothing listens here, so a test's stand-in key is kept unchecked and TMDB is never reached.
+        env["RABBIT_EARS_TMDB_URL"] = "http://127.0.0.1:9"
         with (folder / "server.log").open("w+") as log:
             server = subprocess.Popen([str(executable)], env=env, stdout=log, stderr=log)
             try:
