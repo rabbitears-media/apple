@@ -115,10 +115,14 @@ final class MusicUITests: XCTestCase {
         let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Now playing:'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 20), "the song did not play")
         XCTAssertTrue(chip.label.hasPrefix("Now playing: Opening"), "played \(chip.label)")
-        // Each fixture song lasts 3 seconds.
+        // Each fixture song lasts 3 seconds. The chip leaves when the song ends, so this asks for another
+        // song's chip instead of reading a label that can vanish between two calls.
+        let another = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Now playing:' AND NOT label BEGINSWITH 'Now playing: Opening'")
+        ).firstMatch
         let deadline = Date().addingTimeInterval(15)
         while Date() < deadline {
-            if chip.exists { XCTAssertTrue(chip.label.hasPrefix("Now playing: Opening"), "went on to \(chip.label)") }
+            XCTAssertFalse(another.exists, "went on to another song")
             Thread.sleep(forTimeInterval: 0.5)
         }
     }
