@@ -25,6 +25,15 @@ plus anything a device must show.
   intro's end; with Intros on Skip automatically the intro skips once by
   itself, and a seek back into it shows the button instead; Skip Credits on
   credits that run to the end brings up Up next.
+- Requests, against a server with requests on and a working TMDB key, signed
+  in as an adult: the profile menu offers it; Browse shows Trending, Popular
+  movies, Popular shows, Upcoming movies and Upcoming shows as rows of
+  posters with a status badge on each title held or requested; a search
+  groups Movies then TV; a movie, a collection's movie and a show's seasons
+  request from their pages and show the new state at once; My requests
+  withdraws; with the server off or unreachable the entry and the screens
+  are disabled and say "Needs the server" where the app shows a hint; turning
+  requests off in the server's settings ends the screens.
 
 ------------------------------------------------------------------------
 ## iPhone and iPad

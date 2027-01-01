@@ -1,5 +1,12 @@
 [
   {
+    "date": "2027-01-01",
+    "changes": [
+      "Request movies and shows your server lacks, from the profile menu.",
+      "Requests need Rabbit Ears server 0.64.0 or later."
+    ]
+  },
+  {
     "date": "2026-12-31",
     "changes": [
       "Troubleshooting shows the last sync and server version while offline.",
