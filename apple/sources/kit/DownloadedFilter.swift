@@ -71,6 +71,8 @@ public enum ServerAction: CaseIterable, Sendable {
     case smartRules
     case friends
     case renameHousehold
+    /// Requests' screens, none of which is stored or replicated.
+    case requests
 }
 
 extension AppModel {

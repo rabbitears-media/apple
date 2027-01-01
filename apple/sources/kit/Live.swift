@@ -3,6 +3,7 @@ import Observation
 import RabbitEarsAPI
 
 public typealias LiveEvent = Components.Schemas.Event
+public typealias EventKind = Components.Schemas.EventKind
 public typealias PlaybackSession = Components.Schemas.PlaybackSession
 
 /// What has changed while this device is signed in: the replica's commits,
@@ -39,6 +40,10 @@ public final class LiveFeed {
     /// The one poll of the server's events, which `start` and `stop` share.
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var pollers = 0
+    /// The later kinds the pollers ask for, as `kinds`, by how many ask; a change restarts the poll from `cursor`.
+    @ObservationIgnored private var heldKinds: [EventKind: Int] = [:]
+    @ObservationIgnored private var cursor: String?
+    @ObservationIgnored private var pollClient: Client?
     /// The one pending wake at a program's start or end, and when it is due.
     @ObservationIgnored private var waking: (at: Date, task: Task<Void, Never>)?
 
@@ -153,22 +158,47 @@ public final class LiveFeed {
         for listener in listeners.values { listener.yield(batch) }
     }
 
-    /// Polls the server's events for the first caller; `stop` ends the poll with the last.
-    func start(_ client: Client) {
+    /// Polls the server's events for the first caller; `stop` ends the poll with the last. A server sends the
+    /// later kinds (`request`, `household`) only to a poll that names them, so `kinds` are named while this
+    /// caller holds the poll, and `stop` is given the same.
+    func start(_ client: Client, kinds: [EventKind] = []) {
         pollers += 1
-        guard polling == nil else { return }
+        let before = Set(heldKinds.keys)
+        for kind in kinds { heldKinds[kind, default: 0] += 1 }
+        guard polling == nil else {
+            if Set(heldKinds.keys) != before { poll(client) }
+            return
+        }
+        poll(client)
+    }
+
+    func stop(kinds: [EventKind] = []) {
+        pollers -= 1
+        let before = Set(heldKinds.keys)
+        for kind in kinds {
+            heldKinds[kind] = (heldKinds[kind] ?? 1) - 1
+            if heldKinds[kind] == 0 { heldKinds[kind] = nil }
+        }
+        guard pollers == 0 else {
+            if Set(heldKinds.keys) != before, let pollClient { poll(pollClient) }
+            return
+        }
+        polling?.cancel()
+        polling = nil
+        cursor = nil
+        pollClient = nil
+    }
+
+    /// The poll, begun or begun again from where the last one stood for the kinds held now.
+    private func poll(_ client: Client) {
+        polling?.cancel()
+        pollClient = client
+        let kinds = heldKinds.keys.sorted { $0.rawValue < $1.rawValue }
         polling = Task {
-            await follow(client)
+            _ = await follow(client, kinds: kinds, after: cursor, keeping: { self.cursor = $0 })
             // Refused or unsupported: the next caller tries again.
             if !Task.isCancelled { polling = nil }
         }
-    }
-
-    func stop() {
-        pollers -= 1
-        guard pollers == 0 else { return }
-        polling?.cancel()
-        polling = nil
     }
 
     /// Follows the server's events until cancelled; the catalog follows the
@@ -180,13 +210,26 @@ public final class LiveFeed {
     public func follow(
         _ client: Client, sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) async -> Bool {
-        var cursor: String?
+        await follow(client, kinds: [], after: nil, keeping: nil, sleep: sleep)
+    }
+
+    /// `follow` naming `kinds` and continuing from `resumed`, reporting each cursor to `keeping`.
+    func follow(
+        _ client: Client, kinds: [EventKind], after resumed: String?, keeping: ((String?) -> Void)?,
+        sleep: (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+    ) async -> Bool {
+        var cursor = resumed
         var backoff = Backoff()
         while !Task.isCancelled {
             do {
-                let page = try await client.listEvents(query: .init(after: cursor)).ok.body.json
+                let page = try await client.listEvents(
+                    query: .init(after: cursor, kinds: kinds.isEmpty ? nil : kinds)
+                ).ok.body.json
+                // A poll put aside for another tells and keeps nothing more.
+                if Task.isCancelled { return false }
                 if !page.events.isEmpty || page.resync { tell(page.events) }
                 cursor = page.cursor
+                keeping?(cursor)
                 backoff.succeeded()
             } catch {
                 if Task.isCancelled { return false }

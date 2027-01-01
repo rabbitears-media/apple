@@ -11,8 +11,11 @@ public struct ServerFeature: Hashable, Sendable {
     /// The server release that introduced it.
     public let since: String
 
+    /// `DELETE /requests/{requestId}?withdraw=true`, which Requests' Withdraw sends.
+    public static let requestWithdraw = ServerFeature(name: "request-withdraw", since: "0.64.0")
+
     /// Every feature this build asks a server about.
-    static let known: [ServerFeature] = []
+    static let known: [ServerFeature] = [requestWithdraw]
 }
 
 /// The feature names the server's Health last listed: none until it answers, and none when it lists none.
