@@ -285,6 +285,18 @@ final class PlayerClockTests: XCTestCase {
         player.pause()
     }
 
+    func testAFreeRunningClockStoppedAsItsWaitEndsBeatsNoMore() async throws {
+        let clock = PlayerClock()
+        clock.freeRunning = true
+        try await Task.sleep(for: .milliseconds(50))
+        // Holds the main actor until the wait is over, so its beat is due as the clock stops.
+        usleep(400_000)
+        clock.freeRunning = false
+        let stopped = clock.beat
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(clock.beat, stopped)
+    }
+
     func testACastClockBeatsOnEachReportAndWhileTheReceiverPlays() async throws {
         let channel = FakeCastChannel()
         let receiver = try await CastReceiver.connect(channel, server: "https://tv.example.com", name: "Den")

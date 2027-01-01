@@ -47,7 +47,7 @@ public final class PlayerClock {
         }
         guard beats == nil else { return }
         beats = Task { [weak self] in
-            while (try? await Task.sleep(for: .milliseconds(250))) != nil, let self { self.pulse() }
+            while (try? await Task.sleep(for: .milliseconds(250))) != nil, !Task.isCancelled, let self { self.pulse() }
         }
     }
 }
