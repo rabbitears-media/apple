@@ -57,6 +57,10 @@ struct ProfileActions: View {
     var body: some View {
         Button("Switch profile", lucide: .users) { Task { await model.switchProfile() } }
         Button("Settings", lucide: .palette) { browser.open(.preferences) }
+        if model.requestsOffered {
+            Button(LocalizedStringKey(RequestsText.title), lucide: .listPlus) { browser.open(.requests) }.needsServer(
+                .requests)
+        }
         Button("Sign out", lucide: .logOut, role: .destructive) {
             Task { await model.signOut() }
         }

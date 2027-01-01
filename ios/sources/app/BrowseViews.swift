@@ -17,6 +17,8 @@ enum Route: Hashable {
     case video(UID)
     case station(UID)
     case preferences
+    case requests
+    case request(RequestKey)
 }
 
 extension Route {
@@ -98,6 +100,10 @@ struct LiveUpdates: ViewModifier {
             }
             .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
                 await model.followWatchTogethers(inView: scenePhase != .background)
+            }
+            // Requests goes on and off by a household event, which a replica change does not carry.
+            .task(id: "\(model.activeProfile?.id.description ?? "")/\(scenePhase == .background)") {
+                await model.followHousehold(inView: scenePhase != .background)
             }
             // Nothing shows the music's time out of view, as with the screen locked. The clock is the output
             // in play's, which casting changes.
@@ -325,7 +331,7 @@ struct MainView: View {
         case .video(let id): VideoView(id: id).id(id)
         case .station(let id): StationView(id: id)
         case .preferences: PreferencesView()
-        default: EmptyView()
+        default: RequestsDestination(route: route)
         }
     }
 }
