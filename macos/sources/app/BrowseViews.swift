@@ -161,6 +161,7 @@ struct MainView: View {
                 section = .home
             }
         }
+        .onChange(of: model.requestsOffered) { _, offered in if !offered { browser.leaveRequests() } }
         .onChange(of: model.librarySections) { if !shows(section) { section = .home } }
         .onChange(of: stations?.mine) {
             if case .station(let id) = section, stations?.mine.contains(where: { $0.id == id }) == false {
@@ -382,6 +383,8 @@ private struct RouteDestination: View {
         case .collection(let id): CollectionScreen(id: id)
         case .occasion(let occasion): OccasionScreen(occasion: occasion)
         case .preferences: PreferencesView().environment(capabilities)
+        case .requests: RequestsScreen()
+        case .requestTitle(let key): RequestTitlePage(key: key).id(key)
         default: EmptyView()
         }
     }

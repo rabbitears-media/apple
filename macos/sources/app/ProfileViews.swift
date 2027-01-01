@@ -10,6 +10,7 @@ struct ProfileMenu: View {
         Menu {
             Button("Switch profile") { Task { await model.switchProfile() } }
             if model.offersPreferences { Button("Settings…") { browser.openPreferences() } }
+            if model.requestsOffered { Button(RequestsText.title) { browser.openRequests() }.needsServer(.requests) }
             Divider()
             Button("Sign out") { Task { await model.signOut() } }
         } label: {

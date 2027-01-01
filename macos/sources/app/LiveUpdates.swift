@@ -22,6 +22,10 @@ struct LiveUpdates: ViewModifier {
             .task(id: "\(model.activeProfile?.id.description ?? "")/\(inView)") {
                 await model.followWatchTogethers(inView: inView)
             }
+            // Requests goes on and off by a household event, which a replica change does not carry.
+            .task(id: "\(model.activeProfile?.id.description ?? "")/\(inView)") {
+                await model.followHousehold(inView: inView)
+            }
             // A playlist's tile and page show how much of it is watched.
             .rereadingOnWatch { await playlists?.load() }
             // Each screen follows the changes of what it shows; these hold behind a player and catch up once.

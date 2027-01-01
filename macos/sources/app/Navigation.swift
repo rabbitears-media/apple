@@ -16,6 +16,8 @@ enum Route: Hashable {
     case video(UID)
     case station(UID)
     case preferences
+    case requests
+    case requestTitle(RequestKey)
 }
 
 extension Route {

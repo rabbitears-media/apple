@@ -61,4 +61,31 @@ final class Browser: VideoBrowser {
         guard !playerShown, path.last != .preferences else { return }
         path.append(.preferences)
     }
+
+    /// The Requests screen, pushed like any page, unless it is already the page or a player covers the window.
+    func openRequests() {
+        guard !playerShown, path.last != .requests else { return }
+        path.append(.requests)
+    }
+
+    /// A title in Requests: the library's own page, else its page in Requests.
+    func open(_ target: RequestTarget?) {
+        switch target {
+        case .library(let id): path.append(.item(id))
+        case .page(let key): path.append(.requestTitle(key))
+        case nil: break
+        }
+    }
+
+    /// Back to where Requests was entered, as when requests are turned off.
+    func leaveRequests() {
+        guard let first = path.firstIndex(where: { $0 == .requests || $0.isRequestTitle }) else { return }
+        path.removeSubrange(first...)
+    }
+}
+
+extension Route {
+    fileprivate var isRequestTitle: Bool {
+        if case .requestTitle = self { true } else { false }
+    }
 }
