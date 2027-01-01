@@ -34,6 +34,8 @@ extension Components {
         public typealias Limit = Swift.Int
         /// - Remark: Generated from `#/components/parameters/Offset`.
         public typealias Offset = Swift.Int
+        /// - Remark: Generated from `#/components/parameters/TmdbTitleId`.
+        public typealias TmdbTitleId = Swift.Int64
         /// - Remark: Generated from `#/components/parameters/ProfileId`.
         public typealias ProfileId = Components.Schemas.Id
         /// - Remark: Generated from `#/components/parameters/LibraryId`.

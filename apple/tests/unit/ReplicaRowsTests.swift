@@ -28,7 +28,7 @@ final class ReplicaRowsTests: XCTestCase {
                 "playlist_reach", "playlist_row", "profile_art", "profile_audience", "profile_collection_art",
                 "profile_home_row",
                 "profile_item",
-                "profile_item_open", "profile_playlist", "profile_station",
+                "profile_item_open", "profile_playlist", "profile_station", "shown_credit",
             ])
         for view in views {
             XCTAssertNoThrow(try db.read { try Row.fetchAll($0, sql: "SELECT * FROM \(view) LIMIT 1") }, view)

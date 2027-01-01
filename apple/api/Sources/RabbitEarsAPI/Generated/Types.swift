@@ -1376,6 +1376,60 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `DELETE /profiles/{profileId}/downloads/{downloadId}`.
     /// - Remark: Generated from `#/paths//profiles/{profileId}/downloads/{downloadId}/delete(deleteDownload)`.
     func deleteDownload(_ input: Operations.DeleteDownload.Input) async throws -> Operations.DeleteDownload.Output
+    /// The fixed discovery rows of TMDB titles, each marked with what the library and the requests say of it.
+    ///
+    /// Rows are `trending`, `popular_movies`, `popular_shows`, `upcoming_movies` and `upcoming_shows`, refreshed daily and read from the last good answer when TMDB is down. A row TMDB cannot answer and has nothing stored for is left out; with every row gone the answer is 503 `upstream_unavailable`. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `GET /discover`.
+    /// - Remark: Generated from `#/paths//discover/get(getDiscover)`.
+    func getDiscover(_ input: Operations.GetDiscover.Input) async throws -> Operations.GetDiscover.Output
+    /// Searches TMDB's movies and shows by title.
+    ///
+    /// Each title is marked as getDiscover marks it. 503 `upstream_unavailable` when TMDB cannot be asked and has no stored answer. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `GET /discover/search`.
+    /// - Remark: Generated from `#/paths//discover/search/get(searchDiscover)`.
+    func searchDiscover(_ input: Operations.SearchDiscover.Input) async throws -> Operations.SearchDiscover.Output
+    /// A movie's page from TMDB, marked as getDiscover marks it.
+    ///
+    /// A TMDB id TMDB does not know is 404.
+    ///
+    /// - Remark: HTTP `GET /discover/movies/{tmdbId}`.
+    /// - Remark: Generated from `#/paths//discover/movies/{tmdbId}/get(getDiscoverMovie)`.
+    func getDiscoverMovie(_ input: Operations.GetDiscoverMovie.Input) async throws -> Operations.GetDiscoverMovie.Output
+    /// A show's page from TMDB with its seasons, specials left out.
+    ///
+    /// Each season says whether the library has an episode of it and whether the title's request holds it. A TMDB id TMDB does not know is 404.
+    ///
+    /// - Remark: HTTP `GET /discover/shows/{tmdbId}`.
+    /// - Remark: Generated from `#/paths//discover/shows/{tmdbId}/get(getDiscoverShow)`.
+    func getDiscoverShow(_ input: Operations.GetDiscoverShow.Input) async throws -> Operations.GetDiscoverShow.Output
+    /// Requests for titles outside the library, newest first.
+    ///
+    /// An admin reads every request, anyone else only their own. `mine` narrows an admin's to their own too. `requesters` is present only for an admin. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `GET /requests`.
+    /// - Remark: Generated from `#/paths//requests/get(listRequests)`.
+    func listRequests(_ input: Operations.ListRequests.Input) async throws -> Operations.ListRequests.Output
+    /// Asks for a movie, or seasons of a show, the library does not have.
+    ///
+    /// The active profile becomes a requester. A title with a request already answers that request, 200, with the caller added as a requester and any new seasons added; a show gaining seasons, or a movie whose title has left the library after it was `available`, starts again as `approved` for an admin or under automatic approval and `pending` for anyone else. Otherwise the request is new, 201, `approved` for an admin or under automatic approval and `pending` for anyone else. A show needs `seasons`, each one TMDB lists for it and none of them season 0; a movie takes none. Seasons the library already has are dropped. 409 `available` when nothing is left to ask for, and 409 `request_declined` when an admin declined the title's request. 404 when TMDB does not know the title, and 503 `upstream_unavailable` when TMDB cannot be asked. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `POST /requests`.
+    /// - Remark: Generated from `#/paths//requests/post(createRequest)`.
+    func createRequest(_ input: Operations.CreateRequest.Input) async throws -> Operations.CreateRequest.Output
+    /// One request; one the caller neither asked for nor administers is 404.
+    ///
+    /// - Remark: HTTP `GET /requests/{requestId}`.
+    /// - Remark: Generated from `#/paths//requests/{requestId}/get(getRequest)`.
+    func getRequest(_ input: Operations.GetRequest.Input) async throws -> Operations.GetRequest.Output
+    /// An admin deletes a request; any other requester withdraws their ask.
+    ///
+    /// A requester's withdrawal deletes the request only when no requester is left and its status is `pending`. Anyone else who is not an admin gets 404.
+    ///
+    /// - Remark: HTTP `DELETE /requests/{requestId}`.
+    /// - Remark: Generated from `#/paths//requests/{requestId}/delete(deleteRequest)`.
+    func deleteRequest(_ input: Operations.DeleteRequest.Input) async throws -> Operations.DeleteRequest.Output
     /// Live updates. What changed for the active profile since `after`, held until something has.
     ///
     /// Plain HTTP long polling, as Watch together's, so every client can
@@ -4122,6 +4176,120 @@ extension APIProtocol {
     ) async throws -> Operations.DeleteDownload.Output {
         try await deleteDownload(Operations.DeleteDownload.Input(
             path: path,
+            headers: headers
+        ))
+    }
+    /// The fixed discovery rows of TMDB titles, each marked with what the library and the requests say of it.
+    ///
+    /// Rows are `trending`, `popular_movies`, `popular_shows`, `upcoming_movies` and `upcoming_shows`, refreshed daily and read from the last good answer when TMDB is down. A row TMDB cannot answer and has nothing stored for is left out; with every row gone the answer is 503 `upstream_unavailable`. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `GET /discover`.
+    /// - Remark: Generated from `#/paths//discover/get(getDiscover)`.
+    public func getDiscover(headers: Operations.GetDiscover.Input.Headers = .init()) async throws -> Operations.GetDiscover.Output {
+        try await getDiscover(Operations.GetDiscover.Input(headers: headers))
+    }
+    /// Searches TMDB's movies and shows by title.
+    ///
+    /// Each title is marked as getDiscover marks it. 503 `upstream_unavailable` when TMDB cannot be asked and has no stored answer. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `GET /discover/search`.
+    /// - Remark: Generated from `#/paths//discover/search/get(searchDiscover)`.
+    public func searchDiscover(
+        query: Operations.SearchDiscover.Input.Query,
+        headers: Operations.SearchDiscover.Input.Headers = .init()
+    ) async throws -> Operations.SearchDiscover.Output {
+        try await searchDiscover(Operations.SearchDiscover.Input(
+            query: query,
+            headers: headers
+        ))
+    }
+    /// A movie's page from TMDB, marked as getDiscover marks it.
+    ///
+    /// A TMDB id TMDB does not know is 404.
+    ///
+    /// - Remark: HTTP `GET /discover/movies/{tmdbId}`.
+    /// - Remark: Generated from `#/paths//discover/movies/{tmdbId}/get(getDiscoverMovie)`.
+    public func getDiscoverMovie(
+        path: Operations.GetDiscoverMovie.Input.Path,
+        headers: Operations.GetDiscoverMovie.Input.Headers = .init()
+    ) async throws -> Operations.GetDiscoverMovie.Output {
+        try await getDiscoverMovie(Operations.GetDiscoverMovie.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// A show's page from TMDB with its seasons, specials left out.
+    ///
+    /// Each season says whether the library has an episode of it and whether the title's request holds it. A TMDB id TMDB does not know is 404.
+    ///
+    /// - Remark: HTTP `GET /discover/shows/{tmdbId}`.
+    /// - Remark: Generated from `#/paths//discover/shows/{tmdbId}/get(getDiscoverShow)`.
+    public func getDiscoverShow(
+        path: Operations.GetDiscoverShow.Input.Path,
+        headers: Operations.GetDiscoverShow.Input.Headers = .init()
+    ) async throws -> Operations.GetDiscoverShow.Output {
+        try await getDiscoverShow(Operations.GetDiscoverShow.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// Requests for titles outside the library, newest first.
+    ///
+    /// An admin reads every request, anyone else only their own. `mine` narrows an admin's to their own too. `requesters` is present only for an admin. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `GET /requests`.
+    /// - Remark: Generated from `#/paths//requests/get(listRequests)`.
+    public func listRequests(
+        query: Operations.ListRequests.Input.Query = .init(),
+        headers: Operations.ListRequests.Input.Headers = .init()
+    ) async throws -> Operations.ListRequests.Output {
+        try await listRequests(Operations.ListRequests.Input(
+            query: query,
+            headers: headers
+        ))
+    }
+    /// Asks for a movie, or seasons of a show, the library does not have.
+    ///
+    /// The active profile becomes a requester. A title with a request already answers that request, 200, with the caller added as a requester and any new seasons added; a show gaining seasons, or a movie whose title has left the library after it was `available`, starts again as `approved` for an admin or under automatic approval and `pending` for anyone else. Otherwise the request is new, 201, `approved` for an admin or under automatic approval and `pending` for anyone else. A show needs `seasons`, each one TMDB lists for it and none of them season 0; a movie takes none. Seasons the library already has are dropped. 409 `available` when nothing is left to ask for, and 409 `request_declined` when an admin declined the title's request. 404 when TMDB does not know the title, and 503 `upstream_unavailable` when TMDB cannot be asked. Kids get 403, and so does everyone, `requests_off`, while requests are off.
+    ///
+    /// - Remark: HTTP `POST /requests`.
+    /// - Remark: Generated from `#/paths//requests/post(createRequest)`.
+    public func createRequest(
+        headers: Operations.CreateRequest.Input.Headers = .init(),
+        body: Operations.CreateRequest.Input.Body
+    ) async throws -> Operations.CreateRequest.Output {
+        try await createRequest(Operations.CreateRequest.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// One request; one the caller neither asked for nor administers is 404.
+    ///
+    /// - Remark: HTTP `GET /requests/{requestId}`.
+    /// - Remark: Generated from `#/paths//requests/{requestId}/get(getRequest)`.
+    public func getRequest(
+        path: Operations.GetRequest.Input.Path,
+        headers: Operations.GetRequest.Input.Headers = .init()
+    ) async throws -> Operations.GetRequest.Output {
+        try await getRequest(Operations.GetRequest.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// An admin deletes a request; any other requester withdraws their ask.
+    ///
+    /// A requester's withdrawal deletes the request only when no requester is left and its status is `pending`. Anyone else who is not an admin gets 404.
+    ///
+    /// - Remark: HTTP `DELETE /requests/{requestId}`.
+    /// - Remark: Generated from `#/paths//requests/{requestId}/delete(deleteRequest)`.
+    public func deleteRequest(
+        path: Operations.DeleteRequest.Input.Path,
+        query: Operations.DeleteRequest.Input.Query = .init(),
+        headers: Operations.DeleteRequest.Input.Headers = .init()
+    ) async throws -> Operations.DeleteRequest.Output {
+        try await deleteRequest(Operations.DeleteRequest.Input(
+            path: path,
+            query: query,
             headers: headers
         ))
     }

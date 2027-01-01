@@ -56,7 +56,7 @@ public struct DeviceHeaders: ClientMiddleware {
 
     /// The spec's info.version this package was generated from, the server release this build was made for;
     /// ActionRecorderTests holds it to openapi.yaml.
-    public static let apiVersion = "0.63.0"
+    public static let apiVersion = "0.64.0"
 
     /// The hardware identifier, as `iPhone15,2` or `Mac14,2`; in a simulator, the one it simulates.
     public static let model: String = {

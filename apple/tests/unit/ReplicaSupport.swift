@@ -122,7 +122,7 @@ struct ReplicaFixture {
     /// Triggers that keep the shown_* tables what the server would sync for
     /// the rows a test writes: the deprecated views' answer, which the
     /// server's shown_* tables hold. An item's metadata, genres and
-    /// keywords follow its own rows; credits and a settings change redo all.
+    /// keywords follow its own rows; a settings change redoes all. shown_credit is a view.
     static let serverShows: String = {
         let metadata = """
             item_id, provider, provider_id, status, title, overview, release_date, runtime_minutes, content_rating,
@@ -139,7 +139,6 @@ struct ReplicaFixture {
                 INSERT INTO shown_keyword SELECT item_id, keyword_id FROM item_keyword_shown\(only);
                 """
         }
-        let credits = "DELETE FROM shown_credit; INSERT INTO shown_credit SELECT id FROM credit_shown;"
         let keyed = [
             ("item", "id"), ("item_metadata", "item_id"), ("item_genre", "item_id"), ("item_keyword", "item_id"),
         ]
@@ -154,9 +153,7 @@ struct ReplicaFixture {
             ]
         }
         for op in ["INSERT", "DELETE", "UPDATE"] {
-            triggers.append("CREATE TRIGGER shows_credit_\(op) AFTER \(op) ON credit BEGIN \(credits) END;")
-            triggers.append(
-                "CREATE TRIGGER shows_server_info_\(op) AFTER \(op) ON server_info BEGIN \(item(nil)) \(credits) END;")
+            triggers.append("CREATE TRIGGER shows_server_info_\(op) AFTER \(op) ON server_info BEGIN \(item(nil)) END;")
         }
         return triggers.joined(separator: "\n")
     }()

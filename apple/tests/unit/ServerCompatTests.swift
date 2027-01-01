@@ -148,7 +148,8 @@ final class ServerCompatTests: XCTestCase {
         let kinds = try await replica.read {
             try String.fetchAll($0, sql: "SELECT type FROM sqlite_schema WHERE name LIKE 'shown\\_%' ESCAPE '\\'")
         }
-        XCTAssertEqual(kinds.filter { $0 != "index" }, ["table", "table", "table", "table"])
+        XCTAssertEqual(
+            kinds.filter { $0 != "index" }, ["table", "table", "table", "view"], "shown_credit is a view from 0.64.0")
         try replica.adopt(fixture.v058File(), prepare: ReplicaSearch.build)
         let back = try await replica.read {
             try String.fetchAll(
@@ -157,8 +158,8 @@ final class ServerCompatTests: XCTestCase {
         XCTAssertEqual(back, ["view", "view", "view"], "shown_credit, which nothing reads, needs no stand-in")
     }
 
-    /// How a server names the credits it shows: in a table; in the view that stands for it once retired; or not at
-    /// all.
+    /// How a server names the credits it shows: in a table, as before 0.64.0; in the view that stands for it once
+    /// retired; or not at all.
     private static let shownCredit = [
         "table": "",
         "view": "DROP TABLE shown_credit; CREATE VIEW shown_credit AS SELECT id AS credit_id FROM credit_shown;",
@@ -168,10 +169,10 @@ final class ServerCompatTests: XCTestCase {
     /// A replica of one film crediting Ana Ortiz, whose server names shown credits as `shape` says.
     private func crediting(_ shape: String, in fixture: ReplicaFixture) throws -> Replica {
         try fixture.v1 { db in
-            // The triggers stand for the server's own writes to the table.
-            for op in ["INSERT", "DELETE", "UPDATE"] {
-                try db.execute(sql: "DROP TRIGGER shows_credit_\(op); DROP TRIGGER shows_server_info_\(op)")
-            }
+            // The triggers stand for the server's own writes to the tables.
+            for op in ["INSERT", "DELETE", "UPDATE"] { try db.execute(sql: "DROP TRIGGER shows_server_info_\(op)") }
+            try db.execute(
+                sql: "DROP VIEW shown_credit; CREATE TABLE shown_credit (credit_id BLOB, PRIMARY KEY (credit_id));")
             try db.account(1, "Avery")
             try db.item(20, "movie", "Dune")
             try db.execute(

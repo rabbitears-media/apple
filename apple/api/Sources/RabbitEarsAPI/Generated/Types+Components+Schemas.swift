@@ -4093,7 +4093,17 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Credit/character`.
             public var character: Swift.String?
-            /// Crew only: any TMDB job, such as Director, Writer, Producer or Editor, or Creator for a show's creator.
+            /// Crew only. What an admin set by hand (replaceItemCredits) may be
+            /// any text. From TMDB it is:
+            /// - on a movie, Director, Writer, Screenplay, Story, Teleplay,
+            ///   Novel, Characters, Book, Author, Producer, Editor, Director of
+            ///   Photography or Original Music Composer;
+            /// - on a show, Creator;
+            /// - on an episode, Director, Writer, Teleplay or Story.
+            ///
+            /// A title matched by a server before 0.64.0 may hold any other TMDB
+            /// job until its next metadata refresh.
+            ///
             ///
             /// - Remark: Generated from `#/components/schemas/Credit/job`.
             public var job: Swift.String?
@@ -4107,7 +4117,7 @@ extension Components {
             ///   - profilePath:
             ///   - headshotUrl: Server-relative URL of the person's headshot, served by getArtwork; it changes exactly when the image does. Absent when there is none.
             ///   - character: Cast only.
-            ///   - job: Crew only: any TMDB job, such as Director, Writer, Producer or Editor, or Creator for a show's creator.
+            ///   - job: Crew only. What an admin set by hand (replaceItemCredits) may be
             ///   - department:
             public init(
                 personId: Components.Schemas.Id,
@@ -12006,6 +12016,680 @@ extension Components {
                 case onAir
             }
         }
+        /// - Remark: Generated from `#/components/schemas/TitleKind`.
+        @frozen public enum TitleKind: OpenEnum {
+            case movie
+            case show
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.movie, .show]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "movie": self = .movie
+                case "show": self = .show
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .movie: "movie"
+                case .show: "show"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+        }
+        /// `pending` and `approved` start a request, by the server; `declined`, `processing` and `failed`, and `approved` again, are an admin's; `available` is the server's, once its own scan finds the title.
+        ///
+        /// - Remark: Generated from `#/components/schemas/MediaRequestStatus`.
+        @frozen public enum MediaRequestStatus: OpenEnum {
+            case pending
+            case approved
+            case declined
+            case processing
+            case failed
+            case available
+            /// A value this client does not know, as the server sent it.
+            case unknown(String)
+            public static let allCases: [Self] = [.pending, .approved, .declined, .processing, .failed, .available]
+            public init?(rawValue: String) {
+                switch rawValue {
+                case "pending": self = .pending
+                case "approved": self = .approved
+                case "declined": self = .declined
+                case "processing": self = .processing
+                case "failed": self = .failed
+                case "available": self = .available
+                default: return nil
+                }
+            }
+            public var rawValue: String {
+                switch self {
+                case .pending: "pending"
+                case .approved: "approved"
+                case .declined: "declined"
+                case .processing: "processing"
+                case .failed: "failed"
+                case .available: "available"
+                case .unknown(let value): value
+                }
+            }
+            public var isKnown: Bool { if case .unknown = self { false } else { true } }
+            public init(from decoder: any Decoder) throws { try self.init(openFrom: decoder) }
+            public func encode(to encoder: any Encoder) throws { try encodeKnown(to: encoder) }
+        }
+        /// - Remark: Generated from `#/components/schemas/MediaRequestSeason`.
+        public struct MediaRequestSeason: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MediaRequestSeason/number`.
+            public var number: Swift.Int
+            /// The library has an episode of the season.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequestSeason/available`.
+            public var available: Swift.Bool
+            /// Creates a new `MediaRequestSeason`.
+            ///
+            /// - Parameters:
+            ///   - number:
+            ///   - available: The library has an episode of the season.
+            public init(
+                number: Swift.Int,
+                available: Swift.Bool
+            ) {
+                self.number = number
+                self.available = available
+            }
+            public enum CodingKeys: String, CodingKey {
+                case number
+                case available
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/MediaRequestRequester`.
+        public struct MediaRequestRequester: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MediaRequestRequester/accountId`.
+            public var accountId: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/MediaRequestRequester/name`.
+            public var name: Swift.String
+            /// - Remark: Generated from `#/components/schemas/MediaRequestRequester/requestedAt`.
+            public var requestedAt: Foundation.Date
+            /// Creates a new `MediaRequestRequester`.
+            ///
+            /// - Parameters:
+            ///   - accountId:
+            ///   - name:
+            ///   - requestedAt:
+            public init(
+                accountId: Components.Schemas.Id,
+                name: Swift.String,
+                requestedAt: Foundation.Date
+            ) {
+                self.accountId = accountId
+                self.name = name
+                self.requestedAt = requestedAt
+            }
+            public enum CodingKeys: String, CodingKey {
+                case accountId
+                case name
+                case requestedAt
+            }
+        }
+        /// A TMDB franchise collection of movies.
+        ///
+        /// - Remark: Generated from `#/components/schemas/TitleCollection`.
+        public struct TitleCollection: Codable, Hashable, Sendable {
+            /// TMDB's.
+            ///
+            /// - Remark: Generated from `#/components/schemas/TitleCollection/id`.
+            public var id: Swift.Int64
+            /// - Remark: Generated from `#/components/schemas/TitleCollection/name`.
+            public var name: Swift.String
+            /// Creates a new `TitleCollection`.
+            ///
+            /// - Parameters:
+            ///   - id: TMDB's.
+            ///   - name:
+            public init(
+                id: Swift.Int64,
+                name: Swift.String
+            ) {
+                self.id = id
+                self.name = name
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case name
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/MediaRequest`.
+        public struct MediaRequest: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/id`.
+            public var id: Components.Schemas.Id
+            /// The library's item for the title, when it has one matched to it. From 0.64.0.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/itemId`.
+            public var itemId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/kind`.
+            public var kind: Components.Schemas.TitleKind
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/tmdbId`.
+            public var tmdbId: Swift.Int64
+            /// Absent when TMDB has none for the show.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/tvdbId`.
+            public var tvdbId: Swift.Int64?
+            /// TMDB's, when the request was made.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/title`.
+            public var title: Swift.String
+            /// TMDB's, as `YYYY-MM-DD`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/releaseDate`.
+            public var releaseDate: Swift.String?
+            /// The server's artwork address of the poster.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/posterUrl`.
+            public var posterUrl: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/status`.
+            public var status: Components.Schemas.MediaRequestStatus
+            /// Only with `declined` and `failed`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/reason`.
+            public var reason: Swift.String?
+            /// Whatever the updater stored.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/externalRef`.
+            public var externalRef: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/importedAt`.
+            public var importedAt: Foundation.Date?
+            /// The movie's franchise collection, TMDB's when the request was made; absent for a show, a movie in none, and a request made before requests kept it until someone asks for its movie again.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/collection`.
+            public var collection: Components.Schemas.TitleCollection?
+            /// A show's requested seasons, by number; empty for a movie.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/seasons`.
+            public var seasons: [Components.Schemas.MediaRequestSeason]
+            /// The active profile is a requester.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/mine`.
+            public var mine: Swift.Bool
+            /// Present only for an admin.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/requesters`.
+            public var requesters: [Components.Schemas.MediaRequestRequester]?
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/createdAt`.
+            public var createdAt: Foundation.Date
+            /// - Remark: Generated from `#/components/schemas/MediaRequest/modifiedAt`.
+            public var modifiedAt: Foundation.Date
+            /// Creates a new `MediaRequest`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - itemId: The library's item for the title, when it has one matched to it. From 0.64.0.
+            ///   - kind:
+            ///   - tmdbId:
+            ///   - tvdbId: Absent when TMDB has none for the show.
+            ///   - title: TMDB's, when the request was made.
+            ///   - releaseDate: TMDB's, as `YYYY-MM-DD`.
+            ///   - posterUrl: The server's artwork address of the poster.
+            ///   - status:
+            ///   - reason: Only with `declined` and `failed`.
+            ///   - externalRef: Whatever the updater stored.
+            ///   - importedAt:
+            ///   - collection: The movie's franchise collection, TMDB's when the request was made; absent for a show, a movie in none, and a request made before requests kept it until someone asks for its movie again.
+            ///   - seasons: A show's requested seasons, by number; empty for a movie.
+            ///   - mine: The active profile is a requester.
+            ///   - requesters: Present only for an admin.
+            ///   - createdAt:
+            ///   - modifiedAt:
+            public init(
+                id: Components.Schemas.Id,
+                itemId: Components.Schemas.Id? = nil,
+                kind: Components.Schemas.TitleKind,
+                tmdbId: Swift.Int64,
+                tvdbId: Swift.Int64? = nil,
+                title: Swift.String,
+                releaseDate: Swift.String? = nil,
+                posterUrl: Swift.String? = nil,
+                status: Components.Schemas.MediaRequestStatus,
+                reason: Swift.String? = nil,
+                externalRef: Swift.String? = nil,
+                importedAt: Foundation.Date? = nil,
+                collection: Components.Schemas.TitleCollection? = nil,
+                seasons: [Components.Schemas.MediaRequestSeason],
+                mine: Swift.Bool,
+                requesters: [Components.Schemas.MediaRequestRequester]? = nil,
+                createdAt: Foundation.Date,
+                modifiedAt: Foundation.Date
+            ) {
+                self.id = id
+                self.itemId = itemId
+                self.kind = kind
+                self.tmdbId = tmdbId
+                self.tvdbId = tvdbId
+                self.title = title
+                self.releaseDate = releaseDate
+                self.posterUrl = posterUrl
+                self.status = status
+                self.reason = reason
+                self.externalRef = externalRef
+                self.importedAt = importedAt
+                self.collection = collection
+                self.seasons = seasons
+                self.mine = mine
+                self.requesters = requesters
+                self.createdAt = createdAt
+                self.modifiedAt = modifiedAt
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case itemId
+                case kind
+                case tmdbId
+                case tvdbId
+                case title
+                case releaseDate
+                case posterUrl
+                case status
+                case reason
+                case externalRef
+                case importedAt
+                case collection
+                case seasons
+                case mine
+                case requesters
+                case createdAt
+                case modifiedAt
+            }
+        }
+        /// The request for a title, as far as the caller may read it.
+        ///
+        /// - Remark: Generated from `#/components/schemas/DiscoverTitleRequest`.
+        public struct DiscoverTitleRequest: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitleRequest/id`.
+            public var id: Components.Schemas.Id
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitleRequest/status`.
+            public var status: Components.Schemas.MediaRequestStatus
+            /// The active profile is a requester.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitleRequest/mine`.
+            public var mine: Swift.Bool
+            /// Creates a new `DiscoverTitleRequest`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - status:
+            ///   - mine: The active profile is a requester.
+            public init(
+                id: Components.Schemas.Id,
+                status: Components.Schemas.MediaRequestStatus,
+                mine: Swift.Bool
+            ) {
+                self.id = id
+                self.status = status
+                self.mine = mine
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case status
+                case mine
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DiscoverTitle`.
+        public struct DiscoverTitle: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/kind`.
+            public var kind: Components.Schemas.TitleKind
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/tmdbId`.
+            public var tmdbId: Swift.Int64
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/title`.
+            public var title: Swift.String
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/overview`.
+            public var overview: Swift.String?
+            /// As TMDB gives it, `YYYY-MM-DD`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/releaseDate`.
+            public var releaseDate: Swift.String?
+            /// The server's artwork address of the poster.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/posterUrl`.
+            public var posterUrl: Swift.String?
+            /// The server's artwork address of the backdrop.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/backdropUrl`.
+            public var backdropUrl: Swift.String?
+            /// The library's item for the title, when it has one matched to it.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/itemId`.
+            public var itemId: Components.Schemas.Id?
+            /// - Remark: Generated from `#/components/schemas/DiscoverTitle/request`.
+            public var request: Components.Schemas.DiscoverTitleRequest?
+            /// Creates a new `DiscoverTitle`.
+            ///
+            /// - Parameters:
+            ///   - kind:
+            ///   - tmdbId:
+            ///   - title:
+            ///   - overview:
+            ///   - releaseDate: As TMDB gives it, `YYYY-MM-DD`.
+            ///   - posterUrl: The server's artwork address of the poster.
+            ///   - backdropUrl: The server's artwork address of the backdrop.
+            ///   - itemId: The library's item for the title, when it has one matched to it.
+            ///   - request:
+            public init(
+                kind: Components.Schemas.TitleKind,
+                tmdbId: Swift.Int64,
+                title: Swift.String,
+                overview: Swift.String? = nil,
+                releaseDate: Swift.String? = nil,
+                posterUrl: Swift.String? = nil,
+                backdropUrl: Swift.String? = nil,
+                itemId: Components.Schemas.Id? = nil,
+                request: Components.Schemas.DiscoverTitleRequest? = nil
+            ) {
+                self.kind = kind
+                self.tmdbId = tmdbId
+                self.title = title
+                self.overview = overview
+                self.releaseDate = releaseDate
+                self.posterUrl = posterUrl
+                self.backdropUrl = backdropUrl
+                self.itemId = itemId
+                self.request = request
+            }
+            public enum CodingKeys: String, CodingKey {
+                case kind
+                case tmdbId
+                case title
+                case overview
+                case releaseDate
+                case posterUrl
+                case backdropUrl
+                case itemId
+                case request
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DiscoverRow`.
+        public struct DiscoverRow: Codable, Hashable, Sendable {
+            /// The feed: `trending`, `popular_movies`, `popular_shows`, `upcoming_movies` or `upcoming_shows`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverRow/id`.
+            public var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/DiscoverRow/titles`.
+            public var titles: [Components.Schemas.DiscoverTitle]
+            /// Creates a new `DiscoverRow`.
+            ///
+            /// - Parameters:
+            ///   - id: The feed: `trending`, `popular_movies`, `popular_shows`, `upcoming_movies` or `upcoming_shows`.
+            ///   - titles:
+            public init(
+                id: Swift.String,
+                titles: [Components.Schemas.DiscoverTitle]
+            ) {
+                self.id = id
+                self.titles = titles
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case titles
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DiscoverRows`.
+        public struct DiscoverRows: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DiscoverRows/rows`.
+            public var rows: [Components.Schemas.DiscoverRow]
+            /// Creates a new `DiscoverRows`.
+            ///
+            /// - Parameters:
+            ///   - rows:
+            public init(rows: [Components.Schemas.DiscoverRow]) {
+                self.rows = rows
+            }
+            public enum CodingKeys: String, CodingKey {
+                case rows
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DiscoverSearchPage`.
+        public struct DiscoverSearchPage: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DiscoverSearchPage/titles`.
+            public var titles: [Components.Schemas.DiscoverTitle]
+            /// - Remark: Generated from `#/components/schemas/DiscoverSearchPage/page`.
+            public var page: Swift.Int
+            /// TMDB's count of result pages.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverSearchPage/pages`.
+            public var pages: Swift.Int
+            /// Creates a new `DiscoverSearchPage`.
+            ///
+            /// - Parameters:
+            ///   - titles:
+            ///   - page:
+            ///   - pages: TMDB's count of result pages.
+            public init(
+                titles: [Components.Schemas.DiscoverTitle],
+                page: Swift.Int,
+                pages: Swift.Int
+            ) {
+                self.titles = titles
+                self.page = page
+                self.pages = pages
+            }
+            public enum CodingKeys: String, CodingKey {
+                case titles
+                case page
+                case pages
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DiscoverSeason`.
+        public struct DiscoverSeason: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DiscoverSeason/number`.
+            public var number: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/DiscoverSeason/name`.
+            public var name: Swift.String
+            /// - Remark: Generated from `#/components/schemas/DiscoverSeason/episodes`.
+            public var episodes: Swift.Int
+            /// `YYYY-MM-DD`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverSeason/airDate`.
+            public var airDate: Swift.String?
+            /// The library has an episode of the season.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverSeason/available`.
+            public var available: Swift.Bool
+            /// The title's request holds the season.
+            ///
+            /// - Remark: Generated from `#/components/schemas/DiscoverSeason/requested`.
+            public var requested: Swift.Bool
+            /// Creates a new `DiscoverSeason`.
+            ///
+            /// - Parameters:
+            ///   - number:
+            ///   - name:
+            ///   - episodes:
+            ///   - airDate: `YYYY-MM-DD`.
+            ///   - available: The library has an episode of the season.
+            ///   - requested: The title's request holds the season.
+            public init(
+                number: Swift.Int,
+                name: Swift.String,
+                episodes: Swift.Int,
+                airDate: Swift.String? = nil,
+                available: Swift.Bool,
+                requested: Swift.Bool
+            ) {
+                self.number = number
+                self.name = name
+                self.episodes = episodes
+                self.airDate = airDate
+                self.available = available
+                self.requested = requested
+            }
+            public enum CodingKeys: String, CodingKey {
+                case number
+                case name
+                case episodes
+                case airDate
+                case available
+                case requested
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DiscoverCollection`.
+        public struct DiscoverCollection: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DiscoverCollection/value1`.
+            public var value1: Components.Schemas.TitleCollection
+            /// - Remark: Generated from `#/components/schemas/DiscoverCollection/value2`.
+            public struct Value2Payload: Codable, Hashable, Sendable {
+                /// The collection's movies, the movie itself among them, by release date, undated ones last. Each has its library item and request as a title anywhere else does; TMDB gives no runtime here.
+                ///
+                /// - Remark: Generated from `#/components/schemas/DiscoverCollection/value2/parts`.
+                public var parts: [Components.Schemas.DiscoverTitle]
+                /// Creates a new `Value2Payload`.
+                ///
+                /// - Parameters:
+                ///   - parts: The collection's movies, the movie itself among them, by release date, undated ones last. Each has its library item and request as a title anywhere else does; TMDB gives no runtime here.
+                public init(parts: [Components.Schemas.DiscoverTitle]) {
+                    self.parts = parts
+                }
+                public enum CodingKeys: String, CodingKey {
+                    case parts
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/DiscoverCollection/value2`.
+            public var value2: Components.Schemas.DiscoverCollection.Value2Payload
+            /// Creates a new `DiscoverCollection`.
+            ///
+            /// - Parameters:
+            ///   - value1:
+            ///   - value2:
+            public init(
+                value1: Components.Schemas.TitleCollection,
+                value2: Components.Schemas.DiscoverCollection.Value2Payload
+            ) {
+                self.value1 = value1
+                self.value2 = value2
+            }
+            public init(from decoder: any Swift.Decoder) throws {
+                self.value1 = try .init(from: decoder)
+                self.value2 = try .init(from: decoder)
+            }
+            public func encode(to encoder: any Swift.Encoder) throws {
+                try self.value1.encode(to: encoder)
+                try self.value2.encode(to: encoder)
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DiscoverDetails`.
+        public struct DiscoverDetails: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DiscoverDetails/value1`.
+            public var value1: Components.Schemas.DiscoverTitle
+            /// - Remark: Generated from `#/components/schemas/DiscoverDetails/value2`.
+            public struct Value2Payload: Codable, Hashable, Sendable {
+                /// A movie's, or a show's usual episode's.
+                ///
+                /// - Remark: Generated from `#/components/schemas/DiscoverDetails/value2/runtimeMinutes`.
+                public var runtimeMinutes: Swift.Int?
+                /// - Remark: Generated from `#/components/schemas/DiscoverDetails/value2/genres`.
+                public var genres: [Swift.String]
+                /// A show's, by number, specials left out; empty for a movie.
+                ///
+                /// - Remark: Generated from `#/components/schemas/DiscoverDetails/value2/seasons`.
+                public var seasons: [Components.Schemas.DiscoverSeason]
+                /// A movie's franchise collection; absent for a show, a movie in none, or when TMDB cannot list the collection's movies.
+                ///
+                /// - Remark: Generated from `#/components/schemas/DiscoverDetails/value2/collection`.
+                public var collection: Components.Schemas.DiscoverCollection?
+                /// Creates a new `Value2Payload`.
+                ///
+                /// - Parameters:
+                ///   - runtimeMinutes: A movie's, or a show's usual episode's.
+                ///   - genres:
+                ///   - seasons: A show's, by number, specials left out; empty for a movie.
+                ///   - collection: A movie's franchise collection; absent for a show, a movie in none, or when TMDB cannot list the collection's movies.
+                public init(
+                    runtimeMinutes: Swift.Int? = nil,
+                    genres: [Swift.String],
+                    seasons: [Components.Schemas.DiscoverSeason],
+                    collection: Components.Schemas.DiscoverCollection? = nil
+                ) {
+                    self.runtimeMinutes = runtimeMinutes
+                    self.genres = genres
+                    self.seasons = seasons
+                    self.collection = collection
+                }
+                public enum CodingKeys: String, CodingKey {
+                    case runtimeMinutes
+                    case genres
+                    case seasons
+                    case collection
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/DiscoverDetails/value2`.
+            public var value2: Components.Schemas.DiscoverDetails.Value2Payload
+            /// Creates a new `DiscoverDetails`.
+            ///
+            /// - Parameters:
+            ///   - value1:
+            ///   - value2:
+            public init(
+                value1: Components.Schemas.DiscoverTitle,
+                value2: Components.Schemas.DiscoverDetails.Value2Payload
+            ) {
+                self.value1 = value1
+                self.value2 = value2
+            }
+            public init(from decoder: any Swift.Decoder) throws {
+                self.value1 = try .init(from: decoder)
+                self.value2 = try .init(from: decoder)
+            }
+            public func encode(to encoder: any Swift.Encoder) throws {
+                try self.value1.encode(to: encoder)
+                try self.value2.encode(to: encoder)
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/MediaRequestList`.
+        public struct MediaRequestList: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MediaRequestList/items`.
+            public var items: [Components.Schemas.MediaRequest]
+            /// Creates a new `MediaRequestList`.
+            ///
+            /// - Parameters:
+            ///   - items:
+            public init(items: [Components.Schemas.MediaRequest]) {
+                self.items = items
+            }
+            public enum CodingKeys: String, CodingKey {
+                case items
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/MediaRequestInput`.
+        public struct MediaRequestInput: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MediaRequestInput/kind`.
+            public var kind: Components.Schemas.TitleKind
+            /// - Remark: Generated from `#/components/schemas/MediaRequestInput/tmdbId`.
+            public var tmdbId: Swift.Int64
+            /// A show's seasons to ask for; none for a movie.
+            ///
+            /// - Remark: Generated from `#/components/schemas/MediaRequestInput/seasons`.
+            public var seasons: [Swift.Int]?
+            /// Creates a new `MediaRequestInput`.
+            ///
+            /// - Parameters:
+            ///   - kind:
+            ///   - tmdbId:
+            ///   - seasons: A show's seasons to ask for; none for a movie.
+            public init(
+                kind: Components.Schemas.TitleKind,
+                tmdbId: Swift.Int64,
+                seasons: [Swift.Int]? = nil
+            ) {
+                self.kind = kind
+                self.tmdbId = tmdbId
+                self.seasons = seasons
+            }
+            public enum CodingKeys: String, CodingKey {
+                case kind
+                case tmdbId
+                case seasons
+            }
+        }
         /// watch_state: the profile's position or watched mark on `itemId`
         /// changed, by hand, by a video's first position report, seek or end.
         /// playback: a video session of the profile `started`, `ended` or was
@@ -12019,9 +12703,11 @@ extension Components {
         /// updated or removed something in it, once per scan; or `libraryId`
         /// was created, changed or deleted. household: the
         /// device household's profiles, a profile's preferences or profile
-        /// offers changed, or the offers made to the profile. progress: the
+        /// offers changed, or the offers made to the profile; or the server's
+        /// requests setting changed, and Me.requests with it. progress: the
         /// profile's progress through `playlistId` or `collectionId` moved or
-        /// was cleared. request: the status of `requestId` changed, heard by
+        /// was cleared. request: the status of `requestId` changed, or it was
+        /// withdrawn from or deleted, heard by
         /// an admin and by the profiles that requested it, who name the kind;
         /// a server that tells requesters lists
         /// `request-events-to-requesters` in Health.features.
@@ -12101,7 +12787,7 @@ extension Components {
             public var watchTogetherId: Components.Schemas.Id?
             /// - Remark: Generated from `#/components/schemas/Event/libraryId`.
             public var libraryId: Components.Schemas.Id?
-            /// The request of a request event; `change` is its new status.
+            /// The request of a request event; `change` is its new status, `withdrawn` when a requester took back their ask, or `deleted`.
             ///
             /// - Remark: Generated from `#/components/schemas/Event/requestId`.
             public var requestId: Components.Schemas.Id?
@@ -12118,7 +12804,7 @@ extension Components {
             ///   - collectionId:
             ///   - watchTogetherId:
             ///   - libraryId:
-            ///   - requestId: The request of a request event; `change` is its new status.
+            ///   - requestId: The request of a request event; `change` is its new status, `withdrawn` when a requester took back their ask, or `deleted`.
             public init(
                 kind: Components.Schemas.EventKind,
                 change: Swift.String? = nil,

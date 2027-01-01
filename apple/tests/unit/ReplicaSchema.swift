@@ -8,7 +8,6 @@ enum ReplicaSchema {
         CREATE TABLE library (id BLOB, name TEXT, kind TEXT, PRIMARY KEY (id));
         CREATE TABLE shown_metadata (item_id BLOB, provider TEXT, provider_id INTEGER, status TEXT, title TEXT, overview TEXT, release_date TEXT, runtime_minutes INTEGER, content_rating TEXT, poster_path TEXT, backdrop_path TEXT, external_id TEXT, poster_from TEXT, backdrop_from TEXT, PRIMARY KEY (item_id));
         CREATE TABLE shown_genre (item_id BLOB, genre_id BLOB, PRIMARY KEY (item_id, genre_id));
-        CREATE TABLE shown_credit (credit_id BLOB, PRIMARY KEY (credit_id));
         CREATE TABLE shown_keyword (item_id BLOB, keyword_id INTEGER, PRIMARY KEY (item_id, keyword_id));
         CREATE TABLE item (id BLOB, library_id BLOB, parent_id BLOB, kind TEXT, parsed_title TEXT, parsed_year INTEGER, season_number INTEGER, episode_number INTEGER, disc_number INTEGER, track_number INTEGER, artist_id BLOB, sort_title TEXT, added_at INTEGER, audience TEXT, explicit INTEGER, kids_content INTEGER, shown_audience TEXT, PRIMARY KEY (id));
         CREATE TABLE item_metadata (item_id BLOB, source TEXT, provider TEXT, provider_id INTEGER, status TEXT, title TEXT, overview TEXT, release_date TEXT, runtime_minutes INTEGER, content_rating TEXT, external_id TEXT, published_at INTEGER, poster_path TEXT, backdrop_path TEXT, fetched_at INTEGER, retry_at INTEGER, PRIMARY KEY (item_id, source));
@@ -121,6 +120,9 @@ enum ReplicaSchema {
         CREATE VIEW credit_shown AS
           SELECT c.* FROM credit c CROSS JOIN metadata_setting z WHERE z.use_remote
         /* credit_shown(id,item_id,person_id,kind,character,job,department,position) */;
+        CREATE VIEW shown_credit AS
+          SELECT id AS credit_id FROM credit_shown
+        /* shown_credit(credit_id) */;
         CREATE VIEW item_keyword_shown AS
           SELECT k.* FROM item_keyword k CROSS JOIN metadata_setting z WHERE z.use_remote
         /* item_keyword_shown(item_id,keyword_id) */;
@@ -610,7 +612,6 @@ enum ReplicaSchema {
         INSERT INTO shown_metadata VALUES(x'00000000000070008000000000000011','',NULL,'unmatched',NULL,NULL,NULL,NULL,'TV-PG',NULL,NULL,NULL,'local','local');
         INSERT INTO shown_metadata VALUES(x'00000000000070008000000000000014','',NULL,'unmatched',NULL,NULL,NULL,NULL,'TV-G',NULL,NULL,NULL,'local','local');
         INSERT INTO shown_genre VALUES(x'00000000000070008000000000000001',x'00000000000070008000000000000001');
-        INSERT INTO shown_credit VALUES(x'00000000000070008000000000000001');
         INSERT INTO shown_keyword VALUES(x'00000000000070008000000000000001',900);
         INSERT INTO shown_keyword VALUES(x'00000000000070008000000000000001',901);
         INSERT INTO shown_keyword VALUES(x'00000000000070008000000000000004',901);
@@ -720,7 +721,7 @@ enum ReplicaSchema {
         INSERT INTO occasion VALUES(x'00000000000070009000000000000002','Halloween',NULL,10,31,30,1,'#E8731C','#6B3FA0','#1A1220',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'00000000000070009000000000000003','May the 4th',NULL,5,4,14,1,'#0B0F1E','#F5D300','#3FA9F5',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'00000000000070009000000000000004','National Dog Day',NULL,8,26,14,1,'#C8873E','#5B3A24','#D6453D',0,0,NULL,NULL,200,15,0,100);
-        INSERT INTO occasion VALUES(x'00000000000070009000000000000005','New Year''s Day',NULL,1,1,7,1,'#1E2A5A','#E6CF96','#D9DEE5',0,0,NULL,NULL,200,15,0,100);
+        INSERT INTO occasion VALUES(x'00000000000070009000000000000005','New Year',NULL,1,1,6,1,'#141B3C','#E6CF96','#C0C6CF',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'00000000000070009000000000000006','Valentine''s Day',NULL,2,14,14,0,'#E0507A','#7A2E5C','#F4B6C8',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'00000000000070009000000000000007','St. Patrick''s Day',NULL,3,17,10,0,'#1F8A4C','#5DBB63','#D4AF37',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'00000000000070009000000000000008','Easter','00000000000070009000000000000008',NULL,NULL,14,1,'#C3A6E8','#9EE3C4','#F5E28A',0,0,NULL,NULL,200,15,0,100);
@@ -731,7 +732,6 @@ enum ReplicaSchema {
         INSERT INTO occasion VALUES(x'0000000000007000900000000000000d','Labor Day','0000000000007000900000000000000d',NULL,NULL,7,1,'#3F6FA0','#E0A040','#7D8A96',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'0000000000007000900000000000000e','Thanksgiving','0000000000007000900000000000000e',NULL,NULL,14,3,'#B4532A','#D9A23A','#6B3E26',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'0000000000007000900000000000000f','Hanukkah','0000000000007000900000000000000f',NULL,NULL,7,8,'#1E4FA3','#C9D3DE','#E8B84A',0,0,NULL,NULL,200,15,0,100);
-        INSERT INTO occasion VALUES(x'00000000000070009000000000000010','New Year''s Eve',NULL,12,31,7,0,'#141B3C','#E6CF96','#C0C6CF',0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion VALUES(x'0000000000007000800000000000012d','Snow',NULL,1,2,3,4,NULL,NULL,NULL,0,0,NULL,NULL,300,30,20,140);
         INSERT INTO occasion VALUES(x'0000000000007000800000000000012e','Sun',NULL,7,1,0,0,NULL,NULL,NULL,0,0,NULL,NULL,200,15,0,100);
         INSERT INTO occasion_keyword VALUES(x'0000000000007000800000000000012d',900);
@@ -740,6 +740,7 @@ enum ReplicaSchema {
         INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000002',3335);
         INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000003',371623);
         INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000004',15162);
+        INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000005',613);
         INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000005',5632);
         INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000005',252123);
         INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000006',160404);
@@ -763,7 +764,6 @@ enum ReplicaSchema {
         INSERT INTO occasion_keyword VALUES(x'0000000000007000900000000000000e',4543);
         INSERT INTO occasion_keyword VALUES(x'0000000000007000900000000000000f',7328);
         INSERT INTO occasion_keyword VALUES(x'0000000000007000900000000000000f',272884);
-        INSERT INTO occasion_keyword VALUES(x'00000000000070009000000000000010',613);
         INSERT INTO occasion_item VALUES(x'0000000000007000800000000000012d',x'0000000000007000800000000000000e');
         INSERT INTO occasion_item VALUES(x'0000000000007000800000000000012e',x'00000000000070008000000000000003');
         INSERT INTO occasion_exclusion VALUES(x'0000000000007000800000000000012d',x'0000000000007000800000000000000a');
@@ -968,55 +968,30 @@ enum ReplicaSchema {
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000004','Who''s a Good Movie?');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000004','Woof Watch Party');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','A Brand New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','A Fresh Reel');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','A Toast to Tomorrow');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','A Year of Stories Begins');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Begin Again');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Brand New Chapter');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Chapter One');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Auld Lang Syne In');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Bubbles and Blockbusters');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Cheers to a New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Clean Slate Cinema');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Clink and Click Play');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Confetti and Credits');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Cue the New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Day One Double Features');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','First Feature of the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Fresh Start Flicks');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Fizz and Features');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Fresh Starts and Popcorn');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Fresh Year, Fresh Picks');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Good Morning, New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Happy 1st Day of the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Happy New Beginnings');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Happy New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Hello, New Year');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Here''s to the Year Ahead');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Hopes and Highlights');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','January Firsts');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Kick Off the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Let''s Begin');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','New Year Lazy Day');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','New Year Matinee');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','New Year Snuggle Up');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','New Year Watchlist');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','New Year, Cozy Couch');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','New Year, New Movies');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Opening Credits, New Year');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Out With the Old');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Page One Pictures');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Pajama Day, New Year');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Party Hats and Popcorn');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Party in Your Pajamas');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Pop the Corn, Pop the Cork');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Raise a Glass to Movies');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Resolution: More Movies');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Resolve to Relax');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Ring in the New');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Rise and Reel');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Start the Year Right');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Starting Fresh');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Take One: New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','The Year Begins');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','The Year''s First Reel');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Today''s the Day');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Turn the Page');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Welcome, New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Wishing You a Great Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Year in Motion Pictures');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Year One, Take One');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Ring in the New Year');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Sparkle and Shine');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Stay In and Celebrate');
+        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000005','Streamers and Screens');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000006','A Little Love Story');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000006','All You Need Is Love');
         INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000006','Be Mine, Movies');
@@ -1517,56 +1492,6 @@ enum ReplicaSchema {
         INSERT INTO occasion_phrase VALUES(x'0000000000007000900000000000000f','Warm Hanukkah Wishes');
         INSERT INTO occasion_phrase VALUES(x'0000000000007000900000000000000f','Warm Lights, Warm Hearts');
         INSERT INTO occasion_phrase VALUES(x'0000000000007000900000000000000f','Warm Wishes of the Season');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','A Night to Sparkle');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Auld Lang Syne In');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Bubbles and Blockbusters');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Celebrate Tonight');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Cheers to Tonight');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Cheers, Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Clink and Click Play');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Closing Credits, Old Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Confetti and Credits');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Count Down Cinema');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Countdown to Midnight');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Cozy Countdown');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Dazzling Night In');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Eve of Something New');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Final Feature of the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Final Frame of the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Fireworks Tonight');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Fizz and Features');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Glitter and Glam Picks');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Goodbye, Old Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Happy New Year''s Eve');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Last Call for the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Last Night of the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Midnight Is Coming');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Midnight Movie Magic');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','One Night Left');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Party Hats and Popcorn');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Party in Your Pajamas');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Pop the Corn, Pop the Cork');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Raise a Glass to Movies');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Ring in the New Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Ring It In');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Say So Long to the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','See You Next Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Sparkle and Shine');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Sparkling Night In');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Stay In and Celebrate');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Stay Up Late Cinema');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Streamers and Screens');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Ten, Nine, Eight, Movies');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','The Big Countdown');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','The Last Show of the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Toast the Year Goodbye');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Tonight We Celebrate');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Tonight''s Big Finale');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Wait for Midnight');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Wrap Up the Year');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Year''s End Reels');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Year-End Highlights');
-        INSERT INTO occasion_phrase VALUES(x'00000000000070009000000000000010','Year-End Showtime');
         INSERT INTO server_info VALUES(1,'Test','local','preferred');
         INSERT INTO collection VALUES(x'00000000000070008000000000000191',1,'Picks',NULL,NULL,NULL,0,0);
         INSERT INTO collection VALUES(x'00000000000070008000000000000193',2,'Lent',NULL,NULL,NULL,0,0);
@@ -1774,7 +1699,7 @@ enum ReplicaSchema {
         INSERT INTO holiday_color VALUES('0000000000007000900000000000000f',0,'#1E4FA3');
         INSERT INTO holiday_color VALUES('0000000000007000900000000000000f',1,'#C9D3DE');
         INSERT INTO holiday_color VALUES('0000000000007000900000000000000f',2,'#E8B84A');
-        INSERT INTO replica_meta VALUES(1,395,x'000000000000700080000000000000c9');
+        INSERT INTO replica_meta VALUES(1,394,x'000000000000700080000000000000c9');
         """#
 }
 // swiftlint:enable file_length line_length type_body_length
